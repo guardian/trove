@@ -58,11 +58,11 @@ There is no documentation on this. From inside a function:
 
 - **AWS SDK calls need no endpoint config.** No `AWS_ENDPOINT_URL` is set in the function, yet calls to
   `*.amazonaws.com` reach the emulator. Real-looking role credentials (`AWS_ACCESS_KEY_ID`, `AWS_SESSION_TOKEN`) are
-  injected, and `sts:GetCallerIdentity` returns a role session named after the function (`UserId` `AROA…:<function>`).
+  injected, and `sts:GetCallerIdentity` returns `arn:aws:sts::000000000000:assumed-role/<role>/<function>`.
 - **Both SQS queue URL forms work** with `SendMessage`: the emulator's `https://127.0.0.1:9297/000000000000/<queue>`
   and the AWS form `https://sqs.eu-west-1.amazonaws.com/000000000000/<queue>`.
-- **The public internet is unreachable.** `fetch('https://content.guardianapis.com/')` is answered by the
-  emulator with `addresses no service this emulator serves: sqs, sns, sts, …`. So the listener can't call CAPI.
+- **The public internet is unreachable.** `fetch('https://content.guardianapis.com/')` fails with `ENOTFOUND` (the DNS lookup fails). (In one earlier run, the request was instead answered by the emulator with
+  `addresses no service this emulator serves: sqs, sns, sts, …`.) So the listener can't call CAPI.
 - **Host ports are unreachable** (`localhost:9200` → `ECONNREFUSED`, so docker-compose OpenSearch can't be used), and
   so is the emulator's own `127.0.0.1:9297`. The OpenSearch Serverless collection port (`127.0.0.1:<port>`) **is**
   reachable, though.
@@ -81,6 +81,9 @@ There is no documentation on this. From inside a function:
 - `CreateEventSourceMapping` **checks the execution role's policy**, as AWS does
   (`The function execution role does not have permissions to call ReceiveMessage on SQS`), even though the docs say
   IAM isn't generally evaluated.
+- **Logs depend on the execution role too.** Without `logs:CreateLogGroup`, `logs:CreateLogStream` and
+  `logs:PutLogEvents`, the function still runs, but nothing is written to CloudWatch Logs and the log group doesn't
+  exist. This is easy to mistake for the mapping not delivering.
 
 ### OpenSearch Serverless
 
@@ -89,9 +92,9 @@ There is no documentation on this. From inside a function:
 - The endpoint returns **401 until a network security policy and a data access policy exist**, as on AWS. Once they
   do, the repo's own `npm run apply-schema -w datastore` creates `articles-v1` with its `knn_vector` mapping, and
   index, get, delete (including 404 for a missing document) and k-NN queries work.
-- **Gap: external versioning isn't enforced.** Indexing with `version_type: external` and an older version than the
-  stored one returns `200 updated` instead of `409`, so the embedder's "older revision never overwrites a newer
-  one" guarantee can't be tested here.
+- **Gap: external versioning is ignored.** Indexing with `version=5&version_type=external` stores `_version: 1`, and
+  then writing `version=3` returns `200 updated` (`_version: 2`) instead of `409`. So the embedder's "older revision
+  never overwrites a newer one" guarantee can't be tested here.
 - Writing to an index outside the data access policy's `index/<collection>/articles-*` pattern auto-created it,
   so the per-index policy may not be enforced (one observation).
 
@@ -140,6 +143,19 @@ unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
 
 aws sts get-caller-identity    # Account should be 000000000000
 ```
+
+### Scripts
+
+[`scripts/aws-emulator/`](../scripts/aws-emulator) has small scripts that reproduce the main findings against a
+running emulator. Each one creates its own resources and can be re-run:
+
+| Script                                   | Reproduces                                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `env.sh`                                 | Sourceable environment setup (the exports above)                                                                     |
+| `lambda-probe.sh` (+ `lambda-probe.mjs`) | Emulated runtime (`process.versions`, no `v8.getHeapStatistics`), virtual filesystem, partial SDK, Lambda networking |
+| `esm-role-check.sh`                      | Event source mapping checks the execution role, then delivers an SQS message                                         |
+| `aoss-external-versioning.sh`            | AOSS 401 until policies exist; `version_type: external` ignored                                                      |
+| `bedrock-runtime.sh`                     | No Bedrock models on the host (`ModelErrorException`, `ValidationException` for Marengo)                             |
 
 The `aws-emulator` agent skill can be installed with
 `aws agent-toolkit add-skill --skill-name aws-emulator --agent universal --region us-east-1`. It installs to
