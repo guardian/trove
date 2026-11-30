@@ -1,7 +1,10 @@
 import { searchBackfillContent } from 'shared/capi';
+import { logRuntimeVersions } from 'shared/runtimeVersions';
 import { sendEmbeddingEvents } from 'shared/sqs';
 import { getSsmParameter } from 'shared/ssm';
 import { backfillFirstPage } from './backfill.ts';
+
+logRuntimeVersions();
 
 const capiKeyParameter = process.env.CAPI_KEY_PARAMETER;
 if (!capiKeyParameter) {
