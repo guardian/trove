@@ -5,6 +5,8 @@
 	"type": "module",
 	"exports": {
 		"./article": "./src/article.ts",
+		"./client": "./src/client.ts",
+		"./indices": "./src/indices.ts",
 		"./open-search-embeddings": "./src/open-search-embeddings.ts"
 	},
 	"scripts": {
@@ -17,8 +19,8 @@
 		"seed-local": "node scripts/seed-local.ts"
 	},
 	"dependencies": {
-		"@aws-sdk/credential-provider-node": "3.972.92",
 		"@opensearch-project/opensearch": "3.9.0",
+		"shared": "0.0.0",
 		"zod": "4.6.7"
 	}
 }
