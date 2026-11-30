@@ -1,0 +1,147 @@
+# Running Trove locally on AWS Emulator
+
+**Status: investigation.** Trove can't yet run end to end on [AWS Emulator](https://docs.aws.amazon.com/emulator/).
+This page records what works, what doesn't and why, so we can decide how to proceed.
+
+Findings are from AWS Emulator `1.0.918` (released 2026-11-30, commit `8f8590f`), installed from the Linux arm64
+package in the devcontainer. The emulator changes many times a day, so re-check anything marked as a gap.
+
+## What Trove needs
+
+| Component                       | AWS services used                                                            | On the emulator?                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Listener lambda                 | Lambda, Kinesis event source mapping, SSM, SQS, **CAPI (public internet)**   | ❌ Lambdas can't reach the internet, so CAPI fetches fail                      |
+| Live and backfill queues + DLQs | SQS                                                                          | ✅                                                                             |
+| Embedder lambda                 | Lambda, SQS event source mapping, **Bedrock Runtime**, OpenSearch Serverless | ❌ No Bedrock inference; the OpenSearch client crashes in the emulated runtime |
+| OpenSearch                      | OpenSearch Serverless (VECTORSEARCH collection)                              | ✅ mostly, see [gaps](#opensearch-serverless)                                  |
+| Backfill task                   | ECS Fargate + Step Functions, SSM, SQS, CAPI                                 | ⚠️ not tested in ECS; works when run on the host with `npm start`              |
+| Infrastructure                  | CloudFormation (from GuCDK)                                                  | ⚠️ not tested                                                                  |
+
+## How the emulator works (from the AWS docs)
+
+- A single local binary (`aws-emulator`) serves every AWS API over HTTPS on `127.0.0.1:9297`. There's no
+  GUI, and no state is persisted: everything is in memory and is lost on restart.
+- It writes per-run credentials, an AWS `config` file and a self-signed CA to `~/.aws/emulator/9297/`. Clients are
+  pointed at it with environment variables (`AWS_ENDPOINT_URL`, `AWS_SHARED_CREDENTIALS_FILE`, `AWS_CONFIG_FILE`,
+  `AWS_CA_BUNDLE`). Node also needs `NODE_EXTRA_CA_CERTS`.
+- Requests must be SigV4-signed with that run's keys (unless started with `--auth off`). Everything runs as one
+  account, `000000000000`.
+- Fidelity is best for control-plane APIs (create, describe, delete). Unimplemented operations return HTTP 501
+  `NotImplemented`. Per-service fidelity scores are published on the
+  [releases page](https://github.com/aws/aws-emulator/releases).
+- Resources that need their own endpoint (e.g. databases) get one on another `127.0.0.1` port.
+
+## Discovered by testing (not in the AWS docs)
+
+### Lambda runs your code in an emulated JavaScript runtime, not real Node.js
+
+- No child process is started: the function runs inside the `aws-emulator` process itself.
+- `process.version` reports `v24.0.0` for the `nodejs24.x` runtime, but `process.versions` is just `{ node: '24.0.0' }`.
+  Parts of the Node API are missing: for example, `v8.getHeapStatistics` doesn't exist.
+  **`@opensearch-project/opensearch` calls it on import**, so the embedder crashes with
+  `("v8").getHeapStatistics is not a function` before the handler runs.
+- The function gets a virtual filesystem (`/var/task`, `/var/runtime`) and **can't see the host's files** (e.g.
+  `/etc/hostname` and the repo are `ENOENT`). This contradicts the
+  [Security page](https://docs.aws.amazon.com/emulator/latest/userguide/security.html#security-what-you-do), which
+  says function code isn't isolated from your machine.
+- **The built-in AWS SDK is partial.** `@aws-sdk/client-sqs` and `@aws-sdk/client-ssm` can be imported with no
+  config and work, but `@aws-sdk/credential-provider-node` can't be found, although the real Lambda runtime includes
+  it. `shared/aws.ts` imports it, so every Trove Lambda fails at import.
+- **Bundling the AWS SDK into the zip doesn't work around this**: a bundled SDK client fails with
+  `TypeError: object is not extensible`. Only the runtime-provided SDK works.
+- Basic Lambda behaviour is good: env vars, `Invoke` with `--log-type Tail`, logs written to CloudWatch Logs
+  (`/aws/lambda/<name>`), and `REPORT` lines are all there. Invocations take a few milliseconds.
+
+### Lambda networking is routed through the emulator, not the real network
+
+There is no documentation on this. From inside a function:
+
+- **AWS SDK calls need no endpoint config.** No `AWS_ENDPOINT_URL` is set in the function, yet calls to
+  `*.amazonaws.com` reach the emulator. Real-looking role credentials (`AWS_ACCESS_KEY_ID`, `AWS_SESSION_TOKEN`) are
+  injected, and `sts:GetCallerIdentity` returns a role session named after the function (`UserId` `AROA…:<function>`).
+- **Both SQS queue URL forms work** with `SendMessage`: the emulator's `https://127.0.0.1:9297/000000000000/<queue>`
+  and the AWS form `https://sqs.eu-west-1.amazonaws.com/000000000000/<queue>`.
+- **The public internet is unreachable.** `fetch('https://content.guardianapis.com/')` is answered by the
+  emulator with `addresses no service this emulator serves: sqs, sns, sts, …`. So the listener can't call CAPI.
+- **Host ports are unreachable** (`localhost:9200` → `ECONNREFUSED`, so docker-compose OpenSearch can't be used), and
+  so is the emulator's own `127.0.0.1:9297`. The OpenSearch Serverless collection port (`127.0.0.1:<port>`) **is**
+  reachable, though.
+- **Bedrock Runtime isn't routed**: a call to `bedrock-runtime.eu-west-1.amazonaws.com` returns
+  `no emulated service is registered for 'bedrock-runtime'`. From the host, `InvokeModel` returns
+  `ModelErrorException: No model runs in this Amazon Bedrock Runtime emulator`. For the Marengo EU inference profile
+  (`eu.twelvelabs.marengo-embed-3-0-v1:0`) it returns `ValidationException: The provided model identifier is invalid`.
+  We've been told that Bedrock calls can be passed through to real AWS, but we haven't found how in the docs, the
+  `aws-emulator` skill or `aws-emulator --help`.
+
+### Event source mappings work, and check the execution role
+
+- SQS and Kinesis event source mappings both poll and invoke the function with correctly shaped
+  `SQSEvent` and `KinesisStreamEvent` records. Messages sent before the mapping
+  existed are delivered too.
+- `CreateEventSourceMapping` **checks the execution role's policy**, as AWS does
+  (`The function execution role does not have permissions to call ReceiveMessage on SQS`), even though the docs say
+  IAM isn't generally evaluated.
+
+### OpenSearch Serverless
+
+- `CreateCollection` gives a real local data-plane endpoint, `https://127.0.0.1:<random port>`, which is reported as
+  `collectionEndpoint`. It's served with the emulator's CA and needs `aoss` SigV4 signing with the emulator's keys.
+- The endpoint returns **401 until a network security policy and a data access policy exist**, as on AWS. Once they
+  do, the repo's own `npm run apply-schema -w datastore` creates `articles-v1` with its `knn_vector` mapping, and
+  index, get, delete (including 404 for a missing document) and k-NN queries work.
+- **Gap: external versioning isn't enforced.** Indexing with `version_type: external` and an older version than the
+  stored one returns `200 updated` instead of `409`, so the embedder's "older revision never overwrites a newer
+  one" guarantee can't be tested here.
+- Writing to an index outside the data access policy's `index/<collection>/articles-*` pattern auto-created it,
+  so the per-index policy may not be enforced (one observation).
+
+### Other services
+
+- SSM (`SecureString` with decryption), SQS, Kinesis, IAM, STS, ECS, ECR, Step Functions and CloudFormation control
+  planes all respond. We didn't test ECS `RunTask` or deploying the synthesised CDK templates.
+- `aws bedrock list-foundation-models` works (control plane); only inference is missing.
+- The emulator logs to stdout as JSON lines, and has a single admin route: `GET /__admin/health`.
+
+## What would need to change to run Trove on the emulator
+
+1. **`shared/aws.ts`** forces the `capi` profile when `STAGE` is unset, and imports
+   `@aws-sdk/credential-provider-node`. On the host it should use the emulator's credentials, and in the emulated
+   Lambda it mustn't import that package at all. Letting the SDK use its default credential chain would cover both.
+2. **CAPI** can't be called from an emulated Lambda. The listener's CAPI fetch would need stubbing locally (e.g.
+   with fixtures from `shared/testing`), or the listener would need to run on the host.
+3. **Bedrock embeddings** need either the passthrough to real AWS (still to find out how) or a local fake embedder.
+4. **The OpenSearch client** can't load in the emulated runtime. The embedder would need to run on the host
+   (like `npm run invoke-local -w trove-embedder`), or the emulator would need to support `v8.getHeapStatistics`.
+5. Local setup would create the queues, stream, SSM parameter, AOSS collection and policies with the AWS CLI. The
+   CloudFormation templates can't be used as they are: they depend on Guardian-specific SSM parameters (VPC,
+   subnets, distribution bucket) and deploy Lambda code from S3.
+
+Because of 2–4, the most useful setup today is a **hybrid**: run the emulator for SQS, Kinesis, SSM and OpenSearch
+Serverless, and run the listener, embedder and backfill code on the host against it.
+
+## Reproducing
+
+```sh
+# Install (arm64 shown; use aws-emulator_amd64.deb on x86)
+curl -fsSLo /tmp/aws-emulator.deb https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/latest/aws-emulator_arm64.deb
+sudo apt-get install -y /tmp/aws-emulator.deb
+
+aws-emulator --telemetry off    # leave running
+
+# In another shell
+export AWS_ENDPOINT_URL=https://127.0.0.1:9297
+export AWS_SHARED_CREDENTIALS_FILE=~/.aws/emulator/9297/emulator_credentials
+export AWS_CONFIG_FILE=~/.aws/emulator/9297/config
+export AWS_CA_BUNDLE=~/.aws/emulator/9297/ca.pem
+export NODE_EXTRA_CA_CERTS=~/.aws/emulator/9297/ca.pem
+export AWS_EC2_METADATA_DISABLED=true AWS_DISABLE_HOST_PREFIX_INJECTION=true
+export AWS_REGION=eu-west-1 AWS_DEFAULT_REGION=eu-west-1
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+
+aws sts get-caller-identity    # Account should be 000000000000
+```
+
+The `aws-emulator` agent skill can be installed with
+`aws agent-toolkit add-skill --skill-name aws-emulator --agent universal --region us-east-1`. It installs to
+`~/.agents/skills`, which Copilot CLI reads, but the AWS CLI only detects that folder if it already exists, so run
+`mkdir -p ~/.agents/skills` first.
