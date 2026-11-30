@@ -61,8 +61,18 @@ There is no documentation on this. From inside a function:
   injected, and `sts:GetCallerIdentity` returns `arn:aws:sts::000000000000:assumed-role/<role>/<function>`.
 - **Both SQS queue URL forms work** with `SendMessage`: the emulator's `https://127.0.0.1:9297/000000000000/<queue>`
   and the AWS form `https://sqs.eu-west-1.amazonaws.com/000000000000/<queue>`.
-- **The public internet is unreachable.** `fetch('https://content.guardianapis.com/')` fails with `ENOTFOUND` (the DNS lookup fails). (In one earlier run, the request was instead answered by the emulator with
-  `addresses no service this emulator serves: sqs, sns, sts, …`.) So the listener can't call CAPI.
+- **The public internet is unreachable, and not just because of DNS.** The function has no real network stack:
+  every way out goes through an emulator shim that only connects to emulated services.
+  - **DNS is emulated.** AWS hostnames resolve to `127.0.0.1`, `example.com` resolves to `192.0.2.1` (a reserved
+    documentation address that goes nowhere), and `content.guardianapis.com` fails with `ENOTFOUND`.
+  - **Using an IP address doesn't help.** `fetch('https://1.1.1.1/')` also fails with `ENOTFOUND`. With
+    `node:https`, the emulator answers the same request itself with
+    `https://1.1.1.1/ addresses no service this emulator serves: sqs, sns, sts, …`. This is also the result when CAPI's
+    real IP is requested with the right `Host` header and SNI.
+  - **Raw sockets aren't implemented**: `net.connect` to any public IP fails with `ENOSYS`.
+
+  So the listener can't call CAPI. Which error you see depends on the API used (`fetch`, `node:https`, `node:net`).
+
 - **Host ports are unreachable** (`localhost:9200` → `ECONNREFUSED`, so docker-compose OpenSearch can't be used), and
   so is the emulator's own `127.0.0.1:9297`. The OpenSearch Serverless collection port (`127.0.0.1:<port>`) **is**
   reachable, though.
@@ -149,13 +159,13 @@ aws sts get-caller-identity    # Account should be 000000000000
 [`scripts/aws-emulator/`](../scripts/aws-emulator) has small scripts that reproduce the main findings against a
 running emulator. Each one creates its own resources and can be re-run:
 
-| Script                                   | Reproduces                                                                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `env.sh`                                 | Sourceable environment setup (the exports above)                                                                     |
-| `lambda-probe.sh` (+ `lambda-probe.mjs`) | Emulated runtime (`process.versions`, no `v8.getHeapStatistics`), virtual filesystem, partial SDK, Lambda networking |
-| `esm-role-check.sh`                      | Event source mapping checks the execution role, then delivers an SQS message                                         |
-| `aoss-external-versioning.sh`            | AOSS 401 until policies exist; `version_type: external` ignored                                                      |
-| `bedrock-runtime.sh`                     | No Bedrock models on the host (`ModelErrorException`, `ValidationException` for Marengo)                             |
+| Script                                   | Reproduces                                                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env.sh`                                 | Sourceable environment setup (the exports above)                                                                                                                |
+| `lambda-probe.sh` (+ `lambda-probe.mjs`) | Emulated runtime (`process.versions`, no `v8.getHeapStatistics`), virtual filesystem, partial SDK, Lambda DNS and networking (including public IPs and raw TCP) |
+| `esm-role-check.sh`                      | Event source mapping checks the execution role, then delivers an SQS message                                                                                    |
+| `aoss-external-versioning.sh`            | AOSS 401 until policies exist; `version_type: external` ignored                                                                                                 |
+| `bedrock-runtime.sh`                     | No Bedrock models on the host (`ModelErrorException`, `ValidationException` for Marengo)                                                                        |
 
 The `aws-emulator` agent skill can be installed with
 `aws agent-toolkit add-skill --skill-name aws-emulator --agent universal --region us-east-1`. It installs to
