@@ -16,10 +16,10 @@ for (const stage of ['CODE', 'PROD'] as const) {
 	const openSearch = new TroveOpenSearch(
 		app,
 		`TroveOpenSearch-euwest-1-${stage}`,
-		{ stack: 'content-api', stage, env: { region: 'eu-west-1' } },
+		{ stack: 'content-api-trove', stage, env: { region: 'eu-west-1' } },
 	);
 	const trove = new Trove(app, `Trove-euwest-1-${stage}`, {
-		stack: 'content-api',
+		stack: 'content-api-trove',
 		stage,
 		env: { region: 'eu-west-1' },
 		backfillImageDigest,
