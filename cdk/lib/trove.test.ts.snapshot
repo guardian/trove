@@ -2145,7 +2145,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "Value": "TEST"
           }
         ],
-        "Timeout": 300
+        "Timeout": 25
       },
       "DependsOn": [
         "TroveAPILambdaServiceRoleDefaultPolicyAFAD3CB9",

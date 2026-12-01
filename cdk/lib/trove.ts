@@ -211,7 +211,7 @@ export class Trove extends GuStack {
 			fileName: 'trove-api.zip',
 			handler: 'index.handler',
 			runtime: Runtime.NODEJS_24_X,
-			timeout: Duration.minutes(5),
+			timeout: Duration.seconds(25),  // Below API Gateway's default timeout
 			monitoringConfiguration: alarmTopic
 				? {
 						snsTopicName: alarmTopic.topicName,
