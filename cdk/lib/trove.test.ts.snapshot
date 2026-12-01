@@ -31,7 +31,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -54,7 +54,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "Type": "AWS::IAM::ManagedPolicy",
       "Properties": {
         "Description": "Run Trove locally",
-        "Path": "/developer-policy/guardian/trove/capi/TEST/newsroom-ai-trove-local-run/",
+        "Path": "/developer-policy/guardian/trove/content-api-trove/TEST/newsroom-ai-trove-local-run/",
         "PolicyDocument": {
           "Statement": [
             {
@@ -124,7 +124,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -173,7 +173,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                       {
                         "Ref": "DistributionBucketName"
                       },
-                      "/capi/TEST/trove-listener/trove-listener.zip"
+                      "/content-api-trove/TEST/trove-listener/trove-listener.zip"
                     ]
                   ]
                 }
@@ -194,7 +194,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-listener"
+                    ":parameter/TEST/content-api-trove/trove-listener"
                   ]
                 ]
               }
@@ -217,7 +217,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-listener/*"
+                    ":parameter/TEST/content-api-trove/trove-listener/*"
                   ]
                 ]
               }
@@ -275,7 +275,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove/capi-key"
+                    ":parameter/TEST/content-api-trove/trove/capi-key"
                   ]
                 ]
               }
@@ -312,14 +312,14 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "S3Bucket": {
             "Ref": "DistributionBucketName"
           },
-          "S3Key": "capi/TEST/trove-listener/trove-listener.zip"
+          "S3Key": "content-api-trove/TEST/trove-listener/trove-listener.zip"
         },
         "Environment": {
           "Variables": {
-            "STACK": "capi",
+            "STACK": "content-api-trove",
             "STAGE": "TEST",
             "APP": "trove-listener",
-            "CAPI_KEY_PARAMETER": "/TEST/capi/trove/capi-key",
+            "CAPI_KEY_PARAMETER": "/TEST/content-api-trove/trove/capi-key",
             "LIVE_EMBEDDER_QUEUE_URL": {
               "Ref": "EmbedderLiveQueueB402F2F7"
             }
@@ -353,7 +353,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -409,7 +409,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -540,7 +540,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -566,7 +566,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -600,7 +600,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -627,7 +627,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -661,7 +661,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -717,7 +717,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -766,7 +766,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                       {
                         "Ref": "DistributionBucketName"
                       },
-                      "/capi/TEST/trove-embedder/trove-embedder.zip"
+                      "/content-api-trove/TEST/trove-embedder/trove-embedder.zip"
                     ]
                   ]
                 }
@@ -787,7 +787,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-embedder"
+                    ":parameter/TEST/content-api-trove/trove-embedder"
                   ]
                 ]
               }
@@ -810,7 +810,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-embedder/*"
+                    ":parameter/TEST/content-api-trove/trove-embedder/*"
                   ]
                 ]
               }
@@ -883,11 +883,11 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "S3Bucket": {
             "Ref": "DistributionBucketName"
           },
-          "S3Key": "capi/TEST/trove-embedder/trove-embedder.zip"
+          "S3Key": "content-api-trove/TEST/trove-embedder/trove-embedder.zip"
         },
         "Environment": {
           "Variables": {
-            "STACK": "capi",
+            "STACK": "content-api-trove",
             "STAGE": "TEST",
             "APP": "trove-embedder",
             "OPENSEARCH_ENDPOINT": {
@@ -924,7 +924,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -971,7 +971,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1013,7 +1013,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1072,7 +1072,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1109,7 +1109,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1161,7 +1161,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1213,7 +1213,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove/capi-key"
+                    ":parameter/TEST/content-api-trove/trove/capi-key"
                   ]
                 ]
               }
@@ -1248,7 +1248,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
               },
               {
                 "Name": "CAPI_KEY_PARAMETER",
-                "Value": "/TEST/capi/trove/capi-key"
+                "Value": "/TEST/content-api-trove/trove/capi-key"
               }
             ],
             "Essential": true,
@@ -1291,7 +1291,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "Arn"
           ]
         },
-        "Family": "capi-TEST-trove-backfill",
+        "Family": "content-api-trove-TEST-trove-backfill",
         "Memory": "512",
         "NetworkMode": "awsvpc",
         "RequiresCompatibilities": [
@@ -1316,7 +1316,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1350,7 +1350,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1391,7 +1391,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1526,7 +1526,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1739,7 +1739,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                   "Arn"
                 ]
               },
-              "\\",\\"TaskDefinition\\":\\"capi-TEST-trove-backfill\\",\\"NetworkConfiguration\\":{\\"AwsvpcConfiguration\\":{\\"Subnets\\":[\\"",
+              "\\",\\"TaskDefinition\\":\\"content-api-trove-TEST-trove-backfill\\",\\"NetworkConfiguration\\":{\\"AwsvpcConfiguration\\":{\\"Subnets\\":[\\"",
               {
                 "Fn::Select": [
                   0,
@@ -1799,7 +1799,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1853,7 +1853,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1903,7 +1903,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -2001,7 +2001,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -2030,7 +2030,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -2055,7 +2055,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         "Tags": {
           "gu:cdk:version": "TEST",
           "gu:repo": "guardian/trove",
-          "Stack": "capi",
+          "Stack": "content-api-trove",
           "Stage": "CODE"
         },
         "Type": "String",
@@ -2075,7 +2075,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         "Tags": {
           "gu:cdk:version": "TEST",
           "gu:repo": "guardian/trove",
-          "Stack": "capi",
+          "Stack": "content-api-trove",
           "Stage": "CODE"
         },
         "Type": "String",
