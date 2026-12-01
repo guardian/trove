@@ -8,14 +8,14 @@ package in the devcontainer. The emulator changes many times a day, so re-check 
 
 ## What Trove needs
 
-| Component                       | AWS services used                                                            | On the emulator?                                                               |
-| ------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Listener lambda                 | Lambda, Kinesis event source mapping, SSM, SQS, **CAPI (public internet)**   | ❌ Lambdas can't reach the internet, so CAPI fetches fail                      |
-| Live and backfill queues + DLQs | SQS                                                                          | ✅                                                                             |
-| Embedder lambda                 | Lambda, SQS event source mapping, **Bedrock Runtime**, OpenSearch Serverless | ❌ No Bedrock inference; the OpenSearch client crashes in the emulated runtime |
-| OpenSearch                      | OpenSearch Serverless (VECTORSEARCH collection)                              | ✅ mostly, see [gaps](#opensearch-serverless)                                  |
-| Backfill task                   | ECS Fargate + Step Functions, SSM, SQS, CAPI                                 | ⚠️ not tested in ECS; works when run on the host with `npm start`              |
-| Infrastructure                  | CloudFormation (from GuCDK)                                                  | ⚠️ not tested                                                                  |
+| Component                       | AWS services used                                                            | On the emulator?                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Listener lambda                 | Lambda, Kinesis event source mapping, SSM, SQS, **CAPI (public internet)**   | ❌ Lambdas can't reach the internet, so CAPI fetches fail                                                                   |
+| Live and backfill queues + DLQs | SQS                                                                          | ✅                                                                                                                          |
+| Embedder lambda                 | Lambda, SQS event source mapping, **Bedrock Runtime**, OpenSearch Serverless | ❌ No Bedrock inference; the OpenSearch client crashes in the emulated runtime                                              |
+| OpenSearch                      | OpenSearch Serverless (VECTORSEARCH collection)                              | ⚠️ writes and basic k-NN work, but it's a partial reimplementation, not real OpenSearch ([details](#opensearch-serverless)) |
+| Backfill task                   | ECS Fargate + Step Functions, SSM, SQS, CAPI                                 | ⚠️ not tested in ECS; works when run on the host with `npm start`                                                           |
+| Infrastructure                  | CloudFormation (from GuCDK)                                                  | ⚠️ not tested                                                                                                               |
 
 ## How the emulator works (from the AWS docs)
 
@@ -35,7 +35,10 @@ package in the devcontainer. The emulator changes many times a day, so re-check 
 
 ### Lambda runs your code in an emulated JavaScript runtime, not real Node.js
 
-- No child process is started: the function runs inside the `aws-emulator` process itself.
+- No child process is started: the function runs inside the `aws-emulator` process itself. The emulator is a single
+  ~1.2 GB binary, and its `THIRD_PARTY_LICENSES` file lists `rquickjs`, a Rust binding for the
+  [QuickJS](https://bellard.org/quickjs/) JavaScript engine. This suggests the "Node.js" runtime is QuickJS with a
+  Node-compatible layer on top.
 - `process.version` reports `v24.0.0` for the `nodejs24.x` runtime, but `process.versions` is just `{ node: '24.0.0' }`.
   Parts of the Node API are missing: for example, `v8.getHeapStatistics` doesn't exist.
   **`@opensearch-project/opensearch` calls it on import**, so the embedder crashes with
@@ -97,16 +100,36 @@ There is no documentation on this. From inside a function:
 
 ### OpenSearch Serverless
 
+**It isn't real OpenSearch.** There's no OpenSearch or Lucene in the binary's third-party licences, and no JVM
+starts. The `aws-emulator` process itself listens on each collection's port, and `GET /` reports OpenSearch `2.13.0`.
+It's a partial reimplementation, good enough for writes and basic k-NN but not for testing search behaviour.
+
 - `CreateCollection` gives a real local data-plane endpoint, `https://127.0.0.1:<random port>`, which is reported as
   `collectionEndpoint`. It's served with the emulator's CA and needs `aoss` SigV4 signing with the emulator's keys.
 - The endpoint returns **401 until a network security policy and a data access policy exist**, as on AWS. Once they
   do, the repo's own `npm run apply-schema -w datastore` creates `articles-v1` with its `knn_vector` mapping, and
-  index, get, delete (including 404 for a missing document) and k-NN queries work.
-- **Gap: external versioning is ignored.** Indexing with `version=5&version_type=external` stores `_version: 1`, and
-  then writing `version=3` returns `200 updated` (`_version: 2`) instead of `409`. So the embedder's "older revision
-  never overwrites a newer one" guarantee can't be tested here.
-- Writing to an index outside the data access policy's `index/<collection>/articles-*` pattern auto-created it,
-  so the per-index policy may not be enforced (one observation).
+  index, get, delete (including 404 for a missing document) and `_bulk` work.
+- **Only some search features are implemented:**
+
+  | Works                                                                                 | Rejected with an error                                                                                                                                               |
+  | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `match`, `match_phrase`, `term`, `terms`, `exists`, `ids`, `bool`, `match_all`, `knn` | `range`, `prefix`, `wildcard`, `fuzzy`, `multi_match`, `query_string`, `nested`, `function_score`, `script_score`, `hybrid`, `neural`                                |
+  | Search request keys `query`, `size`, `from`                                           | Any other key, e.g. `aggs`, `sort`, `highlight`, `_source`: "this collection evaluates [query, size, from] and refuses a request naming a member it would not apply" |
+  | `knn` with `vector` and `k`; cosine ranking is correct (score `1 / (2 − cos)`)        | `knn` with `filter`                                                                                                                                                  |
+  | Index, get, delete, `_bulk`, `_mapping`                                               | `_update`, `_analyze`, `_cat/*`, `_cluster/*`, `_plugins/*` ("no handler found")                                                                                     |
+
+- **Accepted but wrong:**
+  - Analyzers are ignored. With `"analyzer": "english"`, `match` for `dog` doesn't find `dogs`, and text scores
+    (e.g. `0.333`, `0.667`) aren't BM25.
+  - A `knn_vector` with the wrong number of dimensions is indexed without error.
+  - External versioning is ignored. Indexing with `version=5&version_type=external` stores `_version: 1`, and then
+    writing `version=3` returns `200 updated` (`_version: 2`) instead of `409`. So the embedder's "older revision
+    never overwrites a newer one" guarantee can't be tested here.
+  - Writing to an index outside the data access policy's `index/<collection>/articles-*` pattern auto-created it,
+    so the per-index policy may not be enforced (one observation).
+- A **managed OpenSearch domain** (`aws opensearch create-domain`) seems to use a different, fuller engine. It
+  reports whichever engine version you request, and `aggs`, `range` and `_cat/indices` work. Trove doesn't use
+  managed domains, so we didn't test it further.
 
 ### Other services
 
@@ -130,7 +153,8 @@ There is no documentation on this. From inside a function:
    subnets, distribution bucket) and deploy Lambda code from S3.
 
 Because of 2–4, the most useful setup today is a **hybrid**: run the emulator for SQS, Kinesis, SSM and OpenSearch
-Serverless, and run the listener, embedder and backfill code on the host against it.
+Serverless, and run the listener, embedder and backfill code on the host against it. Anything that tests search
+behaviour (analyzers, filters, aggregations, relevance) still needs real OpenSearch, such as the docker-compose one.
 
 ## Reproducing
 
@@ -165,6 +189,7 @@ running emulator. Each one creates its own resources and can be re-run:
 | `lambda-probe.sh` (+ `lambda-probe.mjs`) | Emulated runtime (`process.versions`, no `v8.getHeapStatistics`), virtual filesystem, partial SDK, Lambda DNS and networking (including public IPs and raw TCP) |
 | `esm-role-check.sh`                      | Event source mapping checks the execution role, then delivers an SQS message                                                                                    |
 | `aoss-external-versioning.sh`            | AOSS 401 until policies exist; `version_type: external` ignored                                                                                                 |
+| `aoss-query-surface.sh`                  | AOSS is a partial reimplementation: supported and rejected queries and request keys, ignored analyzer, wrong-dimension vectors accepted                         |
 | `bedrock-runtime.sh`                     | No Bedrock models on the host (`ModelErrorException`, `ValidationException` for Marengo)                                                                        |
 
 The `aws-emulator` agent skill can be installed with
