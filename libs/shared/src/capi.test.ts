@@ -82,7 +82,7 @@ void describe('fetchBackfillPage', () => {
 		assertBackfillQuery(url);
 	});
 
-	void it('requests the next page after the last seen ID with the same query', async (t) => {
+	void it('requests the next page after the cursor with the same query', async (t) => {
 		const fetchMock = t.mock.method(globalThis, 'fetch', () =>
 			Promise.resolve(new Response(searchResponseBody())),
 		);

@@ -17,7 +17,7 @@ const main = async () => {
 	const key = await getSsmParameter(capiKeyParameter);
 	console.log('Fetched the CAPI key from SSM');
 	await runBackfill(
-		(lastSeenId) => fetchBackfillPage(key, lastSeenId),
+		(cursor) => fetchBackfillPage(key, cursor),
 		(events) => sendEmbeddingEvents(queueUrl, events),
 	);
 };

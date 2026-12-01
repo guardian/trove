@@ -65,13 +65,13 @@ export async function fetchContent(
 
 /**
  * Fetches a page of the backfill query. The first page comes from `/search`. Each later page comes from
- * `/content/{lastSeenId}/next` with the same query, which continues after the last seen item.
+ * `/content/{cursor}/next` with the same query, where the cursor is the ID of the last seen item.
  */
 export async function fetchBackfillPage(
 	apiKey: string,
-	lastSeenId?: string,
+	cursor?: string,
 ): Promise<SearchResponse> {
-	const path = lastSeenId ? `/content/${lastSeenId}/next` : '/search';
+	const path = cursor ? `/content/${cursor}/next` : '/search';
 	const query = new URLSearchParams({ ...contentParams, ...backfillParams });
 	// Built without the API key so it's safe to log
 	console.log(`Requesting CAPI ${path}?${query.toString()}`);
