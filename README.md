@@ -18,10 +18,13 @@ You need to run `./scripts/setup.sh`, it will:
 
 - install the tools from `.tool-versions`.
 - install the dependencies.
-- start the local OpenSearch.
+- start the local OpenSearch and AWS emulator.
 - create the indices and mappings.
 - seed the local indices.
-- deploy the Trove stack to a local AWS emulator, see [scripts/local](scripts/local/README.md).
+- deploy the Trove stack to the local AWS emulator.
+
+Pass `CAPI_KEY=<key>` to use CAPI locally. The local data persists across restarts, see
+[scripts/local](scripts/local/README.md) for restarting, redeploying and starting again from nothing.
 
 ## Monorepo structure
 

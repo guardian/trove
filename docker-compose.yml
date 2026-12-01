@@ -7,6 +7,8 @@ services:
       - DISABLE_INSTALL_DEMO_CONFIG=true
     ports:
       - '9200:9200'
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
 
   dashboards:
     image: opensearchproject/opensearch-dashboards:3.9.0
@@ -30,11 +32,21 @@ services:
       - AWS_ENDPOINT_URL=http://ministack:4566
       # Queue URLs (e.g. in the Lambdas' env) must resolve from the Lambda containers. scripts/local rewrites them for the host
       - MINISTACK_HOST=ministack
+      # Saved to the volume on shutdown and restored on startup, like OpenSearch's data
+      - PERSIST_STATE=1
+      - STATE_DIR=/var/lib/ministack
       - LAMBDA_DOCKER_FLAGS=-v ${HOME}/.aws:/mnt/aws:ro -e AWS_SHARED_CREDENTIALS_FILE=/mnt/aws/credentials -e AWS_CONFIG_FILE=/mnt/aws/config
     ports:
       - '4566:4566'
     volumes:
+      - ministack-state:/var/lib/ministack
       - /var/run/docker.sock:/var/run/docker.sock
+    # Time to save state and remove the Lambda containers before Docker kills it
+    stop_grace_period: 30s
+
+volumes:
+  opensearch-data:
+  ministack-state:
 
 networks:
   default:

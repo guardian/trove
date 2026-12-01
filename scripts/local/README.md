@@ -26,19 +26,63 @@ flowchart LR
 
 ## Prerequisites
 
-- `./scripts/setup.sh` has been run, or `docker compose up -d` and `npm run apply-schema -w datastore`.
 - Janus credentials for the `capi` profile in `~/.aws`, for Bedrock. Lambda containers stay warm for 5 minutes and
-  keep their credentials, so after refreshing them, wait or run `docker compose restart ministack` (then redeploy).
+  keep their credentials, so after refreshing them, wait or run `docker compose restart ministack`.
 - A CAPI key, for the listener to fetch updated content and for the backfill. Deletes work without one.
 
-## Deploy
+## The local stack's lifecycle
+
+The local stack is everything in [docker-compose.yml](../../docker-compose.yml): OpenSearch and MiniStack, with the
+Trove stack deployed into MiniStack. Both keep their state in Docker volumes, `trove_opensearch-data` and
+`trove_ministack-state`, so they survive and are deleted by the same commands.
+
+| Command                                        | OpenSearch data and MiniStack state |
+| ---------------------------------------------- | ----------------------------------- |
+| `docker compose stop` / `start` / `restart`    | Kept                                |
+| `docker compose down` then `up -d`             | Kept                                |
+| `docker compose down -v` (deletes the volumes) | Deleted                             |
+
+Docker's storage in the devcontainer is on its own volume, so the volumes should also survive restarting the
+devcontainer. Run `docker compose stop` first, so MiniStack has time to save (see below).
+
+### First-time setup
 
 ```sh
-CAPI_KEY=<key> ./scripts/local/deploy.sh
+CAPI_KEY=<key> ./scripts/setup.sh
 ```
 
-Run it again after changing the Lambdas or the CDK stack. `CAPI_KEY` is only needed the first time; without it the key
-is a placeholder. MiniStack keeps its state in memory, so redeploy after restarting it.
+This starts the containers, creates and seeds the OpenSearch indices and runs `./scripts/local/deploy.sh`, which
+creates the account resources the Trove stack expects (SSM parameters, including the CAPI key, the artifact bucket and
+the CAPI Kinesis stream) and deploys it. Without `CAPI_KEY` the key is a placeholder; re-run `deploy.sh` with it to set
+it. Every step is safe to re-run.
+
+### Changing the code
+
+After changing the Lambdas or the CDK stack, redeploy. `CAPI_KEY` isn't needed again, it's kept in MiniStack's SSM.
+
+```sh
+./scripts/local/deploy.sh
+```
+
+### Stopping and restarting
+
+```sh
+docker compose stop      # or down
+docker compose start     # or up -d
+```
+
+Everything is as you left it: no setup or deploy is needed. MiniStack saves its state when it shuts down cleanly and
+restores it when it starts, so anything since it last started is lost if it's killed rather than stopped (e.g.
+`docker compose kill`). If the stack looks broken after that, re-run `./scripts/local/deploy.sh`.
+
+### Deleting and recreating
+
+To start again from nothing, delete the containers and volumes, then run the first-time setup again:
+
+```sh
+docker compose down -v
+CAPI_KEY=<key> ./scripts/setup.sh
+```
 
 ## Use it
 
