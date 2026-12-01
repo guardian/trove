@@ -8,14 +8,14 @@ package in the devcontainer. The emulator changes many times a day, so re-check 
 
 ## What Trove needs
 
-| Component                       | AWS services used                                                            | On the emulator?                                                                                                            |
-| ------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Listener lambda                 | Lambda, Kinesis event source mapping, SSM, SQS, **CAPI (public internet)**   | ❌ Lambdas can't reach the internet, so CAPI fetches fail                                                                   |
-| Live and backfill queues + DLQs | SQS                                                                          | ✅                                                                                                                          |
-| Embedder lambda                 | Lambda, SQS event source mapping, **Bedrock Runtime**, OpenSearch Serverless | ❌ No Bedrock inference; the OpenSearch client crashes in the emulated runtime                                              |
-| OpenSearch                      | OpenSearch Serverless (VECTORSEARCH collection)                              | ⚠️ writes and basic k-NN work, but it's a partial reimplementation, not real OpenSearch ([details](#opensearch-serverless)) |
-| Backfill task                   | ECS Fargate + Step Functions, SSM, SQS, CAPI                                 | ⚠️ not tested in ECS; works when run on the host with `npm start`                                                           |
-| Infrastructure                  | CloudFormation (from GuCDK)                                                  | ⚠️ not tested                                                                                                               |
+| Component                       | AWS services used                                                            | On the emulator?                                                                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Listener lambda                 | Lambda, Kinesis event source mapping, SSM, SQS, **CAPI (public internet)**   | ❌ Lambdas can't reach the internet, so CAPI fetches fail                                                                                       |
+| Live and backfill queues + DLQs | SQS                                                                          | ✅                                                                                                                                              |
+| Embedder lambda                 | Lambda, SQS event source mapping, **Bedrock Runtime**, OpenSearch Serverless | ❌ No Bedrock inference; the OpenSearch client crashes in the emulated runtime                                                                  |
+| OpenSearch                      | OpenSearch Serverless (VECTORSEARCH collection)                              | ⚠️ writes and basic k-NN work, but it's a partial reimplementation, not real OpenSearch ([details](#opensearch-serverless))                     |
+| Backfill task                   | ECS Fargate + Step Functions, SSM, SQS, CAPI                                 | ❌ ECS tasks never start and `runTask.sync` is unsupported; works when run on the host with `npm start`                                         |
+| Infrastructure                  | CloudFormation (from GuCDK)                                                  | ✅ real templates deploy, minus the OpenSearch `CollectionGroup` ([details](#deploying-cloudformation-and-cdk-work-with-troves-real-templates)) |
 
 ## How the emulator works (from the AWS docs)
 
@@ -131,10 +131,45 @@ It's a partial reimplementation, good enough for writes and basic k-NN but not f
   reports whichever engine version you request, and `aggs`, `range` and `_cat/indices` work. Trove doesn't use
   managed domains, so we didn't test it further.
 
+### Deploying: CloudFormation and CDK work, with Trove's real templates
+
+There's no special deploy mechanism. You create resources with ordinary AWS API calls to the emulator, from the
+AWS CLI, an SDK, CloudFormation, CDK or Terraform. CloudFormation runs inside the emulator and makes the same
+`Create*` calls.
+
+- **Trove's synthesised templates deploy nearly unchanged** with `aws cloudformation deploy`, once the things a
+  Guardian account already has exist: the SSM parameters for the VPC, private subnets, artifact bucket and artifacts
+  account, a VPC with **three** subnets, the S3 bucket with the Lambda zips, and the CAPI Crier Kinesis stream.
+- **`cdk bootstrap` and `cdk deploy` work** too, pointed at the emulator with the usual environment variables.
+- **The only template change needed:** `AWS::OpenSearchServerless::CollectionGroup` (NextGen) isn't supported
+  ("Unrecognized resource types"). Without it, the collection deploys, and `Fn::GetAtt CollectionEndpoint`
+  resolves to the local `https://127.0.0.1:<port>` endpoint, which lands in SSM as it does in AWS.
+- **Deployed resources are wired up correctly.** The Lambdas' `LIVE_EMBEDDER_QUEUE_URL` and `OPENSEARCH_ENDPOINT`
+  get emulator URLs, the event source mappings are enabled with `ReportBatchItemFailures`, the queues have their DLQ
+  redrive policies, and code is loaded from S3. Riff-Raff's `uploadLambda` step (S3 upload, then
+  `UpdateFunctionCode`) works as well. A deploy takes ~35s, most of it the CLI polling.
+- **Errors can mislead.** With two subnets instead of three, `Fn::Select [2, …]` in the state machine definition
+  fails, but the emulator reports "requires a Definition or a DefinitionString, which this declaration does not
+  state".
+
+### The backfill can't run: ECS tasks never start
+
+- **Step Functions doesn't support `arn:aws:states:::ecs:runTask.sync`** ("asks for the run-a-job ('sync') pattern
+  of an integration whose job this emulator cannot report or stop, so no job was started"). GuCDK's `GuEcsTask`
+  uses it.
+- **ECS `RunTask` accepts the task**, which moves from `PROVISIONING` to `STOPPED` with `CannotPullContainerError`
+  (`dial tcp …:443: i/o timeout`). This happened for every image we tried: the template's ECR image, a public
+  `public.ecr.aws` image (reachable from the host), and the emulator's own ECR URI
+  (`000000000000.dkr.ecr.eu-west-1.localhost/…`).
+- **The emulator's ECR has no registry data plane.** `docker login 127.0.0.1:9297` succeeds, but `docker push`
+  fails with "the operation is unsupported". So there's no way to provide an image.
+- Validation is realistic: a Fargate task using the `awslogs` driver without an execution role is rejected, as on
+  AWS.
+
 ### Other services
 
-- SSM (`SecureString` with decryption), SQS, Kinesis, IAM, STS, ECS, ECR, Step Functions and CloudFormation control
-  planes all respond. We didn't test ECS `RunTask` or deploying the synthesised CDK templates.
+- SSM (`SecureString` with decryption), SQS, Kinesis, IAM, STS, EC2 (VPCs, subnets), S3, ECS, ECR and Step
+  Functions control planes all respond.
 - `aws bedrock list-foundation-models` works (control plane); only inference is missing.
 - The emulator logs to stdout as JSON lines, and has a single admin route: `GET /__admin/health`.
 
@@ -148,11 +183,11 @@ It's a partial reimplementation, good enough for writes and basic k-NN but not f
 3. **Bedrock embeddings** need either the passthrough to real AWS (still to find out how) or a local fake embedder.
 4. **The OpenSearch client** can't load in the emulated runtime. The embedder would need to run on the host
    (like `npm run invoke-local -w trove-embedder`), or the emulator would need to support `v8.getHeapStatistics`.
-5. Local setup would create the queues, stream, SSM parameter, AOSS collection and policies with the AWS CLI. The
-   CloudFormation templates can't be used as they are: they depend on Guardian-specific SSM parameters (VPC,
-   subnets, distribution bucket) and deploy Lambda code from S3.
+5. **The backfill** can't run as an ECS task, so it would run on the host (`npm start -w trove-backfill`).
+6. **Infrastructure** can come from the real templates: [`deploy-trove-stacks.sh`](../scripts/aws-emulator/deploy-trove-stacks.sh)
+   creates the account prerequisites and deploys both stacks, removing only the `CollectionGroup`.
 
-Because of 2–4, the most useful setup today is a **hybrid**: run the emulator for SQS, Kinesis, SSM and OpenSearch
+Because of 2–5, the most useful setup today is a **hybrid**: deploy the real stacks to the emulator for SQS, Kinesis, SSM and OpenSearch
 Serverless, and run the listener, embedder and backfill code on the host against it. Anything that tests search
 behaviour (analyzers, filters, aggregations, relevance) still needs real OpenSearch, such as the docker-compose one.
 
@@ -183,14 +218,15 @@ aws sts get-caller-identity    # Account should be 000000000000
 [`scripts/aws-emulator/`](../scripts/aws-emulator) has small scripts that reproduce the main findings against a
 running emulator. Each one creates its own resources and can be re-run:
 
-| Script                                   | Reproduces                                                                                                                                                      |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env.sh`                                 | Sourceable environment setup (the exports above)                                                                                                                |
-| `lambda-probe.sh` (+ `lambda-probe.mjs`) | Emulated runtime (`process.versions`, no `v8.getHeapStatistics`), virtual filesystem, partial SDK, Lambda DNS and networking (including public IPs and raw TCP) |
-| `esm-role-check.sh`                      | Event source mapping checks the execution role, then delivers an SQS message                                                                                    |
-| `aoss-external-versioning.sh`            | AOSS 401 until policies exist; `version_type: external` ignored                                                                                                 |
-| `aoss-query-surface.sh`                  | AOSS is a partial reimplementation: supported and rejected queries and request keys, ignored analyzer, wrong-dimension vectors accepted                         |
-| `bedrock-runtime.sh`                     | No Bedrock models on the host (`ModelErrorException`, `ValidationException` for Marengo)                                                                        |
+| Script                                   | Reproduces                                                                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env.sh`                                 | Sourceable environment setup (the exports above)                                                                                                                                |
+| `lambda-probe.sh` (+ `lambda-probe.mjs`) | Emulated runtime (`process.versions`, no `v8.getHeapStatistics`), virtual filesystem, partial SDK, Lambda DNS and networking (including public IPs and raw TCP)                 |
+| `esm-role-check.sh`                      | Event source mapping checks the execution role, then delivers an SQS message                                                                                                    |
+| `aoss-external-versioning.sh`            | AOSS 401 until policies exist; `version_type: external` ignored                                                                                                                 |
+| `aoss-query-surface.sh`                  | AOSS is a partial reimplementation: supported and rejected queries and request keys, ignored analyzer, wrong-dimension vectors accepted                                         |
+| `bedrock-runtime.sh`                     | No Bedrock models on the host (`ModelErrorException`, `ValidationException` for Marengo)                                                                                        |
+| `deploy-trove-stacks.sh`                 | Deploys Trove's real GuCDK templates (rejects `CollectionGroup`), shows the wiring, then the backfill failing in Step Functions and ECS. Best on a fresh emulator; takes ~2 min |
 
 The `aws-emulator` agent skill can be installed with
 `aws agent-toolkit add-skill --skill-name aws-emulator --agent universal --region us-east-1`. It installs to
