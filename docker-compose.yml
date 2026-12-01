@@ -17,3 +17,25 @@ services:
       - '5601:5601'
     depends_on:
       - opensearch
+
+  # Local AWS emulator, see scripts/local/README.md
+  ministack:
+    image: ministackorg/ministack:1.5.46
+    environment:
+      - MINISTACK_REGION=eu-west-1
+      # Run Lambdas in the AWS runtime images, on this network so they can reach OpenSearch
+      - LAMBDA_EXECUTOR=docker
+      - DOCKER_NETWORK=trove
+      # Lambdas call MiniStack, except Bedrock, which uses the Janus credentials in ~/.aws (BEDROCK_AWS_PROFILE)
+      - AWS_ENDPOINT_URL=http://ministack:4566
+      # Queue URLs (e.g. in the Lambdas' env) must resolve from the Lambda containers. scripts/local rewrites them for the host
+      - MINISTACK_HOST=ministack
+      - LAMBDA_DOCKER_FLAGS=-v ${HOME}/.aws:/mnt/aws:ro -e AWS_SHARED_CREDENTIALS_FILE=/mnt/aws/credentials -e AWS_CONFIG_FILE=/mnt/aws/config
+    ports:
+      - '4566:4566'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+networks:
+  default:
+    name: trove

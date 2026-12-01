@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Deploys the Trove stack into MiniStack, as the LOCAL stage, with the current Lambda code. Safe to re-run.
+#
+# The CloudFormation template is the real one synthesised by CDK (see cdk/bin/local.ts), so this first creates what
+# the Guardian account and the TroveOpenSearch stack provide on AWS: SSM parameters, the artifact bucket and the CAPI
+# Kinesis stream.
+#
+#   CAPI_KEY=<key> ./scripts/local/deploy.sh   # CAPI_KEY is only needed the first time, it's kept in MiniStack's SSM
+
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+source scripts/local/env.sh
+
+wait_for_ministack
+
+put_parameter() {
+	aws ssm put-parameter --overwrite --name "$1" --value "$2" --type "${3:-String}" >/dev/null
+}
+
+echo "Creating the account resources the stack expects..."
+bucket=trove-local-dist
+aws s3api head-bucket --bucket "$bucket" >/dev/null 2>&1 ||
+	aws s3api create-bucket --bucket "$bucket" --create-bucket-configuration LocationConstraint="$AWS_REGION" >/dev/null
+put_parameter /account/services/artifact.bucket "$bucket"
+put_parameter /organisation/accounts/artifacts 000000000000
+
+vpc=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+subnets=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" --query 'join(`,`, Subnets[].SubnetId)' --output text)
+put_parameter /account/vpc/primary/id "$vpc"
+put_parameter /account/vpc/primary/subnets/private "$subnets" StringList
+
+# Published by TroveOpenSearch on AWS. Locally, the Lambdas reach docker-compose OpenSearch on the trove network.
+put_parameter /LOCAL/content-api/trove/opensearch/endpoint http://opensearch:9200
+put_parameter /LOCAL/content-api/trove/opensearch/collection-arn \
+	"arn:aws:aoss:$AWS_REGION:000000000000:collection/trove-local"
+
+if [[ -n "${CAPI_KEY:-}" ]]; then
+	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" "$CAPI_KEY" SecureString
+elif ! aws ssm get-parameter --name "$LOCAL_CAPI_KEY_PARAMETER" >/dev/null 2>&1; then
+	# The listener reads the key for every batch, so a placeholder lets deletes through
+	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" unset SecureString
+	echo "WARNING: CAPI_KEY is not set, so the listener and backfill can't fetch content from CAPI. Re-run with CAPI_KEY=<key>."
+fi
+
+# Owned by CAPI on AWS
+if ! aws kinesis describe-stream-summary --stream-name "$LOCAL_KINESIS_STREAM" >/dev/null 2>&1; then
+	aws kinesis create-stream --stream-name "$LOCAL_KINESIS_STREAM" --shard-count 1
+	aws kinesis wait stream-exists --stream-name "$LOCAL_KINESIS_STREAM"
+fi
+
+echo "Packaging and uploading the Lambdas..."
+apps=(trove-listener trove-embedder)
+for app in "${apps[@]}"; do
+	npm run package -w "$app" --silent >/dev/null
+	aws s3 cp --quiet "lambdas/$app/dist/$app.zip" "s3://$bucket/content-api-trove/LOCAL/$app/$app.zip"
+done
+
+echo "Synthesising and deploying $LOCAL_STACK_NAME..."
+outdir=$(mktemp -d)
+trap 'rm -rf "$outdir"' EXIT
+template=$(cd cdk && node bin/local.ts "$outdir")
+aws cloudformation deploy --stack-name "$LOCAL_STACK_NAME" --template-file "$template" \
+	--capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset
+
+# CloudFormation doesn't notice new code under the same S3 key, the same as on AWS where Riff-Raff updates it
+for app in "${apps[@]}"; do
+	aws lambda update-function-code --function-name "$app-LOCAL" \
+		--s3-bucket "$bucket" --s3-key "content-api-trove/LOCAL/$app/$app.zip" >/dev/null
+done
+
+echo "Deployed $LOCAL_STACK_NAME to MiniStack"
