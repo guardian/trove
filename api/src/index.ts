@@ -1,31 +1,6 @@
 import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
-import express, { type Express, type Request, type Response } from 'express';
 import serverless from 'serverless-http';
-
-const PORT = 3000;
-
-function createExpressApp() {
-	const app: Express = express();
-	app.get('/healthcheck', (req: Request, res: Response) => {
-		res.send('OK');
-	});
-	return app;
-}
-
-function isRunningInAWS(): boolean {
-	return process.env['AWS_EXECUTION_ENV'] !== undefined;
-}
-
-if (!isRunningInAWS()) {
-	// We're running locally
-	const app = createExpressApp();
-
-	console.log('Local dev express app has been created');
-
-	app.listen(PORT, () => {
-		console.log(`Local dev API listening on port ${PORT}`);
-	});
-}
+import { createExpressApp } from './app.ts';
 
 // We use serverless-http rather than @codegenie/serverless-express because
 // the latter marks the request stream as unreadable as soon as the
@@ -53,4 +28,4 @@ function handler(event: APIGatewayProxyEvent, context: Context) {
 	return serverlessSetup(event, context);
 }
 
-export { handler, createExpressApp };
+export { handler };
