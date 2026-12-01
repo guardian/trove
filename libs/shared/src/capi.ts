@@ -21,6 +21,9 @@ const contentParams = {
 	'show-tags': 'keyword,tone',
 };
 
+/** The number of items per backfill page. CAPI's maximum. */
+export const backfillPageSize = 200;
+
 /**
  * The backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen item
  * using the same ordering. Newest first, so a partial run has already embedded the most recent content.
@@ -28,7 +31,7 @@ const contentParams = {
 const backfillParams = {
 	'order-by': 'newest',
 	type: 'article|liveblog',
-	'page-size': '200',
+	'page-size': String(backfillPageSize),
 };
 
 /** Fetches a single item from CAPI, with the fields and tags needed to build an embedding payload. */
@@ -60,15 +63,20 @@ export async function fetchContent(
 	return decodeThrift(bytes, ItemResponseSerde).content;
 }
 
-/** Fetches the first page of the backfill query from CAPI `/search`. */
-export async function searchBackfillContent(
+/**
+ * Fetches a page of the backfill query. The first page comes from `/search`. Each later page comes from
+ * `/content/{lastSeenId}/next` with the same query, which continues after the last seen item.
+ */
+export async function fetchBackfillPage(
 	apiKey: string,
+	lastSeenId?: string,
 ): Promise<SearchResponse> {
+	const path = lastSeenId ? `/content/${lastSeenId}/next` : '/search';
 	const query = new URLSearchParams({ ...contentParams, ...backfillParams });
 	// Built without the API key so it's safe to log
-	console.log(`Requesting CAPI /search?${query.toString()}`);
+	console.log(`Requesting CAPI ${path}?${query.toString()}`);
 
-	const url = new URL('/search', capiBaseUrl);
+	const url = new URL(path, capiBaseUrl);
 	url.search = new URLSearchParams({
 		...contentParams,
 		...backfillParams,
@@ -81,7 +89,7 @@ export async function searchBackfillContent(
 	);
 	if (!response.ok) {
 		throw new Error(
-			`CAPI request for /search failed with status ${response.status}: ${await response.text()}`,
+			`CAPI request for ${path} failed with status ${response.status}: ${await response.text()}`,
 		);
 	}
 	const bytes = Buffer.from(await response.arrayBuffer());

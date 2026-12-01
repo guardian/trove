@@ -1,7 +1,7 @@
-import { searchBackfillContent } from 'shared/capi';
+import { fetchBackfillPage } from 'shared/capi';
 import { sendEmbeddingEvents } from 'shared/sqs';
 import { getSsmParameter } from 'shared/ssm';
-import { backfillFirstPage } from './backfill.ts';
+import { runBackfill } from './backfill.ts';
 
 const capiKeyParameter = process.env.CAPI_KEY_PARAMETER;
 if (!capiKeyParameter) {
@@ -16,8 +16,8 @@ const main = async () => {
 	console.log('Starting backfill, fetching the CAPI key from SSM');
 	const key = await getSsmParameter(capiKeyParameter);
 	console.log('Fetched the CAPI key from SSM');
-	await backfillFirstPage(
-		() => searchBackfillContent(key),
+	await runBackfill(
+		(lastSeenId) => fetchBackfillPage(key, lastSeenId),
 		(events) => sendEmbeddingEvents(queueUrl, events),
 	);
 };

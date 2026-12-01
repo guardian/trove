@@ -2,11 +2,17 @@
 
 Runs the historical backfill as a long-running ECS Fargate task.
 
-For now it makes a single CAPI `/search` request (newest first, articles and liveblogs, 200 per page, in thrift) and
-sends the content we embed to the backfill queue as `UpdateEmbeddingEvent`s. Paging through the rest of CAPI (using
-`/content/{lastSeenId}/next` with the same query, see [docs/backfill.md](../../docs/backfill.md) and
-[content-api#2812](https://github.com/guardian/content-api/pull/2812)) comes next. It logs the last seen ID, which will
-become the cursor.
+It pages through CAPI newest first (articles and liveblogs, 200 per page, in thrift). The first page comes from
+`/search`. Each later page comes from `/content/{lastSeenId}/next` with the same query (see
+[docs/backfill.md](../../docs/backfill.md) and [content-api#2812](https://github.com/guardian/content-api/pull/2812)).
+It stops at the first page that isn't full. Each page's content that we embed is sent to the backfill queue as
+`UpdateEmbeddingEvent`s before the next page is fetched.
+
+After each page it logs the last seen ID. A future cursor will store this ID so a failed run can resume. Until then,
+a failed run starts again from the newest content. Coming next:
+
+- persisting the last seen ID (cursor) so the backfill can resume
+- accepting a start and end date and a last seen ID as input
 
 It needs two environment variables, both set in CDK:
 
@@ -14,6 +20,9 @@ It needs two environment variables, both set in CDK:
 - `BACKFILL_EMBEDDER_QUEUE_URL`: the queue to send embedding events to
 
 ## Running locally
+
+There's no page limit, so a run goes through all of CAPI and sends everything to the queue you give it. Stop it
+(Ctrl+C) once you've seen enough pages.
 
 ### Running directly
 
