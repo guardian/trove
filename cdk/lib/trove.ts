@@ -209,9 +209,10 @@ export class Trove extends GuStack {
 
 		new GuApiLambda(this, 'TroveAPILambda', {
 			fileName: 'trove-api.zip',
+			functionName: `trove-api-${this.stage}`,
 			handler: 'index.handler',
 			runtime: Runtime.NODEJS_24_X,
-			timeout: Duration.seconds(25),  // Below API Gateway's default timeout
+			timeout: Duration.seconds(25), // Below API Gateway's default timeout
 			monitoringConfiguration: alarmTopic
 				? {
 						snsTopicName: alarmTopic.topicName,
