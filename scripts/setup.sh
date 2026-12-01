@@ -15,3 +15,5 @@ done
 
 npm run apply-schema -w datastore -- --stage LOCAL
 npm run seed-local -w datastore
+
+./scripts/local/deploy.sh

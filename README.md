@@ -21,6 +21,7 @@ You need to run `./scripts/setup.sh`, it will:
 - start the local OpenSearch.
 - create the indices and mappings.
 - seed the local indices.
+- deploy the Trove stack to a local AWS emulator, see [scripts/local](scripts/local/README.md).
 
 ## Monorepo structure
 

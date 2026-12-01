@@ -54,6 +54,9 @@ It needs two environment variables, both set in CDK:
 Without a date range, a run goes through all of CAPI and sends everything to the queue you give it. Use a small
 date range, or stop it (Ctrl+C) once you've seen enough pages.
 
+To run it against the whole stack in a local AWS emulator, with the embedder Lambda consuming the backfill queue, run
+`./scripts/local/backfill.sh` (see [scripts/local](../../scripts/local/README.md)).
+
 ### Running directly
 
 Since the container just runs the TypeScript code with node, you can run it directly on your host machine and it should behave pretty much the same as it would in the container.
