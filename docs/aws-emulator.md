@@ -52,12 +52,23 @@ package in the devcontainer. The emulator changes many times a day, so re-check 
   it. `shared/aws.ts` imports it, so every Trove Lambda fails at import.
 - **Bundling the AWS SDK into the zip doesn't work around this**: a bundled SDK client fails with
   `TypeError: object is not extensible`. Only the runtime-provided SDK works.
+- Missing Node built-ins are tracked in [aws/aws-emulator#28](https://github.com/aws/aws-emulator/issues/28).
+  It reports `node:http`, `node:https` and `fetch` missing on 1.0.322. On 1.0.918, `node:https` loads and `fetch`
+  exists, but both are limited to emulated services (see below).
 - Basic Lambda behaviour is good: env vars, `Invoke` with `--log-type Tail`, logs written to CloudWatch Logs
   (`/aws/lambda/<name>`), and `REPORT` lines are all there. Invocations take a few milliseconds.
 
 ### Lambda networking is routed through the emulator, not the real network
 
-There is no documentation on this. From inside a function:
+The user guide doesn't cover this, but the emulator's source does. The Lambda guest HTTP transport
+([`guest_http.rs`](https://github.com/aws/aws-emulator/blob/7753983c6e495ec3612695b1336bf4936fc7b7fd/services/service-com-amazonaws-lambda-awsgirapiservice/src/state/execution/guest_http.rs#L3-L24))
+says a handler's request always goes to a service of the emulator: any other URL is refused, "no host name is
+resolved and no socket is opened". This is deliberate. It keeps calls inside the emulator process and keeps
+credentials away from the handler. [aws/aws-emulator#59](https://github.com/aws/aws-emulator/issues/59) asks for
+opt-in access to named local services, with the internet still off by default. AWS has labelled it a feature
+request and will "post an update here if we decide to work on it". Nobody has asked for general internet access.
+
+From inside a function:
 
 - **AWS SDK calls need no endpoint config.** No `AWS_ENDPOINT_URL` is set in the function, yet calls to
   `*.amazonaws.com` reach the emulator. Real-looking role credentials (`AWS_ACCESS_KEY_ID`, `AWS_SESSION_TOKEN`) are
@@ -163,6 +174,10 @@ AWS CLI, an SDK, CloudFormation, CDK or Terraform. CloudFormation runs inside th
   (`000000000000.dkr.ecr.eu-west-1.localhost/…`).
 - **The emulator's ECR has no registry data plane.** `docker login 127.0.0.1:9297` succeeds, but `docker push`
   fails with "the operation is unsupported". So there's no way to provide an image.
+- This is a known limitation. [aws/aws-emulator#3](https://github.com/aws/aws-emulator/issues/3) ("container
+  support for compute services") says ECS, Batch, CodeBuild, App Runner and EC2 track resources but don't run your
+  code. It's open with no timeline. Running real images would also allow Lambda container images, and therefore a
+  Lambda runtime with real networking.
 - Validation is realistic: a Fargate task using the `awslogs` driver without an execution role is rejected, as on
   AWS.
 
