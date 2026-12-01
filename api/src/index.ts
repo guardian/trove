@@ -2,10 +2,8 @@ import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
 import serverless from 'serverless-http';
 import { createExpressApp } from './app.ts';
 
-// We use serverless-http rather than @codegenie/serverless-express because
-// the latter marks the request stream as unreadable as soon as the
-// synchronous part of the middleware chain has run, which breaks
-// express.json() when it runs after async middleware such as authenticate.
+// serverless-http rather than @codegenie/serverless-express,
+// which breaks request body parsing after async middleware.
 // See https://github.com/CodeGenieApp/serverless-express/issues/693
 let serverlessHandler: serverless.Handler | undefined;
 
