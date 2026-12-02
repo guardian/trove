@@ -244,6 +244,7 @@ export class Trove extends GuStack {
 					),
 				},
 			},
+			reservedConcurrentExecutions: 10,
 		});
 	}
 }
