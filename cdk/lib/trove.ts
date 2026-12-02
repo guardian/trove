@@ -22,6 +22,7 @@ import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import {
 	grantOpenSearchWrite,
 	openSearchApiCallStatement,
@@ -155,6 +156,13 @@ export class Trove extends GuStack {
 			monitoringConfiguration: alarmTopic
 				? { noMonitoring: false, snsTopicArn: alarmTopic.topicArn }
 				: { noMonitoring: true },
+			// The whole execution input as JSON, so its fields (dates, cursor) can all be optional. See trove-backfill's input.ts.
+			environmentOverrides: [
+				{
+					name: 'BACKFILL_INPUT',
+					value: JsonPath.jsonToString(JsonPath.entirePayload),
+				},
+			],
 		});
 		backfillQueue.grantSendMessages(backfill.taskDefinition.taskRole);
 		backfill.containerDefinition.addEnvironment(

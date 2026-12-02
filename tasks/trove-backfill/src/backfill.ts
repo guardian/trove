@@ -39,16 +39,16 @@ async function processPage(
 
 /**
  * Pages through the backfill query, sending the content we embed to the embedder, until CAPI returns a page that
- * isn't full. Starts from the first page, or after `startAfterId` if given.
+ * isn't full. Starts from the first page, or after `startCursor` if given.
  *
  * Each page is sent before moving on to the next, so the cursor logged after each page is safe to resume from.
  */
 export async function runBackfill(
 	fetchPage: FetchPage,
 	sendEvents: SendEvents,
-	startAfterId?: string,
+	startCursor?: string,
 ): Promise<void> {
-	let cursor = startAfterId;
+	let cursor = startCursor;
 	let pageNumber = 0;
 	let totalSent = 0;
 	let totalSkipped = 0;

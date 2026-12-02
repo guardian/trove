@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ItemResponseSerde } from '@guardian/content-api-models/v1/itemResponse.js';
 import { SearchResponseSerde } from '@guardian/content-api-models/v1/searchResponse.js';
-import { fetchBackfillPage, fetchContent } from './capi.ts';
+import { backfillQuery, fetchBackfillPage, fetchContent } from './capi.ts';
 import { sampleContent } from './testing/fixtures.ts';
 import { encodeThrift } from './testing/thrift.ts';
 
@@ -43,7 +43,38 @@ void describe('fetchContent', () => {
 	});
 });
 
+void describe('backfillQuery', () => {
+	void it('filters and orders by last modified date, newest first', () => {
+		const query = backfillQuery({});
+
+		assert.equal(query['use-date'], 'last-modified');
+		assert.equal(query['order-date'], 'last-modified');
+		assert.equal(query['order-by'], 'newest');
+		assert.equal(query.format, 'thrift');
+		assert.equal(query['page-size'], '200');
+	});
+
+	void it('only includes the dates that are given', () => {
+		assert.equal('from-date' in backfillQuery({}), false);
+		assert.equal('to-date' in backfillQuery({}), false);
+
+		const query = backfillQuery({ fromDate: '2026-11-01' });
+		assert.equal(query['from-date'], '2026-11-01');
+		assert.equal('to-date' in query, false);
+
+		assert.deepEqual(
+			backfillQuery({ fromDate: '2026-11-01', toDate: '2026-11-02' }),
+			{
+				...backfillQuery({}),
+				'from-date': '2026-11-01',
+				'to-date': '2026-11-02',
+			},
+		);
+	});
+});
+
 void describe('fetchBackfillPage', () => {
+	const query = { format: 'thrift', 'from-date': '2026-11-01' };
 	const searchResponseBody = () =>
 		encodeThrift(
 			{
@@ -60,26 +91,23 @@ void describe('fetchBackfillPage', () => {
 			SearchResponseSerde,
 		);
 
-	const assertBackfillQuery = (url: URL) => {
+	const assertQuery = (url: URL) => {
 		assert.equal(url.searchParams.get('api-key'), 'my-key');
 		assert.equal(url.searchParams.get('format'), 'thrift');
-		assert.equal(url.searchParams.get('order-by'), 'newest');
-		assert.equal(url.searchParams.get('type'), 'article|liveblog');
-		assert.equal(url.searchParams.get('page-size'), '200');
-		assert.equal(url.searchParams.get('show-tags'), 'keyword,tone');
+		assert.equal(url.searchParams.get('from-date'), '2026-11-01');
 	};
 
-	void it('requests the first page of the backfill query from /search', async (t) => {
+	void it('requests the first page of the query from /search', async (t) => {
 		const fetchMock = t.mock.method(globalThis, 'fetch', () =>
 			Promise.resolve(new Response(searchResponseBody())),
 		);
 
-		const page = await fetchBackfillPage('my-key');
+		const page = await fetchBackfillPage('my-key', query);
 
 		assert.equal(page.results[0]?.id, sampleContent.id);
 		const url = fetchMock.mock.calls[0]?.arguments[0] as URL;
 		assert.equal(url.pathname, '/search');
-		assertBackfillQuery(url);
+		assertQuery(url);
 	});
 
 	void it('requests the next page after the cursor with the same query', async (t) => {
@@ -87,17 +115,17 @@ void describe('fetchBackfillPage', () => {
 			Promise.resolve(new Response(searchResponseBody())),
 		);
 
-		await fetchBackfillPage('my-key', 'world/2026/oct/30/last-seen');
+		await fetchBackfillPage('my-key', query, 'world/2026/oct/30/last-seen');
 
 		const url = fetchMock.mock.calls[0]?.arguments[0] as URL;
 		assert.equal(url.pathname, '/content/world/2026/oct/30/last-seen/next');
-		assertBackfillQuery(url);
+		assertQuery(url);
 	});
 
 	void it('throws on a non-2xx response', async (t) => {
 		t.mock.method(globalThis, 'fetch', () =>
 			Promise.resolve(new Response('nope', { status: 500 })),
 		);
-		await assert.rejects(fetchBackfillPage('my-key', 'some/id'), /500/);
+		await assert.rejects(fetchBackfillPage('my-key', query, 'some/id'), /500/);
 	});
 });

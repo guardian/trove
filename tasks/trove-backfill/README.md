@@ -2,18 +2,46 @@
 
 Runs the historical backfill as a long-running ECS Fargate task.
 
-It pages through CAPI newest first (articles and liveblogs, 200 per page, in thrift). The first page comes from
-`/search`. Each later page comes from `/content/{cursor}/next` with the same query, where the cursor is the ID of
-the last seen item (see [docs/backfill.md](../../docs/backfill.md) and
+It pages through CAPI newest first by last modified date (articles and liveblogs, 200 per page, in thrift). The first
+page comes from `/search`. Each later page comes from `/content/{cursor}/next` with the same query, where the cursor is
+the ID of the last seen item (see [docs/backfill.md](../../docs/backfill.md) and
 [content-api#2812](https://github.com/guardian/content-api/pull/2812)). It stops at the first page that isn't full.
 Each page's content that we embed is sent to the backfill queue as `UpdateEmbeddingEvent`s before the next page is
 fetched.
 
-After each page it logs the cursor. It isn't persisted yet, so a failed run starts again from the newest content.
-Coming next:
+After each page it logs the cursor. It isn't persisted yet, so to resume a failed run, pass the last logged cursor
+as input (see below). Coming next: persisting the cursor so the backfill can resume by itself.
 
-- persisting the cursor so the backfill can resume
-- accepting a start and end date and a cursor as input
+## Input
+
+A run takes optional JSON input. Every field is optional, so `{}` backfills everything:
+
+| Field      | Description                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `fromDate` | Oldest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
+| `toDate`   | Newest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
+| `cursor`   | A CAPI ID to start after, e.g. the last cursor logged by a failed run.                                        |
+
+A cursor only makes sense with the same query it came from, so resume with the **same dates** as the original run.
+Other keys are ignored. Invalid input fails the task at startup.
+
+```json
+{ "fromDate": "2026-11-01", "toDate": "2026-11-01" }
+```
+
+```json
+{
+	"fromDate": "2026-11-01",
+	"toDate": "2026-11-01",
+	"cursor": "world/2026/nov/01/some-article"
+}
+```
+
+In AWS, this is the Step Function execution input. CDK passes the whole execution input to the container as the
+`BACKFILL_INPUT` environment variable. Locally, set `BACKFILL_INPUT` yourself. If it's unset, the run backfills
+everything.
+
+## Environment variables
 
 It needs two environment variables, both set in CDK:
 
@@ -22,18 +50,20 @@ It needs two environment variables, both set in CDK:
 
 ## Running locally
 
-There's no page limit, so a run goes through all of CAPI and sends everything to the queue you give it. Stop it
-(Ctrl+C) once you've seen enough pages.
+Without a date range, a run goes through all of CAPI and sends everything to the queue you give it. Use a small
+date range, or stop it (Ctrl+C) once you've seen enough pages.
 
 ### Running directly
 
 Since the container just runs the TypeScript code with node, you can run it directly on your host machine and it should behave pretty much the same as it would in the container.
 
-Provide both environment variables, plus AWS credentials that can read the SSM parameter and send to the queue:
+Provide both environment variables, an optional input, and AWS credentials that can read the SSM parameter and send to
+the queue:
 
 ```sh
 CAPI_KEY_PARAMETER=<ssm-parameter-name> \
 BACKFILL_EMBEDDER_QUEUE_URL=<url> \
+BACKFILL_INPUT='{"fromDate":"2026-11-01","toDate":"2026-11-01"}' \
 AWS_REGION=eu-west-1 \
 AWS_PROFILE=capi \
 npm start -w trove-backfill
@@ -62,12 +92,14 @@ docker run --rm --read-only \
   -e AWS_REGION=eu-west-1 \
   -e CAPI_KEY_PARAMETER=<ssm-parameter-name> \
   -e BACKFILL_EMBEDDER_QUEUE_URL=<url> \
+  -e BACKFILL_INPUT='{"fromDate":"2026-11-01","toDate":"2026-11-01"}' \
   trove-backfill
 ```
 
 ## Running in AWS
 
-In the AWS console: Step Functions → `trove-backfill-<STAGE>`, then click into an execution.
+In the AWS console: Step Functions → `trove-backfill-<STAGE>` → Start execution, and enter the [input](#input) JSON
+(e.g. a one-day range to test on a small subset). Click into an execution to follow it.
 
 ## How does CI/CD work?
 
@@ -77,8 +109,8 @@ In the AWS console: Step Functions → `trove-backfill-<STAGE>`, then click into
 3. Riff-Raff's normal `cloud-formation` deployment updates the task definition. There's no separate artifact
    upload step.
 
-To run a backfill, start an execution of the `trove-backfill-<STAGE>` Step Function (created by `GuEcsTask`). The
-input is ignored.
+To run a backfill, start an execution of the `trove-backfill-<STAGE>` Step Function (created by `GuEcsTask`), with the
+[input](#input) as the execution input.
 
 ## Appendix: useful Docker commands
 

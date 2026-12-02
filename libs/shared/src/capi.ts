@@ -24,15 +24,33 @@ const contentParams = {
 /** The number of items per backfill page. CAPI's maximum. */
 export const backfillPageSize = 200;
 
+/** An optional range of last modified dates (`YYYY-MM-DD`, inclusive) to backfill. */
+export interface BackfillDateRange {
+	fromDate?: string;
+	toDate?: string;
+}
+
 /**
- * The backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen item
- * using the same ordering. Newest first, so a partial run has already embedded the most recent content.
+ * Builds the backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen
+ * item using the same ordering. Newest first by last modified date, so a partial run has already embedded the most
+ * recently modified content. Without a `toDate` it starts from now, and without a `fromDate` it goes back to the
+ * oldest content.
  */
-const backfillParams = {
-	'order-by': 'newest',
-	type: 'article|liveblog',
-	'page-size': String(backfillPageSize),
-};
+export function backfillQuery({
+	fromDate,
+	toDate,
+}: BackfillDateRange): Record<string, string> {
+	return {
+		...contentParams,
+		'order-by': 'newest',
+		'use-date': 'last-modified',
+		'order-date': 'last-modified',
+		type: 'article|liveblog',
+		'page-size': String(backfillPageSize),
+		...(fromDate && { 'from-date': fromDate }),
+		...(toDate && { 'to-date': toDate }),
+	};
+}
 
 /** Fetches a single item from CAPI, with the fields and tags needed to build an embedding payload. */
 export async function fetchContent(
@@ -69,17 +87,18 @@ export async function fetchContent(
  */
 export async function fetchBackfillPage(
 	apiKey: string,
+	query: Record<string, string>,
 	cursor?: string,
 ): Promise<SearchResponse> {
 	const path = cursor ? `/content/${cursor}/next` : '/search';
-	const query = new URLSearchParams({ ...contentParams, ...backfillParams });
 	// Built without the API key so it's safe to log
-	console.log(`Requesting CAPI ${path}?${query.toString()}`);
+	console.log(
+		`Requesting CAPI ${path}?${new URLSearchParams(query).toString()}`,
+	);
 
 	const url = new URL(path, capiBaseUrl);
 	url.search = new URLSearchParams({
-		...contentParams,
-		...backfillParams,
+		...query,
 		'api-key': apiKey,
 	}).toString();
 

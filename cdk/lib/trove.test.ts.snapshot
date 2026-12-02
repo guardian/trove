@@ -1766,7 +1766,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                   "GroupId"
                 ]
               },
-              "\\"]}},\\"Overrides\\":{\\"ContainerOverrides\\":[{\\"Name\\":\\"TroveBackfill-TaskContainer\\"}]},\\"LaunchType\\":\\"FARGATE\\",\\"PlatformVersion\\":\\"LATEST\\"}}}}"
+              "\\"]}},\\"Overrides\\":{\\"ContainerOverrides\\":[{\\"Name\\":\\"TroveBackfill-TaskContainer\\",\\"Environment\\":[{\\"Name\\":\\"BACKFILL_INPUT\\",\\"Value.$\\":\\"States.JsonToString($)\\"}]}]},\\"LaunchType\\":\\"FARGATE\\",\\"PlatformVersion\\":\\"LATEST\\"}}}}"
             ]
           ]
         },
