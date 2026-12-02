@@ -29,6 +29,7 @@ import {
 } from './trove-open-search-access.ts';
 
 export interface TroveProps extends GuStackProps {
+	stage: 'CODE' | 'TEST' | 'PROD';
 	/**
 	 * Digest (e.g. `sha256:abc…`) of the trove-backfill image in the central ECR repository.
 	 * Baked into the template, so a Riff-Raff CloudFormation deploy is all that's needed to roll out a new image.
@@ -50,6 +51,15 @@ const embedderTimeout = Duration.seconds(60);
 const embedderQueueVisibilityTimeout = Duration.seconds(
 	embedderTimeout.toSeconds() * 6,
 );
+
+const CONCURRENCY: Record<
+	'PROD' | 'CODE' | 'TEST',
+	{ listener: number; backfill: number; total: number }
+> = {
+	PROD: { listener: 2, backfill: 2, total: 4 },
+	CODE: { listener: 2, backfill: 2, total: 4 },
+	TEST: { listener: 2, backfill: 2, total: 2 },
+};
 
 export class Trove extends GuStack {
 	constructor(scope: App, id: string, props: TroveProps) {
@@ -98,6 +108,8 @@ export class Trove extends GuStack {
 		capiKey.grantRead(listener);
 		listener.addEnvironment('CAPI_KEY_PARAMETER', capiKey.parameterName);
 
+		const concurrency = CONCURRENCY[props.stage];
+
 		const liveQueue = createQueueWithDLQ(this, 'EmbedderLive');
 		const backfillQueue = createQueueWithDLQ(this, 'EmbedderBackfill');
 
@@ -112,14 +124,21 @@ export class Trove extends GuStack {
 			runtime: Runtime.NODEJS_24_X,
 			handler: 'index.handler',
 			timeout: embedderTimeout,
+			reservedConcurrentExecutions: concurrency.total,
 		});
 		embedder.addToRolePolicy(marengoInvokeStatement);
 		// Failed messages are reported individually, so only they are retried
 		embedder.addEventSource(
-			new SqsEventSource(liveQueue, { reportBatchItemFailures: true }),
+			new SqsEventSource(liveQueue, {
+				reportBatchItemFailures: true,
+				maxConcurrency: concurrency.listener,
+			}),
 		);
 		embedder.addEventSource(
-			new SqsEventSource(backfillQueue, { reportBatchItemFailures: true }),
+			new SqsEventSource(backfillQueue, {
+				reportBatchItemFailures: true,
+				maxConcurrency: concurrency.backfill,
+			}),
 		);
 		grantOpenSearchWrite(this, embedder);
 

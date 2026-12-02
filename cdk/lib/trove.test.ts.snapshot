@@ -901,6 +901,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "LogFormat": "JSON"
         },
         "MemorySize": 512,
+        "ReservedConcurrentExecutions": 2,
         "Role": {
           "Fn::GetAtt": [
             "TroveEmbedderServiceRoleDFE0C694",
@@ -952,6 +953,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionResponseTypes": [
           "ReportBatchItemFailures"
         ],
+        "ScalingConfig": {
+          "MaximumConcurrency": 2
+        },
         "Tags": [
           {
             "Key": "App",
@@ -991,6 +995,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionResponseTypes": [
           "ReportBatchItemFailures"
         ],
+        "ScalingConfig": {
+          "MaximumConcurrency": 2
+        },
         "Tags": [
           {
             "Key": "App",
