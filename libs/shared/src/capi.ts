@@ -24,21 +24,21 @@ const contentParams = {
 /** The number of items per backfill page. CAPI's maximum. */
 export const backfillPageSize = 200;
 
-/** An optional range of last modified dates (`YYYY-MM-DD`, inclusive) to backfill. */
+/** An optional range of last modified dates (`YYYY-MM-DD`, inclusive) to backfill, working back from the newest. */
 export interface BackfillDateRange {
-	fromDate?: string;
-	toDate?: string;
+	newestLastModified?: string;
+	oldestLastModified?: string;
 }
 
 /**
  * Builds the backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen
  * item using the same ordering. Newest first by last modified date, so a partial run has already embedded the most
- * recently modified content. Without a `toDate` it starts from now, and without a `fromDate` it goes back to the
- * oldest content.
+ * recently modified content. Without `newestLastModified` it starts from now, and without `oldestLastModified` it goes
+ * back to the oldest content.
  */
 export function backfillQuery({
-	fromDate,
-	toDate,
+	newestLastModified,
+	oldestLastModified,
 }: BackfillDateRange): Record<string, string> {
 	return {
 		...contentParams,
@@ -47,8 +47,8 @@ export function backfillQuery({
 		'order-date': 'last-modified',
 		type: 'article|liveblog',
 		'page-size': String(backfillPageSize),
-		...(fromDate && { 'from-date': fromDate }),
-		...(toDate && { 'to-date': toDate }),
+		...(oldestLastModified && { 'from-date': oldestLastModified }),
+		...(newestLastModified && { 'to-date': newestLastModified }),
 	};
 }
 

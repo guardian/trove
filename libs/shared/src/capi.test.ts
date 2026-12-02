@@ -58,12 +58,15 @@ void describe('backfillQuery', () => {
 		assert.equal('from-date' in backfillQuery({}), false);
 		assert.equal('to-date' in backfillQuery({}), false);
 
-		const query = backfillQuery({ fromDate: '2026-11-01' });
+		const query = backfillQuery({ oldestLastModified: '2026-11-01' });
 		assert.equal(query['from-date'], '2026-11-01');
 		assert.equal('to-date' in query, false);
 
 		assert.deepEqual(
-			backfillQuery({ fromDate: '2026-11-01', toDate: '2026-11-02' }),
+			backfillQuery({
+				oldestLastModified: '2026-11-01',
+				newestLastModified: '2026-11-02',
+			}),
 			{
 				...backfillQuery({}),
 				'from-date': '2026-11-01',

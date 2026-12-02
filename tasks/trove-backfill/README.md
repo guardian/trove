@@ -14,25 +14,26 @@ as input (see below). Coming next: persisting the cursor so the backfill can res
 
 ## Input
 
-A run takes optional JSON input. Every field is optional, so `{}` backfills everything:
+A run takes optional JSON input. Every field is optional, so `{}` backfills everything. The backfill works back from
+the newest content, so the range runs from `newestLastModified` back to `oldestLastModified`:
 
-| Field      | Description                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `fromDate` | Oldest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
-| `toDate`   | Newest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
-| `cursor`   | A CAPI ID to start after, e.g. the last cursor logged by a failed run.                                        |
+| Field                | Description                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `newestLastModified` | Newest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
+| `oldestLastModified` | Oldest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
+| `cursor`             | A CAPI ID to start after, e.g. the last cursor logged by a failed run.                                        |
 
 A cursor only makes sense with the same query it came from, so resume with the **same dates** as the original run.
 Other keys are ignored. Invalid input fails the task at startup.
 
 ```json
-{ "fromDate": "2026-11-01", "toDate": "2026-11-01" }
+{ "newestLastModified": "2026-11-01", "oldestLastModified": "2026-11-01" }
 ```
 
 ```json
 {
-	"fromDate": "2026-11-01",
-	"toDate": "2026-11-01",
+	"newestLastModified": "2026-11-01",
+	"oldestLastModified": "2026-11-01",
 	"cursor": "world/2026/nov/01/some-article"
 }
 ```
@@ -63,7 +64,7 @@ the queue:
 ```sh
 CAPI_KEY_PARAMETER=<ssm-parameter-name> \
 BACKFILL_EMBEDDER_QUEUE_URL=<url> \
-BACKFILL_INPUT='{"fromDate":"2026-11-01","toDate":"2026-11-01"}' \
+BACKFILL_INPUT='{"newestLastModified":"2026-11-01","oldestLastModified":"2026-11-01"}' \
 AWS_REGION=eu-west-1 \
 AWS_PROFILE=capi \
 npm start -w trove-backfill
@@ -92,7 +93,7 @@ docker run --rm --read-only \
   -e AWS_REGION=eu-west-1 \
   -e CAPI_KEY_PARAMETER=<ssm-parameter-name> \
   -e BACKFILL_EMBEDDER_QUEUE_URL=<url> \
-  -e BACKFILL_INPUT='{"fromDate":"2026-11-01","toDate":"2026-11-01"}' \
+  -e BACKFILL_INPUT='{"newestLastModified":"2026-11-01","oldestLastModified":"2026-11-01"}' \
   trove-backfill
 ```
 
