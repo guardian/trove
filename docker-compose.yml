@@ -20,7 +20,7 @@ services:
     depends_on:
       - opensearch
 
-  # Local AWS emulator, see scripts/local/README.md
+  # MiniStack AWS emulator, see scripts/local/README.md
   ministack:
     image: ministackorg/ministack:1.5.46
     environment:
