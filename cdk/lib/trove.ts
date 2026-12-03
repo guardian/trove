@@ -19,7 +19,11 @@ import { Duration } from 'aws-cdk-lib';
 import {
 	AccessLogField,
 	AccessLogFormat,
+	ApiKey,
+	LambdaIntegration,
 	LogGroupLogDestination,
+	Period,
+	UsagePlan,
 } from 'aws-cdk-lib/aws-apigateway';
 import { ContainerInsights } from 'aws-cdk-lib/aws-ecs';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
@@ -27,6 +31,7 @@ import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
@@ -240,6 +245,10 @@ export class Trove extends GuStack {
 				id: `trove-api-${this.stage}`,
 				description: 'Trove API.',
 				disableExecuteApiEndpoint: true,
+				proxy: false,
+				defaultMethodOptions: {
+					apiKeyRequired: true,
+				},
 				deployOptions: {
 					accessLogDestination: new LogGroupLogDestination(accessLogGroup),
 					accessLogFormat: AccessLogFormat.custom(
@@ -277,6 +286,50 @@ export class Trove extends GuStack {
 			domainName: apiDomainName,
 			resourceRecord: apiDomain.domainNameAliasDomainName,
 		});
+
+		const apiIntegration = new LambdaIntegration(troveApi.alias ?? troveApi);
+		troveApi.api.root.addMethod('ANY', apiIntegration);
+		troveApi.api.root.addProxy({
+			defaultIntegration: apiIntegration,
+		});
+		troveApi.api.root
+			.addResource('healthcheck')
+			.addMethod('GET', apiIntegration, {
+				apiKeyRequired: false,
+			});
+
+		const apiKeySecret = new Secret(this, 'TroveApiKeySecret', {
+			secretName: `/${this.stage}/${this.stack}/trove/api-key`,
+			description: `API key for the Trove API in ${this.stage}`,
+			generateSecretString: {
+				excludePunctuation: true,
+				passwordLength: 32,
+			},
+		});
+		const apiKey = new ApiKey(this, 'TroveApiKey', {
+			apiKeyName: `trove-api-${this.stage}`,
+			description: `Trove API key for ${this.stage}`,
+			value: apiKeySecret.secretValue.unsafeUnwrap(),
+		});
+		const usagePlan = new UsagePlan(this, 'TroveApiUsagePlan', {
+			name: `trove-api-${this.stage}`,
+			description: 'Low-usage plan for the Trove API.',
+			apiStages: [
+				{
+					api: troveApi.api,
+					stage: troveApi.api.deploymentStage,
+				},
+			],
+			quota: {
+				limit: 100,
+				period: Period.DAY,
+			},
+			throttle: {
+				burstLimit: 5,
+				rateLimit: 1,
+			},
+		});
+		usagePlan.addApiKey(apiKey);
 	}
 }
 

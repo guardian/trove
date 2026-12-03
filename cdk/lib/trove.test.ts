@@ -26,6 +26,40 @@ void describe('The Trove stack', () => {
 		});
 		const template = Template.fromStack(stack);
 
+		template.resourcePropertiesCountIs(
+			'AWS::ApiGateway::Method',
+			{
+				ApiKeyRequired: true,
+				HttpMethod: 'ANY',
+			},
+			2,
+		);
+		template.resourcePropertiesCountIs(
+			'AWS::ApiGateway::Method',
+			{
+				ApiKeyRequired: false,
+				HttpMethod: 'GET',
+			},
+			1,
+		);
+		template.hasResourceProperties('AWS::SecretsManager::Secret', {
+			Name: '/TEST/content-api-trove/trove/api-key',
+			GenerateSecretString: {
+				ExcludePunctuation: true,
+				PasswordLength: 32,
+			},
+		});
+		template.hasResourceProperties('AWS::ApiGateway::UsagePlan', {
+			Quota: {
+				Limit: 100,
+				Period: 'DAY',
+			},
+			Throttle: {
+				BurstLimit: 5,
+				RateLimit: 1,
+			},
+		});
+
 		context.assert.snapshot(template.toJSON());
 	});
 });
