@@ -44,7 +44,7 @@ export function backfillQuery({
 		...contentParams,
 		'order-by': 'newest',
 		'use-date': 'last-modified',
-		'order-date': 'last-modified',
+		'order-date': 'published',
 		type: 'article|liveblog',
 		'page-size': String(backfillPageSize),
 		...(oldestLastModified && { 'from-date': oldestLastModified }),
