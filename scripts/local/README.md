@@ -28,7 +28,9 @@ flowchart LR
 
 - Janus credentials for the `capi` profile in `~/.aws`, for Bedrock. Lambda containers stay warm for 5 minutes and
   keep their credentials, so after refreshing them, wait or run `docker compose restart ministack`.
-- A CAPI key, for the listener to fetch updated content and for the backfill. Deletes work without one.
+- A CAPI key, for the listener to fetch updated content and for the backfill. By default `deploy.sh` copies the shared
+  local key from SSM on AWS (`/LOCAL/content-api-trove/trove/capi-key`) with the `capi` profile. Pass `CAPI_KEY=<key>`
+  to use your own. Deletes work without one.
 
 ## The local stack's lifecycle
 
@@ -48,17 +50,18 @@ devcontainer. Run `docker compose stop` first, so MiniStack has time to save (se
 ### First-time setup
 
 ```sh
-CAPI_KEY=<key> ./scripts/setup.sh
+./scripts/setup.sh
 ```
 
 This starts the containers, creates and seeds the OpenSearch indices and runs `./scripts/local/deploy.sh`, which
 creates the account resources the Trove stack expects (SSM parameters, including the CAPI key, the artifact bucket and
-the CAPI Kinesis stream) and deploys it. Without `CAPI_KEY` the key is a placeholder; re-run `deploy.sh` with it to set
-it. Every step is safe to re-run.
+the CAPI Kinesis stream) and deploys it. If it can't read the shared CAPI key, the key is a placeholder; re-run
+`deploy.sh` with `capi` credentials or `CAPI_KEY=<key>` to set it. Every step is safe to re-run.
 
 ### Changing the code
 
-After changing the Lambdas or the CDK stack, redeploy. `CAPI_KEY` isn't needed again, it's kept in MiniStack's SSM.
+After changing the Lambdas or the CDK stack, redeploy. The CAPI key is kept in MiniStack's SSM, including your own
+if you passed `CAPI_KEY`.
 
 ```sh
 ./scripts/local/deploy.sh
@@ -81,7 +84,7 @@ To start again from nothing, delete the containers and volumes, then run the fir
 
 ```sh
 docker compose down -v
-CAPI_KEY=<key> ./scripts/setup.sh
+./scripts/setup.sh
 ```
 
 ## Use it
