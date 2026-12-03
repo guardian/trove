@@ -1,5 +1,7 @@
+import { GuCertificate } from '@guardian/cdk/lib/constructs/acm/index.js';
 import type { GuStackProps } from '@guardian/cdk/lib/constructs/core/index.js';
 import { GuStack } from '@guardian/cdk/lib/constructs/core/index.js';
+import { GuCname } from '@guardian/cdk/lib/constructs/dns/index.js';
 import {
 	GuHttpsEgressSecurityGroup,
 	GuVpc,
@@ -221,7 +223,7 @@ export class Trove extends GuStack {
 			retention: RetentionDays.TWO_WEEKS,
 		});
 
-		new GuApiLambda(this, 'TroveAPILambda', {
+		const troveApi = new GuApiLambda(this, 'TroveAPILambda', {
 			fileName: 'trove-api.zip',
 			functionName: `trove-api-${this.stage}`,
 			handler: 'index.handler',
@@ -259,6 +261,24 @@ export class Trove extends GuStack {
 				},
 			},
 			reservedConcurrentExecutions: 10,
+		});
+
+		const apiDomainName =
+			this.stage === 'PROD'
+				? 'trove.guardianapis.com'
+				: `trove.${this.stage.toLowerCase()}.dev-guardianapis.com`;
+		const apiDomain = troveApi.api.addDomainName('TroveAPIDomain', {
+			domainName: apiDomainName,
+			certificate: new GuCertificate(this, {
+				app: 'trove-api',
+				domainName: apiDomainName,
+			}),
+		});
+		new GuCname(this, 'TroveAPIDNS', {
+			app: 'trove-api',
+			ttl: Duration.hours(1),
+			domainName: apiDomainName,
+			resourceRecord: apiDomain.domainNameAliasDomainName,
 		});
 	}
 }
