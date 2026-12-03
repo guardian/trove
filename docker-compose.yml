@@ -35,7 +35,9 @@ services:
       # Saved to the volume on shutdown and restored on startup, like OpenSearch's data
       - PERSIST_STATE=1
       - STATE_DIR=/var/lib/ministack
-      - LAMBDA_DOCKER_FLAGS=-v ${HOME}/.aws:/mnt/aws:ro -e AWS_SHARED_CREDENTIALS_FILE=/mnt/aws/credentials -e AWS_CONFIG_FILE=/mnt/aws/config
+      # Mounts ~/.aws for Bedrock (see above). AWS_LAMBDA_LOG_FORMAT=JSON matches GuCDK's default LoggingConfig, which
+      # MiniStack doesn't pass to the runtime; without it, multi-line logs have \r instead of \n and garble the terminal
+      - LAMBDA_DOCKER_FLAGS=-v ${HOME}/.aws:/mnt/aws:ro -e AWS_SHARED_CREDENTIALS_FILE=/mnt/aws/credentials -e AWS_CONFIG_FILE=/mnt/aws/config -e AWS_LAMBDA_LOG_FORMAT=JSON
     ports:
       - '4566:4566'
     volumes:

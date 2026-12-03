@@ -96,6 +96,9 @@ CAPI_KEY=<key> ./scripts/setup.sh
 
 # Follow the Lambda logs
 docker compose logs -f ministack
+
+# Lambda logs are JSON, as on AWS. To read just the messages:
+docker compose logs -f --no-log-prefix ministack | jq -rR 'fromjson? | "\(.level) \(.message)"'
 ```
 
 To use the AWS CLI against MiniStack, `source scripts/local/env.sh`. For example, to look at the dead letter queues:
