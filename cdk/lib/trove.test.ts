@@ -5,12 +5,6 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { TroveOpenSearch } from './trove-open-search.ts';
 import { Trove } from './trove.ts';
 
-function singleResourceId(template: Template, type: string): string {
-	const ids = Object.keys(template.findResources(type));
-	assert.equal(ids.length, 1, `Expected exactly one ${type}`);
-	return ids[0]!;
-}
-
 /** Normalise the 'gu:cdk:version' field if present, for consistent snapshots across version updates
  * @see https://github.com/guardian/cdk/blob/main/docs/best-practices.md#mocking-gucdkversion
  */
