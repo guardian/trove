@@ -91,8 +91,10 @@ CAPI_KEY=<key> ./scripts/setup.sh
 ./scripts/local/put-event.sh update world/2026/oct/30/example
 ./scripts/local/put-event.sh delete world/2026/oct/30/example
 
-# Run the backfill directly with node, sending to the backfill queue
-./scripts/local/backfill.sh
+# Run the backfill, sending to the backfill queue: directly with node, or in the image that runs in Fargate.
+# Without a date range in BACKFILL_INPUT it goes through all of CAPI (see the backfill README).
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh --docker
 
 # Follow the Lambda logs
 docker compose logs -f ministack
@@ -110,6 +112,6 @@ aws sqs receive-message --queue-url "$(local_queue_url EmbedderLiveDeadLetterQue
 
 ## Limitations
 
-- The backfill Step Function and ECS task are deployed but not run: the backfill runs directly with node instead.
+- The backfill Step Function and ECS task are deployed but not run: `backfill.sh` runs the backfill with node or `docker run` instead.
 - OpenSearch has no access policies, so OpenSearch permissions are only tested on AWS.
 - MiniStack doesn't enforce IAM by default, so missing permissions are only found on AWS.
