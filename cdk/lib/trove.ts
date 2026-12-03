@@ -37,10 +37,12 @@ import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import { parameterNames } from 'shared/parameters';
+import type { Stage } from 'shared/stage';
 import { grantOpenSearchWrite } from './trove-open-search-access.ts';
 
 export interface TroveProps extends GuStackProps {
-	stage: 'CODE' | 'TEST' | 'PROD';
+	// LOCAL is deployed to MiniStack by scripts/local/deploy.sh
+	stage: Stage | 'TEST';
 	/**
 	 * Digest (e.g. `sha256:abc…`) of the trove-backfill image in the central ECR repository.
 	 * Baked into the template, so a Riff-Raff CloudFormation deploy is all that's needed to roll out a new image.
@@ -64,12 +66,13 @@ const embedderQueueVisibilityTimeout = Duration.seconds(
 );
 
 const CONCURRENCY: Record<
-	'PROD' | 'CODE' | 'TEST',
+	TroveProps['stage'],
 	{ listener: number; backfill: number; total: number }
 > = {
 	PROD: { listener: 2, backfill: 2, total: 4 },
 	CODE: { listener: 2, backfill: 2, total: 4 },
 	TEST: { listener: 2, backfill: 2, total: 2 },
+	LOCAL: { listener: 2, backfill: 2, total: 4 },
 };
 
 export class Trove extends GuStack {

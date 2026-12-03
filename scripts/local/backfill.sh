@@ -6,7 +6,6 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "$ROOT/scripts/local/env.sh"
 
-export STAGE=LOCAL
 export CAPI_KEY_PARAMETER=$LOCAL_CAPI_KEY_PARAMETER
 BACKFILL_EMBEDDER_QUEUE_URL=$(local_queue_url EmbedderBackfillQueue)
 export BACKFILL_EMBEDDER_QUEUE_URL
