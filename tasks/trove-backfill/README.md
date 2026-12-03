@@ -2,7 +2,7 @@
 
 Runs the historical backfill as a long-running ECS Fargate task.
 
-It pages through CAPI newest first by last modified date (articles and liveblogs, 200 per page, in thrift). The first
+It pages through CAPI newest first by published date (articles and liveblogs, 200 per page, in thrift). The first
 page comes from `/search`. Each later page comes from `/content/{cursor}/next` with the same query, where the cursor is
 the ID of the last seen item (see [docs/backfill.md](../../docs/backfill.md) and
 [content-api#2812](https://github.com/guardian/content-api/pull/2812)). It stops at the first page that isn't full.
@@ -15,25 +15,25 @@ as input (see below).
 ## Input
 
 A run takes optional JSON input. Every field is optional, so `{}` backfills everything. The backfill works back from
-the newest content, so the range runs from `newestLastModified` back to `oldestLastModified`:
+the newest content, so the range runs from `newestPublished` back to `oldestPublished`:
 
-| Field                | Description                                                                                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `newestLastModified` | Newest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
-| `oldestLastModified` | Oldest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
-| `cursor`             | Optional: a CAPI ID to start after, e.g. the last cursor logged by a failed run.                              |
+| Field             | Description                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `newestPublished` | Newest published date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
+| `oldestPublished` | Oldest published date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
+| `cursor`          | Optional: a CAPI ID to start after, e.g. the last cursor logged by a failed run.                          |
 
 A cursor only makes sense with the same query it came from, so resume with the **same dates** as the original run.
 Other keys are ignored. Invalid input fails the task at startup.
 
 ```json
-{ "newestLastModified": "2026-11-01", "oldestLastModified": "2026-11-01" }
+{ "newestPublished": "2026-11-01", "oldestPublished": "2026-11-01" }
 ```
 
 ```json
 {
-	"newestLastModified": "2026-11-01",
-	"oldestLastModified": "2026-11-01",
+	"newestPublished": "2026-11-01",
+	"oldestPublished": "2026-11-01",
 	"cursor": "world/2026/nov/01/some-article"
 }
 ```
@@ -64,7 +64,7 @@ the queue:
 ```sh
 CAPI_KEY_PARAMETER=<ssm-parameter-name> \
 BACKFILL_EMBEDDER_QUEUE_URL=<url> \
-BACKFILL_INPUT='{"newestLastModified":"2026-11-01","oldestLastModified":"2026-11-01"}' \
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' \
 AWS_REGION=eu-west-1 \
 AWS_PROFILE=capi \
 npm start -w trove-backfill
@@ -93,7 +93,7 @@ docker run --rm --read-only \
   -e AWS_REGION=eu-west-1 \
   -e CAPI_KEY_PARAMETER=<ssm-parameter-name> \
   -e BACKFILL_EMBEDDER_QUEUE_URL=<url> \
-  -e BACKFILL_INPUT='{"newestLastModified":"2026-11-01","oldestLastModified":"2026-11-01"}' \
+  -e BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' \
   trove-backfill
 ```
 

@@ -24,31 +24,31 @@ const contentParams = {
 /** The number of items per backfill page. CAPI's maximum. */
 export const backfillPageSize = 200;
 
-/** An optional range of last modified dates (`YYYY-MM-DD`, inclusive) to backfill, working back from the newest. */
+/** An optional range of published dates (`YYYY-MM-DD`, inclusive) to backfill, working back from the newest. */
 export interface BackfillDateRange {
-	newestLastModified?: string;
-	oldestLastModified?: string;
+	newestPublished?: string;
+	oldestPublished?: string;
 }
 
 /**
  * Builds the backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen
- * item using the same ordering. Newest first by last modified date, so a partial run has already embedded the most
- * recently modified content. Without `newestLastModified` it starts from now, and without `oldestLastModified` it goes
+ * item using the same ordering. Newest first by published date, so a partial run has already embedded the most
+ * recently published content. Without `newestPublished` it starts from now, and without `oldestPublished` it goes
  * back to the oldest content.
  */
 export function backfillQuery({
-	newestLastModified,
-	oldestLastModified,
+	newestPublished,
+	oldestPublished,
 }: BackfillDateRange): Record<string, string> {
 	return {
 		...contentParams,
 		'order-by': 'newest',
-		'use-date': 'last-modified',
+		'use-date': 'published',
 		'order-date': 'published',
 		type: 'article|liveblog',
 		'page-size': String(backfillPageSize),
-		...(oldestLastModified && { 'from-date': oldestLastModified }),
-		...(newestLastModified && { 'to-date': newestLastModified }),
+		...(oldestPublished && { 'from-date': oldestPublished }),
+		...(newestPublished && { 'to-date': newestPublished }),
 	};
 }
 

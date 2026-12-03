@@ -6,11 +6,11 @@ void describe('parseBackfillInput', () => {
 	void it('parses a date range and cursor', () => {
 		assert.deepEqual(
 			parseBackfillInput(
-				'{"oldestLastModified":"2026-11-01","newestLastModified":"2026-11-02","cursor":"world/2026/nov/02/x"}',
+				'{"oldestPublished":"2026-11-01","newestPublished":"2026-11-02","cursor":"world/2026/nov/02/x"}',
 			),
 			{
-				oldestLastModified: '2026-11-01',
-				newestLastModified: '2026-11-02',
+				oldestPublished: '2026-11-01',
+				newestPublished: '2026-11-02',
 				cursor: 'world/2026/nov/02/x',
 			},
 		);
@@ -25,9 +25,9 @@ void describe('parseBackfillInput', () => {
 	void it('ignores unknown keys', () => {
 		assert.deepEqual(
 			parseBackfillInput(
-				'{"Comment":"Insert your JSON here","newestLastModified":"2026-11-02"}',
+				'{"Comment":"Insert your JSON here","newestPublished":"2026-11-02"}',
 			),
-			{ newestLastModified: '2026-11-02' },
+			{ newestPublished: '2026-11-02' },
 		);
 	});
 
@@ -36,13 +36,13 @@ void describe('parseBackfillInput', () => {
 			// Not JSON at all
 			'not json',
 			// Dates must be YYYY-MM-DD
-			'{"oldestLastModified":"01/11/2026"}',
+			'{"oldestPublished":"01/11/2026"}',
 			// Well formatted, but February never has 30 days
-			'{"oldestLastModified":"2026-02-30"}',
+			'{"oldestPublished":"2026-02-30"}',
 			// A datetime rather than a date. We only support whole days
-			'{"oldestLastModified":"2026-11-01T00:00:00Z"}',
+			'{"oldestPublished":"2026-11-01T00:00:00Z"}',
 			// The oldest date is after the newest date, so nothing could match
-			'{"oldestLastModified":"2026-11-02","newestLastModified":"2026-11-01"}',
+			'{"oldestPublished":"2026-11-02","newestPublished":"2026-11-01"}',
 			// An empty cursor isn't a CAPI ID
 			'{"cursor":""}',
 		]) {

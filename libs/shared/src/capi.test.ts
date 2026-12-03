@@ -44,11 +44,11 @@ void describe('fetchContent', () => {
 });
 
 void describe('backfillQuery', () => {
-	void it('filters and orders by last modified date, newest first', () => {
+	void it('filters and orders by published date, newest first', () => {
 		const query = backfillQuery({});
 
-		assert.equal(query['use-date'], 'last-modified');
-		assert.equal(query['order-date'], 'last-modified');
+		assert.equal(query['use-date'], 'published');
+		assert.equal(query['order-date'], 'published');
 		assert.equal(query['order-by'], 'newest');
 		assert.equal(query.format, 'thrift');
 		assert.equal(query['page-size'], '200');
@@ -58,14 +58,14 @@ void describe('backfillQuery', () => {
 		assert.equal('from-date' in backfillQuery({}), false);
 		assert.equal('to-date' in backfillQuery({}), false);
 
-		const query = backfillQuery({ oldestLastModified: '2026-11-01' });
+		const query = backfillQuery({ oldestPublished: '2026-11-01' });
 		assert.equal(query['from-date'], '2026-11-01');
 		assert.equal('to-date' in query, false);
 
 		assert.deepEqual(
 			backfillQuery({
-				oldestLastModified: '2026-11-01',
-				newestLastModified: '2026-11-02',
+				oldestPublished: '2026-11-01',
+				newestPublished: '2026-11-02',
 			}),
 			{
 				...backfillQuery({}),

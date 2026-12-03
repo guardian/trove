@@ -10,17 +10,17 @@ const isoDate = z.iso
  */
 const BackfillInput = z
 	.object({
-		newestLastModified: isoDate.optional(),
-		oldestLastModified: isoDate.optional(),
+		newestPublished: isoDate.optional(),
+		oldestPublished: isoDate.optional(),
 		/** The CAPI ID to start after. Only valid with the same dates as the run it came from. */
 		cursor: z.string().min(1).optional(),
 	})
 	.refine(
-		({ newestLastModified, oldestLastModified }) =>
-			!newestLastModified ||
-			!oldestLastModified ||
-			oldestLastModified <= newestLastModified,
-		{ message: 'oldestLastModified must not be after newestLastModified' },
+		({ newestPublished, oldestPublished }) =>
+			!newestPublished ||
+			!oldestPublished ||
+			oldestPublished <= newestPublished,
+		{ message: 'oldestPublished must not be after newestPublished' },
 	);
 
 export type BackfillInput = z.infer<typeof BackfillInput>;
