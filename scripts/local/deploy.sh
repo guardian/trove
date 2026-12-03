@@ -5,7 +5,10 @@
 # the Guardian account and the TroveOpenSearch stack provide on AWS: SSM parameters, the artifact bucket and the CAPI
 # Kinesis stream.
 #
-#   CAPI_KEY=<key> ./scripts/local/deploy.sh   # CAPI_KEY is only needed the first time, it's kept in MiniStack's SSM
+#   ./scripts/local/deploy.sh
+#   CAPI_KEY=<key> ./scripts/local/deploy.sh   # use your own CAPI key, kept in MiniStack's SSM until you change it
+#
+# The CAPI key defaults to the shared local key in SSM on AWS (the same parameter name), read with the capi profile.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -34,12 +37,20 @@ put_parameter /LOCAL/content-api/trove/opensearch/endpoint http://opensearch:920
 put_parameter /LOCAL/content-api/trove/opensearch/collection-arn \
 	"arn:aws:aoss:$AWS_REGION:000000000000:collection/trove-local"
 
+local_capi_key=$(aws ssm get-parameter --with-decryption --name "$LOCAL_CAPI_KEY_PARAMETER" \
+	--query Parameter.Value --output text 2>/dev/null || true)
 if [[ -n "${CAPI_KEY:-}" ]]; then
 	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" "$CAPI_KEY" SecureString
-elif ! aws ssm get-parameter --name "$LOCAL_CAPI_KEY_PARAMETER" >/dev/null 2>&1; then
-	# The listener reads the key for every batch, so a placeholder lets deletes through
-	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" unset SecureString
-	echo "WARNING: CAPI_KEY is not set, so the listener and backfill can't fetch content from CAPI. Re-run with CAPI_KEY=<key>."
+elif [[ -z "$local_capi_key" || "$local_capi_key" == unset ]]; then
+	echo "Copying the shared local CAPI key from SSM on AWS..."
+	if shared_capi_key=$(env -u AWS_ENDPOINT_URL -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY AWS_PROFILE=capi \
+		aws ssm get-parameter --with-decryption --name "$LOCAL_CAPI_KEY_PARAMETER" --query Parameter.Value --output text); then
+		put_parameter "$LOCAL_CAPI_KEY_PARAMETER" "$shared_capi_key" SecureString
+	else
+		# The listener reads the key for every batch, so a placeholder lets deletes through
+		put_parameter "$LOCAL_CAPI_KEY_PARAMETER" unset SecureString
+		echo "WARNING: couldn't read the CAPI key, so the listener and backfill can't fetch content from CAPI. Get capi Janus credentials and re-run, or re-run with CAPI_KEY=<key>."
+	fi
 fi
 
 # Owned by CAPI on AWS

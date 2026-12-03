@@ -23,7 +23,8 @@ You need to run `./scripts/setup.sh`, it will:
 - seed the local indices.
 - deploy the Trove stack to the local AWS emulator.
 
-Pass `CAPI_KEY=<key>` to use CAPI locally. The local data persists across restarts, see
+You need Janus credentials for the `capi` profile, for Bedrock and the shared local CAPI key. Pass `CAPI_KEY=<key>` to
+use your own CAPI key instead. The local data persists across restarts, see
 [scripts/local](scripts/local/README.md) for restarting, redeploying and starting again from nothing.
 
 ## Monorepo structure
