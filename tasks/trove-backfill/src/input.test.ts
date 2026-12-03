@@ -22,15 +22,6 @@ void describe('parseBackfillInput', () => {
 		assert.deepEqual(parseBackfillInput('{}'), {});
 	});
 
-	void it('ignores unknown keys', () => {
-		assert.deepEqual(
-			parseBackfillInput(
-				'{"Comment":"Insert your JSON here","newestPublished":"2026-11-02"}',
-			),
-			{ newestPublished: '2026-11-02' },
-		);
-	});
-
 	void it('rejects invalid input', () => {
 		for (const raw of [
 			// Not JSON at all
@@ -43,6 +34,8 @@ void describe('parseBackfillInput', () => {
 			'{"oldestPublished":"2026-11-01T00:00:00Z"}',
 			// The oldest date is after the newest date, so nothing could match
 			'{"oldestPublished":"2026-11-02","newestPublished":"2026-11-01"}',
+			// Rejects input with unknown keys
+			'{"IDontExist":"2026-11-01"}',
 			// An empty cursor isn't a CAPI ID
 			'{"cursor":""}',
 		]) {

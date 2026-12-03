@@ -9,7 +9,7 @@ const isoDate = z.iso
  * everything, newest first. Unknown keys (e.g. the console's default `Comment`) are ignored.
  */
 const BackfillInput = z
-	.object({
+	.strictObject({
 		newestPublished: isoDate.optional(),
 		oldestPublished: isoDate.optional(),
 		/** The CAPI ID to start after. Only valid with the same dates as the run it came from. */
