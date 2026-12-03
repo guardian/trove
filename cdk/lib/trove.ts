@@ -276,7 +276,7 @@ export class Trove extends GuStack {
 		});
 		new GuCname(this, 'TroveAPIDNS', {
 			app: 'trove-api',
-			ttl: Duration.hours(1),
+			ttl: Duration.minutes(5),
 			domainName: apiDomainName,
 			resourceRecord: apiDomain.domainNameAliasDomainName,
 		});

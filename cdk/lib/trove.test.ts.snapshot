@@ -2817,7 +2817,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           }
         ],
         "RecordType": "CNAME",
-        "TTL": 3600,
+        "TTL": 300,
         "Stage": "TEST"
       }
     }
