@@ -110,6 +110,13 @@ source scripts/local/env.sh
 aws sqs receive-message --queue-url "$(local_queue_url EmbedderLiveDeadLetterQueue)"
 ```
 
+The API Lambda runs behind MiniStack's API Gateway (`npm run dev -w trove-api` runs it on its own, without AWS):
+
+```sh
+api=$(aws apigateway get-rest-apis --query 'items[0].id' --output text)
+curl "http://localhost:4566/restapis/$api/prod/_user_request_/healthcheck"
+```
+
 ## Limitations
 
 - The backfill Step Function and ECS task are deployed but not run: `backfill.sh` runs the backfill with node or `docker run` instead.
