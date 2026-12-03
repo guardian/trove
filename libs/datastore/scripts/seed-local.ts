@@ -9,13 +9,8 @@ import { createClient } from '../src/client.ts';
 import { articleIndices } from '../src/indices.ts';
 import { embeddingModels } from '../src/open-search-embeddings.ts';
 
-if (process.env.OPENSEARCH_ENDPOINT) {
-	throw new Error(
-		'seed-local writes fake articles, so refuses to run against AWS',
-	);
-}
-
-const client = createClient();
+// Always docker-compose: it writes fake articles
+const client = createClient(undefined);
 
 const randomVector = () =>
 	Array.from(

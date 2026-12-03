@@ -76,6 +76,30 @@ exports[`The Trove stack > matches the snapshot 1`] = `
               "Resource": {
                 "Ref": "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter"
               }
+            },
+            {
+              "Action": "ssm:GetParameter",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/TEST/content-api/trove/opensearch/endpoint"
+                  ]
+                ]
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -1245,10 +1269,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                 }
               },
               {
-                "Name": "STAGE",
-                "Value": "TEST"
-              },
-              {
                 "Name": "CAPI_KEY_PARAMETER",
                 "Value": "/TEST/content-api-trove/trove/capi-key"
               }
@@ -1914,6 +1934,23 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         ],
         "Threshold": 1,
         "TreatMissingData": "notBreaching"
+      }
+    },
+    "BackfillQueueUrlParameterFF2BCD4E": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Description": "URL of the Trove backfill embedder queue",
+        "Name": "/TEST/content-api-trove/trove/backfill-queue-url",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "TEST"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "EmbedderBackfillQueue996A2FEF"
+        }
       }
     },
     "TroveAPIAccessLogsFDB01E6E": {

@@ -4,7 +4,7 @@ import { createClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 
 // Created once so connections are reused across invocations
-const client = createClient();
+const client = createClient(process.env.OPENSEARCH_ENDPOINT);
 
 // Only v1 is written to for now; writing to several versions needs a document per schema version
 const index = articleIndices.v1.name;

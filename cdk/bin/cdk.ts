@@ -1,4 +1,5 @@
 import { GuRoot } from '@guardian/cdk/lib/constructs/root.js';
+import { awsStages } from 'shared/stage';
 import { TroveOpenSearch } from '../lib/trove-open-search.ts';
 import { Trove } from '../lib/trove.ts';
 
@@ -12,7 +13,7 @@ if (!backfillImageDigest) {
 
 const app = new GuRoot();
 
-for (const stage of ['CODE', 'PROD'] as const) {
+for (const stage of awsStages) {
 	const openSearch = new TroveOpenSearch(
 		app,
 		`TroveOpenSearch-euwest-1-${stage}`,

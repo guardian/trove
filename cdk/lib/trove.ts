@@ -30,6 +30,7 @@ import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
+import { parameterNames } from 'shared/parameters';
 import {
 	grantOpenSearchWrite,
 	openSearchApiCallStatement,
@@ -78,14 +79,31 @@ export class Trove extends GuStack {
 				grantId: 'newsroom-ai-trove-local-run',
 				friendlyName: 'Run Trove locally',
 				withoutPolicyChecks: true,
-				statements: [marengoInvokeStatement, openSearchApiCallStatement(this)],
+				statements: [
+					marengoInvokeStatement,
+					openSearchApiCallStatement(this),
+					// Scripts targeting CODE find the collection endpoint in SSM
+					new PolicyStatement({
+						effect: Effect.ALLOW,
+						actions: ['ssm:GetParameter'],
+						resources: [
+							this.formatArn({
+								service: 'ssm',
+								resource: 'parameter',
+								resourceName: parameterNames(
+									this.stage,
+								).openSearchEndpoint.slice(1),
+							}),
+						],
+					}),
+				],
 			});
 		}
 
 		const capiKey = StringParameter.fromStringParameterName(
 			this,
 			'TroveCapiKey',
-			`/${this.stage}/${this.stack}/trove/capi-key`,
+			parameterNames(this.stage).capiKey,
 		);
 
 		const listener = new GuKinesisLambdaExperimental(this, 'TroveListener', {
@@ -195,8 +213,12 @@ export class Trove extends GuStack {
 			'BACKFILL_EMBEDDER_QUEUE_URL',
 			backfillQueue.queueUrl,
 		);
-		// Lambdas get STAGE from GuCDK, and awsClientConfig relies on it to pick the runtime credentials
-		backfill.containerDefinition.addEnvironment('STAGE', this.stage);
+		// Lets `npm run backfill` find the queue when running the backfill from a laptop
+		new StringParameter(this, 'BackfillQueueUrlParameter', {
+			parameterName: parameterNames(this.stage).backfillQueueUrl,
+			description: 'URL of the Trove backfill embedder queue',
+			stringValue: backfillQueue.queueUrl,
+		});
 		capiKey.grantRead(backfill.taskDefinition.taskRole);
 		backfill.containerDefinition.addEnvironment(
 			'CAPI_KEY_PARAMETER',
