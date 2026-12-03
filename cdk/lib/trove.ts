@@ -219,6 +219,7 @@ export class Trove extends GuStack {
 			capiKey.parameterName,
 		);
 
+		const apiApp = 'trove-api';
 		const accessLogGroup = new LogGroup(this, 'TroveAPIAccessLogs', {
 			retention: RetentionDays.TWO_WEEKS,
 		});
@@ -239,7 +240,7 @@ export class Trove extends GuStack {
 						},
 					}
 				: { noMonitoring: true },
-			app: 'trove-api',
+			app: apiApp,
 			api: {
 				id: `trove-api-${this.stage}`,
 				description: 'Trove API.',
@@ -270,12 +271,12 @@ export class Trove extends GuStack {
 		const apiDomain = troveApi.api.addDomainName('TroveAPIDomain', {
 			domainName: apiDomainName,
 			certificate: new GuCertificate(this, {
-				app: 'trove-api',
+				app: apiApp,
 				domainName: apiDomainName,
 			}),
 		});
 		new GuCname(this, 'TroveAPIDNS', {
-			app: 'trove-api',
+			app: apiApp,
 			ttl: Duration.minutes(5),
 			domainName: apiDomainName,
 			resourceRecord: apiDomain.domainNameAliasDomainName,
