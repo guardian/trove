@@ -51,8 +51,9 @@ It needs two environment variables, both set in CDK:
 
 ## Running locally
 
-The backfill only runs locally against the LOCAL stack in a local AWS emulator, where the embedder Lambda consumes the
-backfill queue (see [scripts/local](../../scripts/local/README.md)). On CODE and PROD, run it in AWS (below).
+The backfill only runs locally against the LOCAL stack in the MiniStack AWS emulator, where the embedder Lambda
+consumes the backfill queue (see [scripts/local](../../scripts/local/README.md)). On CODE and PROD, run it in AWS
+(below).
 
 Without a date range, a run goes through all of CAPI, and the embedder calls Bedrock for every item. Set a small
 date range in `BACKFILL_INPUT`, or stop it (Ctrl+C) once you've seen enough pages.

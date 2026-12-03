@@ -1,6 +1,6 @@
 # Local AWS with MiniStack
 
-[MiniStack](https://github.com/ministackorg/ministack) is a free, open-source emulator of AWS APIs. It runs in
+The [MiniStack AWS emulator](https://github.com/ministackorg/ministack) is free and open source. It runs in
 docker-compose next to OpenSearch, so we can run Trove end to end on your machine, as close to AWS as possible. The
 only thing that calls real AWS is the embedder's Bedrock request.
 
