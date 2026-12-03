@@ -21,15 +21,36 @@ const contentParams = {
 	'show-tags': 'keyword,tone',
 };
 
+/** The number of items per backfill page. CAPI's maximum. */
+export const backfillPageSize = 200;
+
+/** An optional range of published dates (`YYYY-MM-DD`, inclusive) to backfill, working back from the newest. */
+export interface BackfillDateRange {
+	newestPublished?: string;
+	oldestPublished?: string;
+}
+
 /**
- * The backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen item
- * using the same ordering. Newest first, so a partial run has already embedded the most recent content.
+ * Builds the backfill query. It must stay the same for a whole backfill run, as `/next` continues from the last seen
+ * item using the same ordering. Newest first by published date, so a partial run has already embedded the most
+ * recently published content. Without `newestPublished` it starts from now, and without `oldestPublished` it goes
+ * back to the oldest content.
  */
-const backfillParams = {
-	'order-by': 'newest',
-	type: 'article|liveblog',
-	'page-size': '200',
-};
+export function backfillQuery({
+	newestPublished,
+	oldestPublished,
+}: BackfillDateRange): Record<string, string> {
+	return {
+		...contentParams,
+		'order-by': 'newest',
+		'use-date': 'published',
+		'order-date': 'published',
+		type: 'article|liveblog',
+		'page-size': String(backfillPageSize),
+		...(oldestPublished && { 'from-date': oldestPublished }),
+		...(newestPublished && { 'to-date': newestPublished }),
+	};
+}
 
 /** Fetches a single item from CAPI, with the fields and tags needed to build an embedding payload. */
 export async function fetchContent(
@@ -60,18 +81,24 @@ export async function fetchContent(
 	return decodeThrift(bytes, ItemResponseSerde).content;
 }
 
-/** Fetches the first page of the backfill query from CAPI `/search`. */
-export async function searchBackfillContent(
+/**
+ * Fetches a page of the backfill query. The first page comes from `/search`. Each later page comes from
+ * `/content/{cursor}/next` with the same query, where the cursor is the ID of the last seen item.
+ */
+export async function fetchBackfillPage(
 	apiKey: string,
+	query: Record<string, string>,
+	cursor?: string,
 ): Promise<SearchResponse> {
-	const query = new URLSearchParams({ ...contentParams, ...backfillParams });
+	const path = cursor ? `/content/${cursor}/next` : '/search';
 	// Built without the API key so it's safe to log
-	console.log(`Requesting CAPI /search?${query.toString()}`);
+	console.log(
+		`Requesting CAPI ${path}?${new URLSearchParams(query).toString()}`,
+	);
 
-	const url = new URL('/search', capiBaseUrl);
+	const url = new URL(path, capiBaseUrl);
 	url.search = new URLSearchParams({
-		...contentParams,
-		...backfillParams,
+		...query,
 		'api-key': apiKey,
 	}).toString();
 
@@ -81,7 +108,7 @@ export async function searchBackfillContent(
 	);
 	if (!response.ok) {
 		throw new Error(
-			`CAPI request for /search failed with status ${response.status}: ${await response.text()}`,
+			`CAPI request for ${path} failed with status ${response.status}: ${await response.text()}`,
 		);
 	}
 	const bytes = Buffer.from(await response.arrayBuffer());
