@@ -1,34 +1,18 @@
 /**
- * Runs the embedder handler locally against real Bedrock, with each message in a
- * JSON file sent as one SQS record. Needs Janus credentials for the `capi` profile
- * (the npm script sets AWS_PROFILE=capi).
- * Documents are written to OpenSearch for the stage: docker-compose for LOCAL, or
- * the Serverless collection for CODE.
+ * Local only: runs the embedder handler on your machine against real Bedrock, with each
+ * message in a JSON file sent as one SQS record. Documents are written to docker-compose
+ * OpenSearch. Needs Janus credentials for the `capi` profile, which the npm script sets.
  *
- *   npm run invoke-local -w trove-embedder -- --stage LOCAL                       # scripts/events/sample.json
- *   npm run invoke-local -w trove-embedder -- --stage CODE path/to/events.json
+ *   npm run invoke-local -w trove-embedder                       # scripts/events/sample.json
+ *   npm run invoke-local -w trove-embedder -- path/to/events.json
  */
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { SQSEvent, SQSRecord } from 'aws-lambda';
-import { openSearchEndpoint } from 'datastore/endpoint';
-import { parseScriptArgs } from 'shared/stage';
-
-const {
-	stage,
-	positionals: [path],
-} = parseScriptArgs(['LOCAL', 'CODE']);
-
-// The handler reads its resources from the env, like on AWS where CDK sets them
-const endpoint = await openSearchEndpoint(stage);
-if (endpoint) {
-	process.env.OPENSEARCH_ENDPOINT = endpoint;
-}
-// Imported after setting the env, as the handler creates its OpenSearch client on load
-const { handler } = await import('../src/index.ts');
+import { handler } from '../src/index.ts';
 
 const file = resolve(
-	path ?? new URL('events/sample.json', import.meta.url).pathname,
+	process.argv[2] ?? new URL('events/sample.json', import.meta.url).pathname,
 );
 const parsed: unknown = JSON.parse(await readFile(file, 'utf8'));
 const messages = Array.isArray(parsed) ? parsed : [parsed];

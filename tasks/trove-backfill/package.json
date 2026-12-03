@@ -8,8 +8,7 @@
 		"start": "node src/index.ts",
 		"test": "node --test 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit",
-		"lint": "eslint .",
-		"backfill": "AWS_PROFILE=capi node scripts/backfill.ts"
+		"lint": "eslint ."
 	},
 	"dependencies": {
 		"@guardian/content-api-models": "53.0.0",

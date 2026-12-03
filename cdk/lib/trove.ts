@@ -31,10 +31,7 @@ import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import { parameterNames } from 'shared/parameters';
-import {
-	grantOpenSearchWrite,
-	openSearchApiCallStatement,
-} from './trove-open-search-access.ts';
+import { grantOpenSearchWrite } from './trove-open-search-access.ts';
 
 export interface TroveProps extends GuStackProps {
 	stage: 'CODE' | 'TEST' | 'PROD';
@@ -79,24 +76,8 @@ export class Trove extends GuStack {
 				grantId: 'newsroom-ai-trove-local-run',
 				friendlyName: 'Run Trove locally',
 				withoutPolicyChecks: true,
-				statements: [
-					marengoInvokeStatement,
-					openSearchApiCallStatement(this),
-					// Scripts targeting CODE find the collection endpoint in SSM
-					new PolicyStatement({
-						effect: Effect.ALLOW,
-						actions: ['ssm:GetParameter'],
-						resources: [
-							this.formatArn({
-								service: 'ssm',
-								resource: 'parameter',
-								resourceName: parameterNames(
-									this.stage,
-								).openSearchEndpoint.slice(1),
-							}),
-						],
-					}),
-				],
+				// invoke-local only runs against docker-compose OpenSearch, so only Bedrock is called on AWS
+				statements: [marengoInvokeStatement],
 			});
 		}
 
@@ -213,12 +194,6 @@ export class Trove extends GuStack {
 			'BACKFILL_EMBEDDER_QUEUE_URL',
 			backfillQueue.queueUrl,
 		);
-		// Lets `npm run backfill` find the queue when running the backfill from a laptop
-		new StringParameter(this, 'BackfillQueueUrlParameter', {
-			parameterName: parameterNames(this.stage).backfillQueueUrl,
-			description: 'URL of the Trove backfill embedder queue',
-			stringValue: backfillQueue.queueUrl,
-		});
 		capiKey.grantRead(backfill.taskDefinition.taskRole);
 		backfill.containerDefinition.addEnvironment(
 			'CAPI_KEY_PARAMETER',

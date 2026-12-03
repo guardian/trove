@@ -7,7 +7,7 @@ import { parameterNames } from 'shared/parameters';
 import { collectionName } from './trove-open-search.ts';
 
 /** IAM access to the collection's data plane. What can be done in it is decided by its data access policies. */
-export function openSearchApiCallStatement(scope: GuStack): PolicyStatement {
+function openSearchApiCallStatement(scope: GuStack): PolicyStatement {
 	return new PolicyStatement({
 		effect: Effect.ALLOW,
 		actions: ['aoss:APIAccessAll'],
