@@ -10,7 +10,7 @@ Each page's content that we embed is sent to the backfill queue as `UpdateEmbedd
 fetched.
 
 After each page it logs the cursor. It isn't persisted yet, so to resume a failed run, pass the last logged cursor
-as input (see below). Coming next: persisting the cursor so the backfill can resume by itself.
+as input (see below).
 
 ## Input
 
@@ -21,7 +21,7 @@ the newest content, so the range runs from `newestLastModified` back to `oldestL
 | -------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `newestLastModified` | Newest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
 | `oldestLastModified` | Oldest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
-| `cursor`             | A CAPI ID to start after, e.g. the last cursor logged by a failed run.                                        |
+| `cursor`             | Optional: a CAPI ID to start after, e.g. the last cursor logged by a failed run.                                        |
 
 A cursor only makes sense with the same query it came from, so resume with the **same dates** as the original run.
 Other keys are ignored. Invalid input fails the task at startup.
