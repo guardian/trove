@@ -21,7 +21,7 @@ the newest content, so the range runs from `newestLastModified` back to `oldestL
 | -------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `newestLastModified` | Newest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, starts from now.                 |
 | `oldestLastModified` | Oldest last modified date to backfill (`YYYY-MM-DD`, inclusive). Without it, goes back to the oldest content. |
-| `cursor`             | Optional: a CAPI ID to start after, e.g. the last cursor logged by a failed run.                                        |
+| `cursor`             | Optional: a CAPI ID to start after, e.g. the last cursor logged by a failed run.                              |
 
 A cursor only makes sense with the same query it came from, so resume with the **same dates** as the original run.
 Other keys are ignored. Invalid input fails the task at startup.
