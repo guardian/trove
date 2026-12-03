@@ -2,7 +2,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
 {
   "Metadata": {
     "gu:cdk:constructs": [
-      "GuDeveloperPolicy",
       "GuDistributionBucketParameter",
       "GuKinesisLambdaExperimental",
       "GuLambdaErrorPercentageAlarm",
@@ -16,7 +15,8 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "GuApiLambda",
       "GuApiGateway5xxPercentageAlarm",
       "GuCertificate",
-      "GuCname"
+      "GuCname",
+      "GuDeveloperPolicy"
     ],
     "gu:cdk:version": "TEST"
   },
@@ -51,53 +51,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "Protocol": "email",
         "TopicArn": {
           "Ref": "troveemailalarmtopic69531040"
-        }
-      }
-    },
-    "TroveLocalRunPolicy8155A46D": {
-      "Type": "AWS::IAM::ManagedPolicy",
-      "Properties": {
-        "Description": "Run Trove locally",
-        "Path": "/developer-policy/guardian/trove/content-api-trove/TEST/newsroom-ai-trove-local-run/",
-        "PolicyDocument": {
-          "Statement": [
-            {
-              "Action": [
-                "bedrock:InvokeModel",
-                "bedrock:InvokeModelWithResponseStream"
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                "arn:aws:bedrock:eu-west-1:308506855511:inference-profile/eu.twelvelabs.marengo-embed-3-0-v1:0",
-                "arn:aws:bedrock:*::foundation-model/twelvelabs.marengo-embed-3-0-v1:0"
-              ]
-            },
-            {
-              "Action": "ssm:GetParameter",
-              "Effect": "Allow",
-              "Resource": {
-                "Fn::Join": [
-                  "",
-                  [
-                    "arn:",
-                    {
-                      "Ref": "AWS::Partition"
-                    },
-                    ":ssm:",
-                    {
-                      "Ref": "AWS::Region"
-                    },
-                    ":",
-                    {
-                      "Ref": "AWS::AccountId"
-                    },
-                    ":parameter/LOCAL/content-api-trove/trove/capi-key"
-                  ]
-                ]
-              }
-            }
-          ],
-          "Version": "2012-10-17"
         }
       }
     },
@@ -2980,12 +2933,12 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
-    "TroveApiKeyFCBB1476": {
+    "TroveDeveloperApiKey52CBFD52": {
       "Type": "AWS::ApiGateway::ApiKey",
       "Properties": {
         "Description": "Trove API key for TEST",
         "Enabled": true,
-        "Name": "trove-api-TEST",
+        "Name": "trove-api-developer-TEST",
         "Tags": [
           {
             "Key": "gu:cdk:version",
@@ -3018,7 +2971,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         }
       }
     },
-    "TroveApiUsagePlanB2045748": {
+    "TroveDeveloperApiUsagePlan0B6B8050": {
       "Type": "AWS::ApiGateway::UsagePlan",
       "Properties": {
         "ApiStages": [
@@ -3032,9 +2985,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "Throttle": {}
           }
         ],
-        "Description": "Low-usage plan for the Trove API.",
+        "Description": "Low-usage developer plan for the Trove API.",
         "Quota": {
-          "Limit": 100,
+          "Limit": 1000,
           "Period": "DAY"
         },
         "Tags": [
@@ -3056,21 +3009,100 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           }
         ],
         "Throttle": {
-          "BurstLimit": 5,
+          "BurstLimit": 20,
           "RateLimit": 1
         },
-        "UsagePlanName": "trove-api-TEST"
+        "UsagePlanName": "trove-api-developer-TEST"
       }
     },
-    "TroveApiUsagePlanUsagePlanKeyResourceTroveTroveApiKey9B46108F9E167B87": {
+    "TroveDeveloperApiUsagePlanUsagePlanKeyResourceTroveTroveDeveloperApiKeyA8E42A35C973545D": {
       "Type": "AWS::ApiGateway::UsagePlanKey",
       "Properties": {
         "KeyId": {
-          "Ref": "TroveApiKeyFCBB1476"
+          "Ref": "TroveDeveloperApiKey52CBFD52"
         },
         "KeyType": "API_KEY",
         "UsagePlanId": {
-          "Ref": "TroveApiUsagePlanB2045748"
+          "Ref": "TroveDeveloperApiUsagePlan0B6B8050"
+        }
+      }
+    },
+    "TroveLocalRunPolicy8155A46D": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Run Trove locally",
+        "Path": "/developer-policy/guardian/trove/content-api-trove/TEST/newsroom-ai-trove-local-run/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "bedrock:InvokeModel",
+                "bedrock:InvokeModelWithResponseStream"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:bedrock:eu-west-1:308506855511:inference-profile/eu.twelvelabs.marengo-embed-3-0-v1:0",
+                "arn:aws:bedrock:*::foundation-model/twelvelabs.marengo-embed-3-0-v1:0"
+              ]
+            },
+            {
+              "Action": "ssm:GetParameter",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/LOCAL/content-api-trove/trove/capi-key"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Ref": "TroveApiKeySecret7C584D0B"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":secretsmanager:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":secret:/PROD/content-api-trove/trove/api-key-??????"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
         }
       }
     }

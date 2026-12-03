@@ -15,7 +15,7 @@ import { GuKinesisLambdaExperimental } from '@guardian/cdk/lib/experimental/patt
 import { GuApiLambda } from '@guardian/cdk/lib/patterns/api-lambda.js';
 import { StreamRetry } from '@guardian/cdk/lib/utils/lambda/event-source.js';
 import type { App } from 'aws-cdk-lib';
-import { Duration } from 'aws-cdk-lib';
+import { ArnFormat, Duration } from 'aws-cdk-lib';
 import {
 	AccessLogField,
 	AccessLogFormat,
@@ -77,27 +77,6 @@ export class Trove extends GuStack {
 		super(scope, id, props);
 
 		const alarmTopic = createAlarmTopic(this);
-		if (['CODE', 'TEST'].includes(this.stage)) {
-			// The shared CAPI key for running Trove locally, copied into the local AWS emulator
-			const localCapiKey = StringParameter.fromStringParameterName(
-				this,
-				'TroveLocalCapiKey',
-				`/LOCAL/${this.stack}/trove/capi-key`,
-			);
-			new GuDeveloperPolicy(this, 'TroveLocalRunPolicy', {
-				grantId: 'newsroom-ai-trove-local-run',
-				friendlyName: 'Run Trove locally',
-				withoutPolicyChecks: true,
-				statements: [
-					marengoInvokeStatement,
-					new PolicyStatement({
-						effect: Effect.ALLOW,
-						actions: ['ssm:GetParameter'],
-						resources: [localCapiKey.parameterArn],
-					}),
-				],
-			});
-		}
 
 		const capiKey = StringParameter.fromStringParameterName(
 			this,
@@ -294,21 +273,21 @@ export class Trove extends GuStack {
 			.addMethod('GET', undefined, { apiKeyRequired: false });
 
 		const apiKeySecret = new Secret(this, 'TroveApiKeySecret', {
-			secretName: `/${this.stage}/${this.stack}/trove/api-key`,
+			secretName: apiKeySecretName(this.stack, this.stage),
 			description: `API key for the Trove API in ${this.stage}`,
 			generateSecretString: {
 				excludePunctuation: true,
 				passwordLength: 32,
 			},
 		});
-		const apiKey = new ApiKey(this, 'TroveApiKey', {
-			apiKeyName: `trove-api-${this.stage}`,
+		const apiKey = new ApiKey(this, 'TroveDeveloperApiKey', {
+			apiKeyName: `trove-api-developer-${this.stage}`,
 			description: `Trove API key for ${this.stage}`,
 			value: apiKeySecret.secretValue.unsafeUnwrap(),
 		});
-		const usagePlan = new UsagePlan(this, 'TroveApiUsagePlan', {
-			name: `trove-api-${this.stage}`,
-			description: 'Low-usage plan for the Trove API.',
+		const usagePlan = new UsagePlan(this, 'TroveDeveloperApiUsagePlan', {
+			name: `trove-api-developer-${this.stage}`,
+			description: 'Low-usage developer plan for the Trove API.',
 			apiStages: [
 				{
 					api: troveApi.api,
@@ -316,16 +295,59 @@ export class Trove extends GuStack {
 				},
 			],
 			quota: {
-				limit: 100,
+				limit: 1000,
 				period: Period.DAY,
 			},
 			throttle: {
-				burstLimit: 5,
+				burstLimit: 20,
 				rateLimit: 1,
 			},
 		});
 		usagePlan.addApiKey(apiKey);
+
+		if (['CODE', 'TEST'].includes(this.stage)) {
+			// The shared CAPI key for running Trove locally, copied into the local AWS emulator
+			const localCapiKey = StringParameter.fromStringParameterName(
+				this,
+				'TroveLocalCapiKey',
+				`/LOCAL/${this.stack}/trove/capi-key`,
+			);
+			new GuDeveloperPolicy(this, 'TroveLocalRunPolicy', {
+				grantId: 'newsroom-ai-trove-local-run',
+				friendlyName: 'Run Trove locally',
+				withoutPolicyChecks: true,
+				statements: [
+					marengoInvokeStatement,
+					new PolicyStatement({
+						effect: Effect.ALLOW,
+						actions: ['ssm:GetParameter'],
+						resources: [localCapiKey.parameterArn],
+					}),
+					new PolicyStatement({
+						actions: [
+							'secretsmanager:GetSecretValue',
+							'secretsmanager:DescribeSecret',
+						],
+						resources: [
+							apiKeySecret.secretArn,
+							// The PROD secret lives in the PROD stack, so build its ARN by name.
+							// Secrets Manager appends a random 6-character suffix to secret ARNs.
+							this.formatArn({
+								service: 'secretsmanager',
+								resource: 'secret',
+								resourceName: `${apiKeySecretName(this.stack, 'PROD')}-??????`,
+								arnFormat: ArnFormat.COLON_RESOURCE_NAME,
+							}),
+						],
+					}),
+				],
+			});
+		}
 	}
+}
+
+function apiKeySecretName(stack: string, stage: string): string {
+	return `/${stage}/${stack}/trove/api-key`;
 }
 
 function createQueueWithDLQ(scope: GuStack, id: string): Queue {
