@@ -20,7 +20,6 @@ import {
 	AccessLogField,
 	AccessLogFormat,
 	ApiKey,
-	LambdaIntegration,
 	LogGroupLogDestination,
 	Period,
 	UsagePlan,
@@ -287,16 +286,12 @@ export class Trove extends GuStack {
 			resourceRecord: apiDomain.domainNameAliasDomainName,
 		});
 
-		const apiIntegration = new LambdaIntegration(troveApi.alias ?? troveApi);
-		troveApi.api.root.addMethod('ANY', apiIntegration);
-		troveApi.api.root.addProxy({
-			defaultIntegration: apiIntegration,
-		});
+		// Methods use the API's default integration (the Lambda alias).
+		troveApi.api.root.addMethod('ANY');
+		troveApi.api.root.addProxy();
 		troveApi.api.root
 			.addResource('healthcheck')
-			.addMethod('GET', apiIntegration, {
-				apiKeyRequired: false,
-			});
+			.addMethod('GET', undefined, { apiKeyRequired: false });
 
 		const apiKeySecret = new Secret(this, 'TroveApiKeySecret', {
 			secretName: `/${this.stage}/${this.stack}/trove/api-key`,
