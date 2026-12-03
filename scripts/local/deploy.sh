@@ -49,10 +49,14 @@ if ! aws kinesis describe-stream-summary --stream-name "$LOCAL_KINESIS_STREAM" >
 fi
 
 echo "Packaging and uploading the Lambdas..."
-apps=(trove-listener trove-embedder)
-for app in "${apps[@]}"; do
+# Workspace directories, each packaging dist/<app>.zip where <app> is its package name
+lambda_dirs=(lambdas/trove-listener lambdas/trove-embedder api)
+apps=()
+for dir in "${lambda_dirs[@]}"; do
+	app=$(node -p "require('./$dir/package.json').name")
+	apps+=("$app")
 	npm run package -w "$app" --silent >/dev/null
-	aws s3 cp --quiet "lambdas/$app/dist/$app.zip" "s3://$bucket/content-api-trove/LOCAL/$app/$app.zip"
+	aws s3 cp --quiet "$dir/dist/$app.zip" "s3://$bucket/content-api-trove/LOCAL/$app/$app.zip"
 done
 
 echo "Synthesising and deploying $LOCAL_STACK_NAME..."
