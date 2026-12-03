@@ -74,11 +74,25 @@ export class Trove extends GuStack {
 
 		const alarmTopic = createAlarmTopic(this);
 		if (['CODE', 'TEST'].includes(this.stage)) {
+			// The shared CAPI key for running Trove locally, copied into the local AWS emulator
+			const localCapiKey = StringParameter.fromStringParameterName(
+				this,
+				'TroveLocalCapiKey',
+				`/LOCAL/${this.stack}/trove/capi-key`,
+			);
 			new GuDeveloperPolicy(this, 'TroveLocalRunPolicy', {
 				grantId: 'newsroom-ai-trove-local-run',
 				friendlyName: 'Run Trove locally',
 				withoutPolicyChecks: true,
-				statements: [marengoInvokeStatement, openSearchApiCallStatement(this)],
+				statements: [
+					marengoInvokeStatement,
+					openSearchApiCallStatement(this),
+					new PolicyStatement({
+						effect: Effect.ALLOW,
+						actions: ['ssm:GetParameter'],
+						resources: [localCapiKey.parameterArn],
+					}),
+				],
 			});
 		}
 
