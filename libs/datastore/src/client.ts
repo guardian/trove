@@ -2,10 +2,13 @@ import { Client } from '@opensearch-project/opensearch';
 import { AwsSigv4Signer } from '@opensearch-project/opensearch/aws';
 import { awsClientConfig } from 'shared/aws';
 
-/** Signs requests for OpenSearch Serverless when given its endpoint, otherwise targets docker-compose. */
-export const createClient = (endpoint: string | undefined): Client => {
-	if (!endpoint) {
-		return new Client({ node: 'http://localhost:9200' });
+const isServerless = (endpoint: string) =>
+	new URL(endpoint).hostname.endsWith('.aoss.amazonaws.com');
+
+/** Signs requests for OpenSearch Serverless endpoints; docker-compose OpenSearch needs no auth. */
+export const createClient = (endpoint: string): Client => {
+	if (!isServerless(endpoint)) {
+		return new Client({ node: endpoint });
 	}
 
 	return new Client({
