@@ -6,11 +6,12 @@
  */
 import { ArticleV1 } from '../src/article.ts';
 import { createClient } from '../src/client.ts';
+import { localOpenSearchEndpoint } from '../src/endpoint.ts';
 import { articleIndices } from '../src/indices.ts';
 import { embeddingModels } from '../src/open-search-embeddings.ts';
 
 // Always docker-compose: it writes fake articles
-const client = createClient(undefined);
+const client = createClient(localOpenSearchEndpoint);
 
 const randomVector = () =>
 	Array.from(
