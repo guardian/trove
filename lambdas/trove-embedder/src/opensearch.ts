@@ -3,8 +3,13 @@ import type { ArticleV1 } from 'datastore/article';
 import { createClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 
+const endpoint = process.env.OPENSEARCH_ENDPOINT;
+if (!endpoint) {
+	throw new Error('OPENSEARCH_ENDPOINT is not set');
+}
+
 // Created once so connections are reused across invocations
-const client = createClient(process.env.OPENSEARCH_ENDPOINT);
+const client = createClient(endpoint);
 
 // Only v1 is written to for now; writing to several versions needs a document per schema version
 const index = articleIndices.v1.name;
