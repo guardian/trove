@@ -32,10 +32,8 @@ import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
-import {
-	grantOpenSearchWrite,
-	openSearchApiCallStatement,
-} from './trove-open-search-access.ts';
+import { parameterNames } from 'shared/parameters';
+import { grantOpenSearchWrite } from './trove-open-search-access.ts';
 
 export interface TroveProps extends GuStackProps {
 	stage: 'CODE' | 'TEST' | 'PROD';
@@ -88,7 +86,6 @@ export class Trove extends GuStack {
 				withoutPolicyChecks: true,
 				statements: [
 					marengoInvokeStatement,
-					openSearchApiCallStatement(this),
 					new PolicyStatement({
 						effect: Effect.ALLOW,
 						actions: ['ssm:GetParameter'],
@@ -101,7 +98,7 @@ export class Trove extends GuStack {
 		const capiKey = StringParameter.fromStringParameterName(
 			this,
 			'TroveCapiKey',
-			`/${this.stage}/${this.stack}/trove/capi-key`,
+			parameterNames(this.stage).capiKey,
 		);
 
 		const listener = new GuKinesisLambdaExperimental(this, 'TroveListener', {
@@ -211,8 +208,6 @@ export class Trove extends GuStack {
 			'BACKFILL_EMBEDDER_QUEUE_URL',
 			backfillQueue.queueUrl,
 		);
-		// Lambdas get STAGE from GuCDK, and awsClientConfig relies on it to pick the runtime credentials
-		backfill.containerDefinition.addEnvironment('STAGE', this.stage);
 		capiKey.grantRead(backfill.taskDefinition.taskRole);
 		backfill.containerDefinition.addEnvironment(
 			'CAPI_KEY_PARAMETER',

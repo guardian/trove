@@ -9,7 +9,7 @@
 		"test": "node --test 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
-		"invoke-local": "node scripts/invoke-local.ts"
+		"invoke-local": "AWS_PROFILE=capi node scripts/invoke-local.ts"
 	},
 	"devDependencies": {
 		"@types/aws-lambda": "8.10.164",

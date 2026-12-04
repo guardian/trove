@@ -1,8 +1,7 @@
 /**
- * Runs the embedder handler locally against real Bedrock, with each message in a
- * JSON file sent as one SQS record. Needs Janus credentials for the `capi` profile.
- * Documents are written to local docker-compose OpenSearch, or to Serverless when
- * OPENSEARCH_ENDPOINT is set to the collection endpoint.
+ * Local only: runs the embedder handler on your machine against real Bedrock, with each
+ * message in a JSON file sent as one SQS record. Documents are written to docker-compose
+ * OpenSearch. Needs Janus credentials for the `capi` profile, which the npm script sets.
  *
  *   npm run invoke-local -w trove-embedder                       # scripts/events/sample.json
  *   npm run invoke-local -w trove-embedder -- path/to/events.json
@@ -10,12 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { SQSEvent, SQSRecord } from 'aws-lambda';
-
-process.env.AWS_PROFILE ??= 'capi';
-process.env.AWS_REGION ??= 'eu-west-1';
-
-// Imported after setting the env so the Bedrock client picks it up
-const { handler } = await import('../src/index.ts');
+import { handler } from '../src/index.ts';
 
 const file = resolve(
 	process.argv[2] ?? new URL('events/sample.json', import.meta.url).pathname,

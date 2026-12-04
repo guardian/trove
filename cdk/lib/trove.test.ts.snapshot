@@ -73,13 +73,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
               ]
             },
             {
-              "Action": "aoss:APIAccessAll",
-              "Effect": "Allow",
-              "Resource": {
-                "Ref": "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter"
-              }
-            },
-            {
               "Action": "ssm:GetParameter",
               "Effect": "Allow",
               "Resource": {
@@ -1269,10 +1262,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                 "Value": {
                   "Ref": "EmbedderBackfillQueue996A2FEF"
                 }
-              },
-              {
-                "Name": "STAGE",
-                "Value": "TEST"
               },
               {
                 "Name": "CAPI_KEY_PARAMETER",
@@ -2824,10 +2813,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
     }
   },
   "Parameters": {
-    "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/TEST/content-api/trove/opensearch/collection-arn"
-    },
     "DistributionBucketName": {
       "Type": "AWS::SSM::Parameter::Value<String>",
       "Default": "/account/services/artifact.bucket",
@@ -2836,6 +2821,10 @@ exports[`The Trove stack > matches the snapshot 1`] = `
     "SsmParameterValueTESTcontentapitroveopensearchendpointC96584B6F00A464EAD1953AFF4B05118Parameter": {
       "Type": "AWS::SSM::Parameter::Value<String>",
       "Default": "/TEST/content-api/trove/opensearch/endpoint"
+    },
+    "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/TEST/content-api/trove/opensearch/collection-arn"
     },
     "VpcId": {
       "Type": "AWS::SSM::Parameter::Value<AWS::EC2::VPC::Id>",
