@@ -55,12 +55,13 @@ infra() {
 
 # Streams each file from Hugging Face to S3, so the ~16 GB of weights never touch local disk
 model() {
+	# ${auth[@]+...} because bash 3.2 (macOS) treats an empty array as unbound under set -u
 	local bucket auth=()
 	bucket=$(output ModelBucketName)
 	if [[ -n "${HF_TOKEN:-}" ]]; then
 		auth=(-H "Authorization: Bearer $HF_TOKEN")
 	fi
-	curl -fsSL "${auth[@]}" "https://huggingface.co/api/models/$HF_MODEL/tree/$HF_REVISION?recursive=true" |
+	curl -fsSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/api/models/$HF_MODEL/tree/$HF_REVISION?recursive=true" |
 		node -e '
 			const files = JSON.parse(require("fs").readFileSync(0, "utf8"));
 			for (const { type, path, size } of files) {
@@ -71,7 +72,7 @@ model() {
 			}' |
 		while read -r size path; do
 			echo "Copying $path ($((size / 1024 / 1024)) MiB)"
-			curl -fsSL "${auth[@]}" "https://huggingface.co/$HF_MODEL/resolve/$HF_REVISION/$path" |
+			curl -fsSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/$HF_MODEL/resolve/$HF_REVISION/$path" |
 				aws s3 cp - "s3://$bucket/$MODEL_PREFIX$path" --expected-size "$size" --only-show-errors
 		done
 }
