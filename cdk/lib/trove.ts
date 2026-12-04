@@ -72,12 +72,24 @@ export class Trove extends GuStack {
 
 		const alarmTopic = createAlarmTopic(this);
 		if (['CODE', 'TEST'].includes(this.stage)) {
+			// The shared CAPI key for running Trove locally, copied into the local AWS emulator
+			const localCapiKey = StringParameter.fromStringParameterName(
+				this,
+				'TroveLocalCapiKey',
+				`/LOCAL/${this.stack}/trove/capi-key`,
+			);
 			new GuDeveloperPolicy(this, 'TroveLocalRunPolicy', {
 				grantId: 'newsroom-ai-trove-local-run',
 				friendlyName: 'Run Trove locally',
 				withoutPolicyChecks: true,
-				// invoke-local only runs against docker-compose OpenSearch, so only Bedrock is called on AWS
-				statements: [marengoInvokeStatement],
+				statements: [
+					marengoInvokeStatement,
+					new PolicyStatement({
+						effect: Effect.ALLOW,
+						actions: ['ssm:GetParameter'],
+						resources: [localCapiKey.parameterArn],
+					}),
+				],
 			});
 		}
 
