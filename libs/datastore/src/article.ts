@@ -19,7 +19,7 @@ export const ArticleV1 = z.object({
 		.register(openSearchProperty, { type: 'text', analyzer: 'english' })
 		.optional(),
 	articleType: z
-		.enum(['article', 'liveblog'])
+		.enum(['article'])
 		.register(openSearchProperty, { type: 'keyword' }),
 	sectionId: z.string().register(openSearchProperty, { type: 'keyword' }),
 	pillarId: z
