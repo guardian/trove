@@ -19,7 +19,8 @@
 		"lambdas/trove-embedder",
 		"lambdas/trove-listener",
 		"tasks/trove-backfill",
-		"api"
+		"api",
+		"poc/gpu-embedder"
 	],
 	"scripts": {
 		"test": "npm test --workspaces",
