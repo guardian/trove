@@ -9,6 +9,7 @@ modules:
 forwardPorts:
   - 9200
   - 5601
+  - 4566
 
 plugins:
   vscode:

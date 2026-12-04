@@ -7,6 +7,8 @@ services:
       - DISABLE_INSTALL_DEMO_CONFIG=true
     ports:
       - '9200:9200'
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
 
   dashboards:
     image: opensearchproject/opensearch-dashboards:3.9.0
@@ -17,3 +19,37 @@ services:
       - '5601:5601'
     depends_on:
       - opensearch
+
+  # MiniStack AWS emulator, see scripts/local/README.md
+  ministack:
+    image: ministackorg/ministack:1.5.46
+    environment:
+      - MINISTACK_REGION=eu-west-1
+      # Run Lambdas in the AWS runtime images, on this network so they can reach OpenSearch
+      - LAMBDA_EXECUTOR=docker
+      - DOCKER_NETWORK=trove
+      # Lambdas call MiniStack, except Bedrock, which uses the Janus credentials in ~/.aws (BEDROCK_AWS_PROFILE)
+      - AWS_ENDPOINT_URL=http://ministack:4566
+      # Queue URLs (e.g. in the Lambdas' env) must resolve from the Lambda containers. scripts/local rewrites them for the host
+      - MINISTACK_HOST=ministack
+      # Saved to the volume on shutdown and restored on startup, like OpenSearch's data
+      - PERSIST_STATE=1
+      - STATE_DIR=/var/lib/ministack
+      # Mounts ~/.aws for Bedrock (see above). AWS_LAMBDA_LOG_FORMAT=JSON matches GuCDK's default LoggingConfig, which
+      # MiniStack doesn't pass to the runtime; without it, multi-line logs have \r instead of \n and garble the terminal
+      - LAMBDA_DOCKER_FLAGS=-v ${HOME}/.aws:/mnt/aws:ro -e AWS_SHARED_CREDENTIALS_FILE=/mnt/aws/credentials -e AWS_CONFIG_FILE=/mnt/aws/config -e AWS_LAMBDA_LOG_FORMAT=JSON
+    ports:
+      - '4566:4566'
+    volumes:
+      - ministack-state:/var/lib/ministack
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Time to save state and remove the Lambda containers before Docker kills it
+    stop_grace_period: 30s
+
+volumes:
+  opensearch-data:
+  ministack-state:
+
+networks:
+  default:
+    name: trove

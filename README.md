@@ -18,9 +18,42 @@ You need to run `./scripts/setup.sh`, it will:
 
 - install the tools from `.tool-versions`.
 - install the dependencies.
-- start the local OpenSearch.
+- start local OpenSearch and the MiniStack AWS emulator.
 - create the indices and mappings.
 - seed the local indices.
+- deploy the Trove stack to MiniStack.
+
+You need Janus credentials for the `capi` profile, for Bedrock and the shared local CAPI key. Pass `CAPI_KEY=<key>` to
+use your own CAPI key instead. The local data persists across restarts, see
+[scripts/local](scripts/local/README.md) for restarting, redeploying and starting again from nothing.
+
+## How to run locally
+
+Trove runs end to end in MiniStack, using real AWS only for Bedrock. See [scripts/local](scripts/local/README.md)
+for how it works and more commands.
+
+```sh
+# Redeploy to MiniStack after changing the Lambdas or the CDK stack
+./scripts/local/deploy.sh
+
+# Put a Crier event on the Kinesis stream, for the listener to process
+./scripts/local/put-event.sh update world/2026/oct/30/example
+./scripts/local/put-event.sh delete world/2026/oct/30/example
+
+# Backfill one day of content (without a date range it goes through all of CAPI)
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+
+# Follow the Lambda logs
+docker compose logs -f ministack
+
+# Stop and start again, keeping OpenSearch data and MiniStack state
+docker compose stop
+docker compose start
+
+# Start again from nothing
+docker compose down -v
+./scripts/setup.sh
+```
 
 ## Monorepo structure
 

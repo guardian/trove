@@ -51,51 +51,23 @@ It needs two environment variables, both set in CDK:
 
 ## Running locally
 
-Without a date range, a run goes through all of CAPI and sends everything to the queue you give it. Use a small
-date range, or stop it (Ctrl+C) once you've seen enough pages.
+The backfill only runs locally against the LOCAL stack in the MiniStack AWS emulator, where the embedder Lambda
+consumes the backfill queue (see [scripts/local](../../scripts/local/README.md)). On CODE and PROD, run it in AWS
+(below).
 
-### Running directly
-
-Since the container just runs the TypeScript code with node, you can run it directly on your host machine and it should behave pretty much the same as it would in the container.
-
-Provide both environment variables, an optional input, and AWS credentials that can read the SSM parameter and send to
-the queue:
+Without a date range, a run goes through all of CAPI, and the embedder calls Bedrock for every item. Set a small
+date range in `BACKFILL_INPUT`, or stop it (Ctrl+C) once you've seen enough pages.
 
 ```sh
-CAPI_KEY_PARAMETER=<ssm-parameter-name> \
-BACKFILL_EMBEDDER_QUEUE_URL=<url> \
-BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' \
-AWS_REGION=eu-west-1 \
-AWS_PROFILE=capi \
-npm start -w trove-backfill
+# Directly with node. Since the container just runs the TypeScript code with node, this behaves pretty much the same.
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+
+# In the image that runs in Fargate, built from the repo root. Re-run this after changing the code.
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh --docker
 ```
-
-### Running in Docker
-
-This builds and runs the same image that runs in Fargate. Run these from the **repo root**, because the build needs
-the npm workspaces (e.g. `libs/shared`).
 
 The image is built on [Docker Hardened Images](https://docs.docker.com/dhi/), so you need to sign in to their registry
-once with a (free) Docker account.
-
-```sh
-# Sign in to the Docker Hardened Images registry (only needed once)
-docker login dhi.io
-
-# Build the image and tag (name) it trove-backfill. Re-run this after changing the code.
-docker build -f tasks/trove-backfill/Dockerfile -t trove-backfill .
-
-# Run it, using AWS credentials from ~/.aws (e.g. from Janus). --rm deletes the container when it exits, and
-# --read-only matches the read-only filesystem in Fargate. Output goes straight to your terminal.
-docker run --rm --read-only \
-  -v ~/.aws:/home/node/.aws:ro \
-  -e AWS_PROFILE=capi \
-  -e AWS_REGION=eu-west-1 \
-  -e CAPI_KEY_PARAMETER=<ssm-parameter-name> \
-  -e BACKFILL_EMBEDDER_QUEUE_URL=<url> \
-  -e BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' \
-  trove-backfill
-```
+once with a (free) Docker account: `docker login dhi.io`.
 
 ## Running in AWS
 
@@ -116,15 +88,6 @@ To run a backfill, start an execution of the `trove-backfill-<STAGE>` Step Funct
 ## Appendix: useful Docker commands
 
 ```sh
-# Run it in the background (-d) with a name, then follow its logs (Ctrl+C stops following, not the container)
-docker run -d --name backfill trove-backfill
-docker logs -f backfill
-
-# List running containers (add -a to include stopped ones), then stop and remove one
-docker ps -a
-docker stop backfill
-docker rm backfill
-
 # List images, and remove this one
 docker image ls
 docker image rm trove-backfill
