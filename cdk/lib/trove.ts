@@ -347,7 +347,7 @@ export class Trove extends GuStack {
 }
 
 function apiKeySecretName(stack: string, stage: string): string {
-	return `/${stage}/${stack}/trove/api-key`;
+	return `/${stage}/${stack}/trove/api-dev-key`;
 }
 
 function createQueueWithDLQ(scope: GuStack, id: string): Queue {

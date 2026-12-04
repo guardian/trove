@@ -2910,7 +2910,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "ExcludePunctuation": true,
           "PasswordLength": 32
         },
-        "Name": "/TEST/content-api-trove/trove/api-key",
+        "Name": "/TEST/content-api-trove/trove/api-dev-key",
         "Tags": [
           {
             "Key": "gu:cdk:version",
@@ -3095,7 +3095,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                       {
                         "Ref": "AWS::AccountId"
                       },
-                      ":secret:/PROD/content-api-trove/trove/api-key-??????"
+                      ":secret:/PROD/content-api-trove/trove/api-dev-key-??????"
                     ]
                   ]
                 }
