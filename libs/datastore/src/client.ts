@@ -1,4 +1,4 @@
-import { Client } from '@opensearch-project/opensearch';
+import { Client, type ClientOptions } from '@opensearch-project/opensearch';
 import { AwsSigv4Signer } from '@opensearch-project/opensearch/aws';
 import { awsClientConfig } from 'shared/aws';
 
@@ -11,16 +11,20 @@ const localHosts = [
 ];
 
 /** Signs requests for OpenSearch Serverless, and throws for any endpoint that's neither Serverless nor local. */
-export const createClient = (endpoint: string): Client => {
+export const createClient = (
+	endpoint: string,
+	options: Pick<ClientOptions, 'requestTimeout' | 'maxRetries'> = {},
+): Client => {
 	const { hostname } = new URL(endpoint);
 
 	if (localHosts.includes(hostname)) {
-		return new Client({ node: endpoint });
+		return new Client({ ...options, node: endpoint });
 	}
 
 	// OpenSearch Serverless on CODE and PROD, from the collection's endpoint in SSM
 	if (hostname.endsWith('.aoss.eu-west-1.on.aws')) {
 		return new Client({
+			...options,
 			...AwsSigv4Signer({
 				region: awsClientConfig.region,
 				service: 'aoss',
