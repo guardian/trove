@@ -31,7 +31,7 @@ import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import {
-	grantOpenSearchWrite,
+	grantOpenSearch,
 	openSearchApiCallStatement,
 } from './trove-open-search-access.ts';
 
@@ -161,7 +161,7 @@ export class Trove extends GuStack {
 				maxConcurrency: concurrency.backfill,
 			}),
 		);
-		grantOpenSearchWrite(this, embedder);
+		grantOpenSearch(this, embedder, 'write');
 
 		// Backfill is a long-running Fargate task, wrapped by GuEcsTask in a Step Function.
 		const backfillApp = 'trove-backfill';
@@ -221,7 +221,7 @@ export class Trove extends GuStack {
 			retention: RetentionDays.TWO_WEEKS,
 		});
 
-		new GuApiLambda(this, 'TroveAPILambda', {
+		const troveApi = new GuApiLambda(this, 'TroveAPILambda', {
 			fileName: 'trove-api.zip',
 			functionName: `trove-api-${this.stage}`,
 			handler: 'index.handler',
@@ -260,6 +260,7 @@ export class Trove extends GuStack {
 			},
 			reservedConcurrentExecutions: 10,
 		});
+		grantOpenSearch(this, troveApi, 'read');
 	}
 }
 

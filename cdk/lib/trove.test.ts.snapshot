@@ -1048,10 +1048,10 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         ]
       }
     },
-    "EmbedderDataAccessPolicy": {
+    "TroveEmbedderDataAccessPolicy": {
       "Type": "AWS::OpenSearchServerless::AccessPolicy",
       "Properties": {
-        "Name": "trove-embedder-test",
+        "Name": "trove-embedder-access-test",
         "Policy": {
           "Fn::Join": [
             "",
@@ -2107,6 +2107,13 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                   ]
                 ]
               }
+            },
+            {
+              "Action": "aoss:APIAccessAll",
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter"
+              }
             }
           ],
           "Version": "2012-10-17"
@@ -2132,7 +2139,10 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "Variables": {
             "STACK": "content-api-trove",
             "STAGE": "TEST",
-            "APP": "trove-api"
+            "APP": "trove-api",
+            "OPENSEARCH_ENDPOINT": {
+              "Ref": "SsmParameterValueTESTcontentapitroveopensearchendpointC96584B6F00A464EAD1953AFF4B05118Parameter"
+            }
           }
         },
         "FunctionName": "trove-api-TEST",
@@ -2715,6 +2725,28 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         ],
         "Threshold": 0,
         "TreatMissingData": "notBreaching"
+      }
+    },
+    "TroveApiDataAccessPolicy": {
+      "Type": "AWS::OpenSearchServerless::AccessPolicy",
+      "Properties": {
+        "Name": "trove-api-access-test",
+        "Policy": {
+          "Fn::Join": [
+            "",
+            [
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-test/articles-*\\"],\\"Permission\\":[\\"aoss:ReadDocument\\"]}],\\"Principal\\":[\\"",
+              {
+                "Fn::GetAtt": [
+                  "TroveAPILambdaServiceRole743EBF95",
+                  "Arn"
+                ]
+              },
+              "\\"]}]"
+            ]
+          ]
+        },
+        "Type": "data"
       }
     }
   },

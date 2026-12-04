@@ -22,10 +22,19 @@ export function openSearchApiCallStatement(scope: GuStack): PolicyStatement {
 	});
 }
 
-/** Lets the function write documents to the article indices, but not create them: they come from apply-schema. */
-export function grantOpenSearchWrite(
+export type OpenSearchPermission = 'read' | 'write';
+
+const kebabCaseToPascalCase = (value: string): string =>
+	value
+		.split('-')
+		.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+		.join('');
+
+/** Grants a Lambda read or write access to the article indices, but not index administration: indices are created by apply-schema. */
+export function grantOpenSearch(
 	scope: GuStack,
 	fn: GuLambdaFunction,
+	permission: OpenSearchPermission,
 ): void {
 	const parameterNames = openSearchParameterNames(scope.stage);
 	fn.addEnvironment(
@@ -35,8 +44,9 @@ export function grantOpenSearchWrite(
 	fn.addToRolePolicy(openSearchApiCallStatement(scope));
 
 	const name = collectionName(scope.stage);
-	new CfnAccessPolicy(scope, 'EmbedderDataAccessPolicy', {
-		name: `trove-embedder-${scope.stage.toLowerCase()}`,
+	const policyId = `${kebabCaseToPascalCase(fn.app)}DataAccessPolicy`;
+	new CfnAccessPolicy(scope, policyId, {
+		name: `${fn.app}-access-${scope.stage.toLowerCase()}`,
 		type: 'data',
 		policy: scope.toJsonString([
 			{
@@ -44,7 +54,11 @@ export function grantOpenSearchWrite(
 					{
 						ResourceType: 'index',
 						Resource: [`index/${name}/articles-*`],
-						Permission: ['aoss:WriteDocument'],
+						Permission: [
+							permission === 'read'
+								? 'aoss:ReadDocument'
+								: 'aoss:WriteDocument',
+						],
 					},
 				],
 				Principal: [fn.role?.roleArn],
