@@ -49,7 +49,8 @@ curl -fsSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/api/models/$HF_MODEL/
 			continue
 		fi
 		echo "Copying $path ($((size / 1024 / 1024)) MiB)"
-		curl -fsSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/$HF_MODEL/resolve/$HF_REVISION/$path" |
+		# The pipe slows curl to the upload speed, so its progress meter (with speed and time left) roughly tracks the upload
+		curl -fSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/$HF_MODEL/resolve/$HF_REVISION/$path" |
 			aws s3 cp - "s3://$bucket/$MODEL_PREFIX$path" --expected-size "$size" --only-show-errors
 	done
 
