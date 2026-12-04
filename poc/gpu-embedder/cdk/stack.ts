@@ -105,9 +105,11 @@ export class GpuEmbedderPoc extends GuStack {
 				VLLM_SERVER_TIMEOUT: '840',
 			},
 		});
-		(fn.node.defaultChild as CfnFunction).acceleratorConfig = {
-			acceleratorMemorySize: acceleratorMemoryGb,
-		};
+		// An override rather than the typed property, which older aws-cdk-lib versions would silently drop
+		(fn.node.defaultChild as CfnFunction).addPropertyOverride(
+			'AcceleratorConfig.AcceleratorMemorySize',
+			acceleratorMemoryGb,
+		);
 		modelBucket.grantRead(fn, `${MODEL_PREFIX}*`);
 
 		capacityProvider.addFunction(fn, {
