@@ -1,5 +1,7 @@
+import { GuCertificate } from '@guardian/cdk/lib/constructs/acm/index.js';
 import type { GuStackProps } from '@guardian/cdk/lib/constructs/core/index.js';
 import { GuStack } from '@guardian/cdk/lib/constructs/core/index.js';
+import { GuCname } from '@guardian/cdk/lib/constructs/dns/index.js';
 import {
 	GuHttpsEgressSecurityGroup,
 	GuVpc,
@@ -217,11 +219,12 @@ export class Trove extends GuStack {
 			capiKey.parameterName,
 		);
 
+		const apiApp = 'trove-api';
 		const accessLogGroup = new LogGroup(this, 'TroveAPIAccessLogs', {
 			retention: RetentionDays.TWO_WEEKS,
 		});
 
-		new GuApiLambda(this, 'TroveAPILambda', {
+		const troveApi = new GuApiLambda(this, 'TroveAPILambda', {
 			fileName: 'trove-api.zip',
 			functionName: `trove-api-${this.stage}`,
 			handler: 'index.handler',
@@ -237,10 +240,11 @@ export class Trove extends GuStack {
 						},
 					}
 				: { noMonitoring: true },
-			app: 'trove-api',
+			app: apiApp,
 			api: {
 				id: `trove-api-${this.stage}`,
 				description: 'Trove API.',
+				disableExecuteApiEndpoint: true,
 				deployOptions: {
 					accessLogDestination: new LogGroupLogDestination(accessLogGroup),
 					accessLogFormat: AccessLogFormat.custom(
@@ -259,6 +263,24 @@ export class Trove extends GuStack {
 				},
 			},
 			reservedConcurrentExecutions: 10,
+		});
+
+		const apiDomainName =
+			this.stage === 'PROD'
+				? 'trove.guardianapis.com'
+				: `trove.${this.stage.toLowerCase()}.dev-guardianapis.com`;
+		const apiDomain = troveApi.api.addDomainName('TroveAPIDomain', {
+			domainName: apiDomainName,
+			certificate: new GuCertificate(this, {
+				app: apiApp,
+				domainName: apiDomainName,
+			}),
+		});
+		new GuCname(this, 'TroveAPIDNS', {
+			app: apiApp,
+			ttl: Duration.minutes(5),
+			domainName: apiDomainName,
+			resourceRecord: apiDomain.domainNameAliasDomainName,
 		});
 	}
 }
