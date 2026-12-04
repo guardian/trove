@@ -30,6 +30,13 @@ This runs these steps, which you can also run one at a time:
 | `image`    | Builds and pushes the image.                                                       |
 | `function` | Creates or updates the function and publishes it to `$LATEST.PUBLISHED`, on 1 GPU. |
 
+The `model` step is resumable: re-run it and it skips files already copied. It sends ~16 GB through your machine, so it is slow on a home connection, and Janus credentials may expire part-way. It is much faster in [AWS CloudShell](https://eu-west-1.console.aws.amazon.com/cloudshell/home?region=eu-west-1), in the same account:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/guardian/trove/main/poc/gpu-embedder/scripts/copy-model.sh |
+  bash -s -- <ModelBucketName output>
+```
+
 Publishing the function launches an instance, pulls the image and loads the model, so it takes several minutes.
 
 **The GPU is billed for as long as it runs.** When you're not benchmarking, scale to 0:

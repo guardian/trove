@@ -3,7 +3,7 @@
 #
 #   scripts/deploy.sh all        # infra, model, image, then function
 #   scripts/deploy.sh infra      # model bucket and ECR repository
-#   scripts/deploy.sh model      # stream the model weights from Hugging Face into the bucket
+#   scripts/deploy.sh model      # stream the model weights from Hugging Face into the bucket (resumable)
 #   scripts/deploy.sh image      # build and push the image
 #   scripts/deploy.sh function   # create/update the function on the GPU capacity provider (1 GPU)
 #   scripts/deploy.sh scale N    # run N GPUs; 0 deactivates the function, so no instances are billed
@@ -14,10 +14,6 @@ cd "$(dirname "$0")/.."
 export AWS_PROFILE="${AWS_PROFILE:-capi}"
 export AWS_REGION=eu-west-1
 STACK=TroveGpuEmbedderPoc-CODE
-HF_MODEL=Qwen/Qwen3-VL-Embedding-8B
-HF_REVISION=2c4565515e0f265c6511776e7193b22c0968ddc7
-# Must match MODEL_PREFIX in cdk/stack.ts
-MODEL_PREFIX=models/Qwen3-VL-Embedding-8B/
 
 output() {
 	aws cloudformation describe-stacks --stack-name "$STACK" \
@@ -53,28 +49,8 @@ infra() {
 	cdk_deploy "$(current_environments)"
 }
 
-# Streams each file from Hugging Face to S3, so the ~16 GB of weights never touch local disk
 model() {
-	# ${auth[@]+...} because bash 3.2 (macOS) treats an empty array as unbound under set -u
-	local bucket auth=()
-	bucket=$(output ModelBucketName)
-	if [[ -n "${HF_TOKEN:-}" ]]; then
-		auth=(-H "Authorization: Bearer $HF_TOKEN")
-	fi
-	curl -fsSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/api/models/$HF_MODEL/tree/$HF_REVISION?recursive=true" |
-		node -e '
-			const files = JSON.parse(require("fs").readFileSync(0, "utf8"));
-			for (const { type, path, size } of files) {
-				// Only what vLLM needs: the weights, configs, tokenizer and processors
-				if (type === "file" && !/^(README\.md|\.gitattributes|scripts\/)/.test(path)) {
-					console.log(`${size} ${path}`);
-				}
-			}' |
-		while read -r size path; do
-			echo "Copying $path ($((size / 1024 / 1024)) MiB)"
-			curl -fsSL ${auth[@]+"${auth[@]}"} "https://huggingface.co/$HF_MODEL/resolve/$HF_REVISION/$path" |
-				aws s3 cp - "s3://$bucket/$MODEL_PREFIX$path" --expected-size "$size" --only-show-errors
-		done
+	scripts/copy-model.sh "$(output ModelBucketName)"
 }
 
 image() {
