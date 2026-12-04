@@ -1,6 +1,7 @@
 import {
 	BedrockRuntimeClient,
 	InvokeModelCommand,
+	ValidationException,
 } from '@aws-sdk/client-bedrock-runtime';
 import { embeddingModels } from 'datastore/open-search-embeddings';
 import { awsClientConfig } from 'shared/aws';
@@ -15,6 +16,14 @@ const bedrock = new BedrockRuntimeClient(awsClientConfig);
 const MarengoTextResponse = z.object({
 	data: z.tuple([z.object({ embedding: z.array(z.number()) })]),
 });
+
+/** Whether Bedrock rejected the text for exceeding Marengo's input length limit. */
+export function isInputTooLong(error: unknown): boolean {
+	return (
+		error instanceof ValidationException &&
+		/too long|exceed|maximum|token/i.test(error.message)
+	);
+}
 
 export async function embedText(text: string): Promise<number[]> {
 	const response = await bedrock.send(

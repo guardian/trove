@@ -1,19 +1,30 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it, mock } from 'node:test';
 import type { InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
-import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
+import {
+	BedrockRuntimeClient,
+	ValidationException,
+} from '@aws-sdk/client-bedrock-runtime';
 import { errors, Transport } from '@opensearch-project/opensearch';
 import type { SQSEvent, SQSRecord } from 'aws-lambda';
 import { articleIndices } from 'datastore/indices';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 import { handler } from './index.ts';
 
-// Fails any request whose text contains "fail", otherwise returns a valid embedding
+// Rejects text containing "too-long" as too long and "fail" as a generic error, otherwise returns a valid embedding
 mock.method(
 	BedrockRuntimeClient.prototype,
 	'send',
 	(command: InvokeModelCommand) => {
 		const body = command.input.body as string;
+		if (body.includes('too-long')) {
+			return Promise.reject(
+				new ValidationException({
+					message: 'Input text exceeds the maximum token limit',
+					$metadata: {},
+				}),
+			);
+		}
 		if (body.includes('fail')) {
 			return Promise.reject(new Error('Bedrock error'));
 		}
@@ -189,6 +200,10 @@ void describe('handler', () => {
 				record('update', update('A headline', 'A standfirst')),
 				record('update-without-standfirst', update('A headline', undefined)),
 				record(
+					'body-preview-too-long',
+					update('A headline', 'A standfirst', 'too-long preview'),
+				),
+				record(
 					'body-preview-embed-fails',
 					update('A headline', 'A standfirst', 'this preview will fail'),
 				),
@@ -196,15 +211,59 @@ void describe('handler', () => {
 				record('bad-json', '{not json'),
 				record('bad-schema', { eventType: 'update', payload: {} }),
 				record('embed-fails', update('this will fail', 'A standfirst')),
+				record('headline-too-long', update('too-long headline')),
 			],
 		};
 
 		assert.deepEqual(await handler(event), {
 			batchItemFailures: [
+				{ itemIdentifier: 'body-preview-embed-fails' },
 				{ itemIdentifier: 'bad-json' },
 				{ itemIdentifier: 'bad-schema' },
 				{ itemIdentifier: 'embed-fails' },
+				{ itemIdentifier: 'headline-too-long' },
 			],
 		});
+	});
+
+	void it('omits optional fields that are too long to embed', async (context) => {
+		context.mock.method(console, 'error', () => {});
+
+		await handler({
+			Records: [
+				record(
+					'too-long',
+					update('A headline', 'too-long standfirst', 'too-long preview'),
+				),
+			],
+		});
+
+		const document = opensearch.mock.calls[0]?.arguments[0].body as
+			| Record<string, unknown>
+			| undefined;
+		assert.ok(document);
+		assert.deepEqual(document.headline, {
+			value: 'A headline',
+			embeddings: { marengo_3_0: Array.from({ length: 512 }, () => 0.5) },
+		});
+		assert.equal(document.standfirst, undefined);
+		assert.equal(document.headlineAndStandfirst, undefined);
+		assert.equal(document.bodyTextPreview, undefined);
+	});
+
+	void it('logs which field failed to embed', async (context) => {
+		const consoleError = context.mock.method(console, 'error', () => {});
+
+		await handler({
+			Records: [
+				record('fails', update('A headline', 'this standfirst will fail')),
+			],
+		});
+
+		const fields = consoleError.mock.calls.map(
+			({ arguments: [, details] }) => (details as { field?: string }).field,
+		);
+		assert.ok(fields.includes('standfirst'));
+		assert.ok(fields.includes('headlineAndStandfirst'));
 	});
 });
