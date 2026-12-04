@@ -1,3 +1,4 @@
+import { ValidationException } from '@aws-sdk/client-bedrock-runtime';
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 import { ArticleV1 } from 'datastore/article';
 import { EmbeddingEvent } from 'shared/embeddingEvent';
@@ -32,9 +33,14 @@ async function processRecord(record: SQSRecord): Promise<void> {
 
 	const embeddedIfPresent = (value: string | undefined) =>
 		value === undefined ? undefined : embedded(value);
+	// Only omit a preview Bedrock rejects, e.g. for being too long. Other errors, such as throttling, fail the
+	// message so it's retried: a write can't add the preview later, as it would have the same internalRevision.
 	const embeddedBodyTextPreview = (value: string | undefined) =>
 		embeddedIfPresent(value)?.catch((error: unknown) => {
-			console.error('Failed to embed body text preview; omitting it', {
+			if (!(error instanceof ValidationException)) {
+				throw error;
+			}
+			console.error('Bedrock rejected the body text preview; omitting it', {
 				embeddingEventId,
 				source,
 				articleId,

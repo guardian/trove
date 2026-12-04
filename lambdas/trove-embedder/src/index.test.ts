@@ -1,19 +1,28 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it, mock } from 'node:test';
 import type { InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
-import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime';
+import {
+	BedrockRuntimeClient,
+	ValidationException,
+} from '@aws-sdk/client-bedrock-runtime';
 import { errors, Transport } from '@opensearch-project/opensearch';
 import type { SQSEvent, SQSRecord } from 'aws-lambda';
 import { articleIndices } from 'datastore/indices';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 import { handler } from './index.ts';
 
-// Fails any request whose text contains "fail", otherwise returns a valid embedding
+// Rejects any request whose text contains "too long" as invalid, and fails any containing "fail" (e.g. throttling),
+// otherwise returns a valid embedding
 mock.method(
 	BedrockRuntimeClient.prototype,
 	'send',
 	(command: InvokeModelCommand) => {
 		const body = command.input.body as string;
+		if (body.includes('too long')) {
+			return Promise.reject(
+				new ValidationException({ message: 'Text is too long', $metadata: {} }),
+			);
+		}
 		if (body.includes('fail')) {
 			return Promise.reject(new Error('Bedrock error'));
 		}
@@ -189,6 +198,10 @@ void describe('handler', () => {
 				record('update', update('A headline', 'A standfirst')),
 				record('update-without-standfirst', update('A headline', undefined)),
 				record(
+					'body-preview-rejected',
+					update('A headline', 'A standfirst', 'this preview is too long'),
+				),
+				record(
 					'body-preview-embed-fails',
 					update('A headline', 'A standfirst', 'this preview will fail'),
 				),
@@ -201,6 +214,7 @@ void describe('handler', () => {
 
 		assert.deepEqual(await handler(event), {
 			batchItemFailures: [
+				{ itemIdentifier: 'body-preview-embed-fails' },
 				{ itemIdentifier: 'bad-json' },
 				{ itemIdentifier: 'bad-schema' },
 				{ itemIdentifier: 'embed-fails' },
