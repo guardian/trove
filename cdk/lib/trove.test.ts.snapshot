@@ -14,7 +14,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "GuArtifactsAccountId",
       "GuEcsTask",
       "GuApiLambda",
-      "GuApiGateway5xxPercentageAlarm"
+      "GuApiGateway5xxPercentageAlarm",
+      "GuCertificate",
+      "GuCname"
     ],
     "gu:cdk:version": "TEST"
   },
@@ -2171,6 +2173,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "Type": "AWS::ApiGateway::RestApi",
       "Properties": {
         "Description": "Trove API.",
+        "DisableExecuteApiEndpoint": true,
         "Name": "content-api-trove-TEST-trove-api-TEST",
         "Tags": [
           {
@@ -2267,7 +2270,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "UpdateReplacePolicy": "Retain",
       "DeletionPolicy": "Retain"
     },
-    "TroveAPILambdatroveapiTESTDeployment0AA005953b8a44f0883ca539435e4a86605b2ad9": {
+    "TroveAPILambdatroveapiTESTDeployment0AA00595596f197d724342c99f3203bf7f57d13e": {
       "Type": "AWS::ApiGateway::Deployment",
       "Properties": {
         "Description": "Trove API.",
@@ -2297,7 +2300,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"requestTime\\":\\"$context.requestTime\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"protocol\\":\\"$context.protocol\\",\\"responseLength\\":\\"$context.responseLength\\"}"
         },
         "DeploymentId": {
-          "Ref": "TroveAPILambdatroveapiTESTDeployment0AA005953b8a44f0883ca539435e4a86605b2ad9"
+          "Ref": "TroveAPILambdatroveapiTESTDeployment0AA00595596f197d724342c99f3203bf7f57d13e"
         },
         "RestApiId": {
           "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
@@ -2584,6 +2587,56 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         }
       }
     },
+    "TroveAPILambdatroveapiTESTTroveAPIDomainAB031EEA": {
+      "Type": "AWS::ApiGateway::DomainName",
+      "Properties": {
+        "DomainName": "trove.test.dev-guardianapis.com",
+        "EndpointConfiguration": {
+          "Types": [
+            "REGIONAL"
+          ]
+        },
+        "RegionalCertificateArn": {
+          "Ref": "CertificateTroveapiB92BFF93"
+        },
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      }
+    },
+    "TroveAPILambdatroveapiTESTTroveAPIDomainMapTroveTroveAPILambdatroveapiTESTE53916641035C836": {
+      "Type": "AWS::ApiGateway::BasePathMapping",
+      "Properties": {
+        "DomainName": {
+          "Ref": "TroveAPILambdatroveapiTESTTroveAPIDomainAB031EEA"
+        },
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        },
+        "Stage": {
+          "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+        }
+      }
+    },
     "ApiGatewayHigh5xxPercentageAlarmTroveapiA66DF991": {
       "Type": "AWS::CloudWatch::Alarm",
       "Properties": {
@@ -2704,6 +2757,58 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         ],
         "Threshold": 0,
         "TreatMissingData": "notBreaching"
+      }
+    },
+    "CertificateTroveapiB92BFF93": {
+      "Type": "AWS::CertificateManager::Certificate",
+      "Properties": {
+        "DomainName": "trove.test.dev-guardianapis.com",
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Name",
+            "Value": "Trove/CertificateTroveapi"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "ValidationMethod": "DNS"
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "TroveAPIDNS": {
+      "Type": "Guardian::DNS::RecordSet",
+      "Properties": {
+        "Name": "trove.test.dev-guardianapis.com",
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "TroveAPILambdatroveapiTESTTroveAPIDomainAB031EEA",
+              "RegionalDomainName"
+            ]
+          }
+        ],
+        "RecordType": "CNAME",
+        "TTL": 300,
+        "Stage": "TEST"
       }
     }
   },
