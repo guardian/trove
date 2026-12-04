@@ -65,14 +65,6 @@ void describe('The Trove stack', () => {
 			);
 		}
 
-		template.hasResourceProperties('AWS::SecretsManager::Secret', {
-			Name: '/TEST/content-api-trove/trove/api-key',
-			GenerateSecretString: {
-				ExcludePunctuation: true,
-				PasswordLength: 32,
-			},
-		});
-
 		context.assert.snapshot(template.toJSON());
 	});
 });
