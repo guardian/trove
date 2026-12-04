@@ -7,7 +7,6 @@ import { UpdateEmbeddingPayload } from './embeddingEvent.ts';
 
 const articleTypes = {
 	[ContentType.ARTICLE]: 'article',
-	[ContentType.LIVEBLOG]: 'liveblog',
 } as const;
 
 function toIsoDate(value: CapiDateTime | undefined): string | undefined {
@@ -49,10 +48,7 @@ export function bodyTextPreview(text: string): string {
 export function contentToPayload(
 	content: Content,
 ): UpdateEmbeddingPayload | undefined {
-	if (
-		content.type !== ContentType.ARTICLE &&
-		content.type !== ContentType.LIVEBLOG
-	) {
+	if (content.type !== ContentType.ARTICLE) {
 		return undefined;
 	}
 
