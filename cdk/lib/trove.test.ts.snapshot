@@ -2184,6 +2184,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "Type": "AWS::ApiGateway::RestApi",
       "Properties": {
         "Description": "Trove API.",
+        "DisableExecuteApiEndpoint": true,
         "Name": "content-api-trove-TEST-trove-api-TEST",
         "Tags": [
           {
@@ -2280,7 +2281,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "UpdateReplacePolicy": "Retain",
       "DeletionPolicy": "Retain"
     },
-    "TroveAPILambdatroveapiTESTDeployment0AA005953b8a44f0883ca539435e4a86605b2ad9": {
+    "TroveAPILambdatroveapiTESTDeployment0AA00595596f197d724342c99f3203bf7f57d13e": {
       "Type": "AWS::ApiGateway::Deployment",
       "Properties": {
         "Description": "Trove API.",
@@ -2310,7 +2311,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"requestTime\\":\\"$context.requestTime\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"protocol\\":\\"$context.protocol\\",\\"responseLength\\":\\"$context.responseLength\\"}"
         },
         "DeploymentId": {
-          "Ref": "TroveAPILambdatroveapiTESTDeployment0AA005953b8a44f0883ca539435e4a86605b2ad9"
+          "Ref": "TroveAPILambdatroveapiTESTDeployment0AA00595596f197d724342c99f3203bf7f57d13e"
         },
         "RestApiId": {
           "Ref": "TroveAPILambdatroveapiTESTEE97D34B"

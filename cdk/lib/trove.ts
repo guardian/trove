@@ -244,6 +244,7 @@ export class Trove extends GuStack {
 			api: {
 				id: `trove-api-${this.stage}`,
 				description: 'Trove API.',
+				disableExecuteApiEndpoint: true,
 				deployOptions: {
 					accessLogDestination: new LogGroupLogDestination(accessLogGroup),
 					accessLogFormat: AccessLogFormat.custom(
