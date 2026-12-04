@@ -2,21 +2,35 @@ import { Client } from '@opensearch-project/opensearch';
 import { AwsSigv4Signer } from '@opensearch-project/opensearch/aws';
 import { awsClientConfig } from 'shared/aws';
 
-const isServerless = (endpoint: string) =>
-	new URL(endpoint).hostname.endsWith('.aoss.amazonaws.com');
+// docker-compose OpenSearch, which needs no auth
+const localHosts = [
+	// From this machine: datastore scripts with --stage LOCAL, seed-local, invoke-local and tests
+	'localhost',
+	// From the Docker network: the embedder in MiniStack, via the SSM parameter set by deploy.sh
+	'opensearch',
+];
 
-/** Signs requests for OpenSearch Serverless endpoints; docker-compose OpenSearch needs no auth. */
+/** Signs requests for OpenSearch Serverless, and throws for any endpoint that's neither Serverless nor local. */
 export const createClient = (endpoint: string): Client => {
-	if (!isServerless(endpoint)) {
+	const { hostname } = new URL(endpoint);
+
+	if (localHosts.includes(hostname)) {
 		return new Client({ node: endpoint });
 	}
 
-	return new Client({
-		...AwsSigv4Signer({
-			region: awsClientConfig.region,
-			service: 'aoss',
-			getCredentials: awsClientConfig.credentials,
-		}),
-		node: endpoint,
-	});
+	// OpenSearch Serverless on CODE and PROD, from the collection's endpoint in SSM
+	if (hostname.endsWith('.aoss.amazonaws.com')) {
+		return new Client({
+			...AwsSigv4Signer({
+				region: awsClientConfig.region,
+				service: 'aoss',
+				getCredentials: awsClientConfig.credentials,
+			}),
+			node: endpoint,
+		});
+	}
+
+	throw new Error(
+		`Unexpected OpenSearch endpoint ${endpoint}: expected OpenSearch Serverless or docker-compose`,
+	);
 };
