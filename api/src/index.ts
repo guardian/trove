@@ -10,15 +10,25 @@ function getFromEnvOrThrow(key: string): string {
 	throw Error(`Couldn't find expected environment variable: ${key}`);
 }
 
-const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
+function createHandler(): serverless.Handler {
+	const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
 
-// Fail well within the Lambda's 25s timeout so errors go through the app's error handler
-const openSearchClient = createClient(endpoint, {
-	requestTimeout: 5_000,
-	maxRetries: 1,
-});
+	const openSearchClient = createClient(endpoint, {
+		requestTimeout: 5_000,
+		maxRetries: 1,
+	});
 
-// serverless-http rather than @codegenie/serverless-express,
-// which breaks request body parsing after async middleware.
-// See https://github.com/CodeGenieApp/serverless-express/issues/693
-export const handler = serverless(createExpressApp(openSearchClient));
+	return serverless(createExpressApp(openSearchClient));
+}
+
+// Errors thrown here happen before Express exists, so its error handler can't log them
+function createHandlerOrThrow(): serverless.Handler {
+	try {
+		return createHandler();
+	} catch (error) {
+		console.error('Failed to initialise trove-api', { error });
+		throw error;
+	}
+}
+
+export const handler = createHandlerOrThrow();
