@@ -31,6 +31,15 @@ To create a new version:
 
 When iterating locally, run `npm run delete-index -w datastore -- --stage LOCAL articles-v1` then `./scripts/setup.sh` to recreate the index.
 
+## Exploring the data in OpenSearch UI
+
+Each stage's `TroveOpenSearch` stack defines an OpenSearch UI application (`trove-code`, `trove-prod`) with the stage's collection as its data source.
+To open it, get Janus console access for the `capi` account, go to Amazon OpenSearch Service > OpenSearch UI (Dashboards) in `eu-west-1`, and launch the application.
+
+- Engineers (the Janus role) are the application's admins, so can create workspaces and index patterns (e.g. `articles-*`).
+- What can be read or written in the collection is still decided by the `trove-engineers-<stage>` data access policy.
+- Workspaces and saved objects are stored in the application, not in CDK: replacing the application (e.g. renaming it) loses them.
+
 ## Scripts
 
 Scripts that can target more than one stage need `--stage`: `LOCAL` is docker-compose OpenSearch, and `CODE` or `PROD` is the stage's OpenSearch Serverless collection, whose endpoint is read from SSM. They run with `AWS_PROFILE=capi`, so get Janus credentials for the `capi` profile when targeting AWS.

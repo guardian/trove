@@ -107,10 +107,18 @@ export class TroveOpenSearch extends GuStack {
 
 		const engineerRoleArn = `arn:aws:iam::${this.account}:role/federation/janus-access-role-${this.region}`;
 
-		// OpenSearch UI, the console to explore the collection
+		// OpenSearch UI, the console to explore the collection. It queries the collection as the signed-in user, so
+		// access comes from the user's IAM (opensearch:ApplicationAccessAll, aoss:APIAccessAll; granted by Janus,
+		// not this stack) and from the engineer data access policy below.
+		// Workspaces, index patterns and saved objects live in the application and can't be defined in CloudFormation.
 		new CfnApplication(this, 'OpenSearchUi', {
 			name,
-			dataSources: [{ dataSourceArn: collection.attrArn }],
+			dataSources: [
+				{
+					dataSourceArn: collection.attrArn,
+					dataSourceDescription: `Trove ${stage} collection`,
+				},
+			],
 			appConfigs: [
 				{
 					key: 'opensearchDashboards.dashboardAdmin.groups',
@@ -125,6 +133,12 @@ export class TroveOpenSearch extends GuStack {
 			policy: this.toJsonString([
 				{
 					Rules: [
+						{
+							// lets OpenSearch UI list the collection's indices
+							ResourceType: 'collection',
+							Resource: [collectionResource],
+							Permission: ['aoss:DescribeCollectionItems'],
+						},
 						{
 							ResourceType: 'index',
 							Resource: [`index/${name}/articles-*`],

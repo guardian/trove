@@ -3336,7 +3336,8 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
                 "Collection",
                 "Arn"
               ]
-            }
+            },
+            "DataSourceDescription": "Trove CODE collection"
           }
         ],
         "Name": "trove-code",
@@ -3368,7 +3369,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "[{\\"Rules\\":[{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-code/articles-*\\"],\\"Permission\\":[\\"aoss:CreateIndex\\",\\"aoss:DeleteIndex\\",\\"aoss:DescribeIndex\\",\\"aoss:UpdateIndex\\",\\"aoss:ReadDocument\\",\\"aoss:WriteDocument\\"]}],\\"Principal\\":[\\"arn:aws:iam::",
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-code\\"],\\"Permission\\":[\\"aoss:DescribeCollectionItems\\"]},{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-code/articles-*\\"],\\"Permission\\":[\\"aoss:CreateIndex\\",\\"aoss:DeleteIndex\\",\\"aoss:DescribeIndex\\",\\"aoss:UpdateIndex\\",\\"aoss:ReadDocument\\",\\"aoss:WriteDocument\\"]}],\\"Principal\\":[\\"arn:aws:iam::",
               {
                 "Ref": "AWS::AccountId"
               },
