@@ -30,10 +30,12 @@ embedder.addEnvironment('BEDROCK_AWS_PROFILE', 'capi');
 const { templateFullPath } = app.synth().getStackByName(trove.stackName);
 
 // MiniStack's CloudFormation can't create these, and nothing else references them.
-// Locally, OpenSearch has no access policies and the backfill doesn't run on Fargate.
+// Locally, OpenSearch has no access policies, the backfill doesn't run on Fargate and the API has no DNS name.
 const unsupportedTypes = new Set([
 	'AWS::OpenSearchServerless::AccessPolicy',
 	'AWS::ECS::ClusterCapacityProviderAssociations',
+	// GuCname's Guardian DNS record, a CloudFormation extension only registered in Guardian accounts
+	'Guardian::DNS::RecordSet',
 ]);
 const template = JSON.parse(readFileSync(templateFullPath, 'utf8')) as {
 	Resources: Record<string, { Type: string }>;

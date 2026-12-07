@@ -19,8 +19,8 @@ flowchart LR
 
 - The Lambdas run in the real AWS Node runtime images, triggered by real event source mappings.
 - `deploy.sh` deploys the same CloudFormation template CDK synthesises for AWS (from [cdk/bin/local.ts](../../cdk/bin/local.ts)),
-  as the `LOCAL` stage. MiniStack can't create the OpenSearch Serverless access policy or the ECS capacity provider
-  association, so they're removed from the template.
+  as the `LOCAL` stage. MiniStack can't create the OpenSearch Serverless access policy, the ECS capacity provider
+  association or the API's Guardian DNS record, so they're removed from the template.
 - The embedder sets `BEDROCK_AWS_PROFILE=capi`, so its Bedrock client ignores MiniStack and uses the Janus
   credentials in your `~/.aws`, which are mounted into the Lambda containers. Everything else uses MiniStack.
 
