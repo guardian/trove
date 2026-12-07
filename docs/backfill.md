@@ -60,3 +60,24 @@ BUT - it would require Trove to implement scheduling, retry and resumability beh
 - Retry and resumability behaviour must be implemented in the task.
 - Trove must build and maintain an additional container image.
 - A Step Function remains a viable fallback if ECS introduces an implementation blocker.
+
+## Decision: Make Bedrock requests sequentially within each embedder invocation
+
+This decision was made on 7 December 2026.
+
+The embedder processes the records in an SQS batch one at a time, and requests each record's embeddings (headline, standfirst, headline and standfirst, body text preview) one at a time. An invocation therefore never has more than one Bedrock request in flight.
+
+**Reasoning**:
+
+- The backfill sends a large volume of content through the embedder, which must stay within our Bedrock quotas.
+- With one request in flight per invocation, Bedrock concurrency is bounded by Lambda concurrency: the `maxConcurrency` of each SQS event source and the reserved concurrency of the function. Throughput can be tuned entirely at the infrastructure level.
+- Previously, an invocation could have up to 4 requests per record, for every record in the batch, in flight at once. Its load on Bedrock depended on batch size and content, which made it hard to reason about against quotas.
+
+**Alternative**: Keep requests in parallel and limit concurrency in code, for example with a semaphore.
+
+BUT - the limit would be split between code and infrastructure, so changing throughput would need a code change as well as a deployment.
+
+**Consequences**:
+
+- Each invocation takes longer, as its Bedrock latencies add up rather than overlap. The function timeout must allow for a full batch of records processed sequentially.
+- Throughput for each pipeline is increased by raising the event source's `maxConcurrency` (and the function's reserved concurrency), rather than by changing code.

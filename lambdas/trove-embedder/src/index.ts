@@ -30,37 +30,23 @@ async function processRecord(record: SQSRecord): Promise<void> {
 		.filter((value): value is string => value !== undefined)
 		.join('\n');
 
-	const embeddedIfPresent = (value: string | undefined) =>
-		value === undefined ? undefined : embedded(value);
-	const embeddedBodyTextPreview = (value: string | undefined) =>
-		embeddedIfPresent(value)?.catch((error: unknown) => {
-			console.error('Failed to embed body text preview; omitting it', {
-				embeddingEventId,
-				source,
-				articleId,
-				error,
-			});
-			return undefined;
-		});
-
-	const [
-		headlineEmbedded,
-		standfirstEmbedded,
-		combinedEmbedded,
-		bodyTextPreviewEmbedded,
-	] = (
-		await Promise.allSettled([
-			embedded(headline),
-			embeddedIfPresent(standfirst),
-			embedded(headlineAndStandfirst),
-			embeddedBodyTextPreview(bodyTextPreview),
-		])
-	).map((result) => {
-		if (result.status === 'rejected') {
-			throw result.reason as unknown;
-		}
-		return result.value;
-	});
+	// One Bedrock request at a time, so Bedrock concurrency is bounded by Lambda concurrency
+	const headlineEmbedded = await embedded(headline);
+	const standfirstEmbedded =
+		standfirst === undefined ? undefined : await embedded(standfirst);
+	const combinedEmbedded = await embedded(headlineAndStandfirst);
+	const bodyTextPreviewEmbedded =
+		bodyTextPreview === undefined
+			? undefined
+			: await embedded(bodyTextPreview).catch((error: unknown) => {
+					console.error('Failed to embed body text preview; omitting it', {
+						embeddingEventId,
+						source,
+						articleId,
+						error,
+					});
+					return undefined;
+				});
 
 	const document: ArticleV1 = ArticleV1.parse({
 		headline: headlineEmbedded,
@@ -89,7 +75,10 @@ async function processRecord(record: SQSRecord): Promise<void> {
 	});
 }
 
-/** Processes records concurrently, reporting failed ones so only they are retried. */
+/**
+ * Processes records one at a time, so an invocation never has more than one Bedrock request in flight.
+ * Failed records are reported so only they are retried.
+ */
 export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
 	console.log(`Received ${event.Records.length} messages`);
 	for (const record of event.Records) {
@@ -98,19 +87,18 @@ export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
 		);
 	}
 
-	const results = await Promise.allSettled(event.Records.map(processRecord));
-
-	const batchItemFailures = event.Records.flatMap((record, i) => {
-		const result = results[i];
-		if (result?.status !== 'rejected') {
-			return [];
+	const batchItemFailures: SQSBatchResponse['batchItemFailures'] = [];
+	for (const record of event.Records) {
+		try {
+			await processRecord(record);
+		} catch (error) {
+			console.error('Failed to process message', {
+				messageId: record.messageId,
+				error,
+			});
+			batchItemFailures.push({ itemIdentifier: record.messageId });
 		}
-		console.error('Failed to process message', {
-			messageId: record.messageId,
-			error: result.reason as unknown,
-		});
-		return [{ itemIdentifier: record.messageId }];
-	});
+	}
 
 	return { batchItemFailures };
 };

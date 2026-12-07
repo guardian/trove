@@ -8,19 +8,26 @@ import { articleIndices } from 'datastore/indices';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 import { handler } from './index.ts';
 
-// Fails any request whose text contains "fail", otherwise returns a valid embedding
+// Fails any request whose text contains "fail", otherwise returns a valid embedding.
+// Responds asynchronously and records the peak number of overlapping requests.
+let inFlight = 0;
+let maxInFlight = 0;
 mock.method(
 	BedrockRuntimeClient.prototype,
 	'send',
-	(command: InvokeModelCommand) => {
+	async (command: InvokeModelCommand) => {
+		inFlight += 1;
+		maxInFlight = Math.max(maxInFlight, inFlight);
+		await new Promise((resolve) => setImmediate(resolve));
+		inFlight -= 1;
 		const body = command.input.body as string;
 		if (body.includes('fail')) {
-			return Promise.reject(new Error('Bedrock error'));
+			throw new Error('Bedrock error');
 		}
 		const embedding = Array.from({ length: 512 }, () => 0.5);
-		return Promise.resolve({
+		return {
 			body: new TextEncoder().encode(JSON.stringify({ data: [{ embedding }] })),
-		});
+		};
 	},
 );
 
@@ -181,6 +188,19 @@ void describe('handler', () => {
 		assert.deepEqual(await handler(event), {
 			batchItemFailures: [{ itemIdentifier: 'os-error' }],
 		});
+	});
+
+	void it('never has more than one Bedrock request in flight', async () => {
+		maxInFlight = 0;
+
+		await handler({
+			Records: [
+				record('first', update('A headline')),
+				record('second', update('Another headline')),
+			],
+		});
+
+		assert.equal(maxInFlight, 1);
 	});
 
 	void it('reports only the messages that failed', async () => {
