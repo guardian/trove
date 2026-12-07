@@ -9,21 +9,9 @@ import express, {
 	type Response,
 } from 'express';
 
-/** Omits the embeddings, and headlineAndStandfirst which only exists to be embedded. */
 const toArticleResponse = (id: string, article: ArticleV1) => ({
 	id,
 	headline: article.headline.value,
-	standfirst: article.standfirst?.value,
-	bodyTextPreview: article.bodyTextPreview?.value,
-	byline: article.byline,
-	articleType: article.articleType,
-	sectionId: article.sectionId,
-	pillarId: article.pillarId,
-	toneTagIds: article.toneTagIds,
-	keywordTagIds: article.keywordTagIds,
-	wordCount: article.wordCount,
-	webPublicationDate: article.webPublicationDate,
-	firstPublicationDate: article.firstPublicationDate,
 });
 
 export function createExpressApp(
