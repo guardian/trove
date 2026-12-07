@@ -34,26 +34,69 @@ use your own CAPI key instead. The local data persists across restarts, see
 Trove runs end to end in MiniStack, using real AWS only for Bedrock. See [scripts/local](scripts/local/README.md)
 for how it works and more commands.
 
+### First-time setup
+
+Run `./scripts/setup.sh` once (see [Setup](#setup)). It leaves the local stack stopped.
+
+### Starting and stopping
+
+Start OpenSearch and MiniStack, with everything as you left it:
+
 ```sh
-# Redeploy to MiniStack after changing the Lambdas or the CDK stack
-./scripts/local/deploy.sh
-
-# Put a Crier event on the Kinesis stream, for the listener to process
-./scripts/local/put-event.sh update world/2026/oct/30/example
-./scripts/local/put-event.sh delete world/2026/oct/30/example
-
-# Backfill one day of content (without a date range it goes through all of CAPI)
-BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
-
-# Follow the Lambda logs
-docker compose logs -f ministack
-
-# Stop and start again, keeping OpenSearch data and MiniStack state
-docker compose stop
 docker compose start
+```
 
-# Start again from nothing
+Stop them, keeping OpenSearch data and MiniStack state:
+
+```sh
+docker compose stop
+```
+
+### Deploying code changes
+
+After changing the Lambdas or the CDK stack, redeploy to MiniStack while it's running:
+
+```sh
+./scripts/local/deploy.sh
+```
+
+### Using it
+
+Put a Crier update event on the Kinesis stream, for the listener to process:
+
+```sh
+./scripts/local/put-event.sh update world/2026/oct/30/example
+```
+
+Or a delete event:
+
+```sh
+./scripts/local/put-event.sh delete world/2026/oct/30/example
+```
+
+Backfill one day of content (without a date range it goes through all of CAPI):
+
+```sh
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+```
+
+Follow the Lambda logs:
+
+```sh
+docker compose logs -f ministack
+```
+
+### Starting again from nothing
+
+Delete the containers, OpenSearch data and MiniStack state:
+
+```sh
 docker compose down -v
+```
+
+Then run the first-time setup again:
+
+```sh
 ./scripts/setup.sh
 ```
 

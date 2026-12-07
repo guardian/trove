@@ -57,67 +57,98 @@ devcontainer. Run `docker compose stop` first, so MiniStack has time to save (se
 
 This starts the containers, creates and seeds the OpenSearch indices and runs `./scripts/local/deploy.sh`, which
 creates the account resources the Trove stack expects (SSM parameters, including the CAPI key, the artifact bucket and
-the CAPI Kinesis stream) and deploys it. If it can't read the shared CAPI key, it keeps the key already in MiniStack,
-or uses a placeholder; re-run `deploy.sh` with `capi` credentials or `CAPI_KEY=<key>` to set it. Every step is safe
-to re-run.
+the CAPI Kinesis stream) and deploys it. Then it stops the containers, so MiniStack saves its state.
 
-### Changing the code
+If it can't read the shared CAPI key, it keeps the key already in MiniStack, or uses a placeholder; redeploy with
+`capi` credentials or `CAPI_KEY=<key>` to set it. Every step is safe to re-run.
 
-After changing the Lambdas or the CDK stack, redeploy. This also copies the shared CAPI key again, replacing one you
-passed with `CAPI_KEY` unless you pass it again.
+### Starting and stopping
+
+Start the local stack:
+
+```sh
+docker compose start
+```
+
+Stop it:
+
+```sh
+docker compose stop
+```
+
+Everything is as you left it: no setup or deploy is needed. MiniStack saves its state when it shuts down cleanly and
+restores it when it starts, so anything since it last started is lost if it's killed rather than stopped (e.g.
+`docker compose kill`). If the stack looks broken after that, redeploy.
+
+### Deploying code changes
+
+After changing the Lambdas or the CDK stack, redeploy while the local stack is running. This also copies the shared
+CAPI key again, replacing one you passed with `CAPI_KEY` unless you pass it again.
 
 ```sh
 ./scripts/local/deploy.sh
 ```
 
-### Stopping and restarting
-
-```sh
-docker compose stop      # or down
-docker compose start     # or up -d
-```
-
-Everything is as you left it: no setup or deploy is needed. MiniStack saves its state when it shuts down cleanly and
-restores it when it starts, so anything since it last started is lost if it's killed rather than stopped (e.g.
-`docker compose kill`). If the stack looks broken after that, re-run `./scripts/local/deploy.sh`.
-
 ### Deleting and recreating
 
-To start again from nothing, delete the containers and volumes, then run the first-time setup again:
+To start again from nothing, delete the containers and volumes:
 
 ```sh
 docker compose down -v
+```
+
+Then run the first-time setup again:
+
+```sh
 ./scripts/setup.sh
 ```
 
 ## Use it
 
+Put a Crier update event on the Kinesis stream, for the listener to process:
+
 ```sh
-# Put a Crier event on the Kinesis stream, for the listener to process
 ./scripts/local/put-event.sh update world/2026/oct/30/example
+```
+
+Or a delete event:
+
+```sh
 ./scripts/local/put-event.sh delete world/2026/oct/30/example
+```
 
-# Run the backfill with node, sending to the backfill queue.
-# Without a date range in BACKFILL_INPUT it goes through all of CAPI (see the backfill README).
+Run the backfill with node, sending to the backfill queue. Without a date range in `BACKFILL_INPUT` it goes through
+all of CAPI (see the [backfill README](../../tasks/trove-backfill/README.md)).
+
+```sh
 BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+```
 
-# Follow the Lambda logs
+Follow the Lambda logs:
+
+```sh
 docker compose logs -f ministack
+```
 
-# Lambda logs are JSON, as on AWS. To read just the messages:
+Lambda logs are JSON, as on AWS. To read just the messages:
+
+```sh
 docker compose logs -f --no-log-prefix ministack | jq -rR 'fromjson? | "\(.level) \(.message)"'
 ```
 
-To use the AWS CLI against MiniStack, `source scripts/local/env.sh`. For example, to look at the dead letter queues:
+To use the AWS CLI against MiniStack, `source scripts/local/env.sh`. For example, to look at the live dead letter
+queue, run this as one block:
 
 ```sh
 source scripts/local/env.sh
 aws sqs receive-message --queue-url "$(local_queue_url EmbedderLiveDeadLetterQueue)"
 ```
 
-The API Lambda runs behind MiniStack's API Gateway (`npm run dev -w trove-api` runs it on its own, without AWS):
+The API Lambda runs behind MiniStack's API Gateway (`npm run dev -w trove-api` runs it on its own, without AWS).
+To call its health check, run this as one block:
 
 ```sh
+source scripts/local/env.sh
 api=$(aws apigateway get-rest-apis --query 'items[0].id' --output text)
 curl "http://localhost:4566/restapis/$api/prod/_user_request_/healthcheck"
 ```
