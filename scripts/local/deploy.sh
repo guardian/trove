@@ -73,7 +73,9 @@ echo "Synthesising and deploying $LOCAL_STACK_NAME..."
 outdir=$(mktemp -d)
 trap 'rm -rf "$outdir"' EXIT
 template=$(cd cdk && node bin/local.ts "$outdir")
+# Templates over 51,200 bytes have to be uploaded to S3 first, as on AWS
 aws cloudformation deploy --stack-name "$LOCAL_STACK_NAME" --template-file "$template" \
+	--s3-bucket "$bucket" --s3-prefix content-api-trove/LOCAL/cloudformation \
 	--capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset
 
 # CloudFormation doesn't notice new code under the same S3 key, the same as on AWS where Riff-Raff updates it
