@@ -26,8 +26,10 @@ flowchart LR
 
 ## Prerequisites
 
-- Janus credentials for the `capi` profile in `~/.aws`, for Bedrock. Lambda containers stay warm for 5 minutes and
-  keep their credentials, so after refreshing them, wait or run `docker compose restart ministack`.
+- Janus credentials for the `capi` profile in `~/.aws`, for Bedrock and the shared CAPI key. **Get them from the
+  "Run Trove locally" scoped dev policy, NOT the general developer credentials.** They're mounted into the Lambda
+  containers, and the scoped policy only allows what running Trove locally needs. Lambda containers stay warm for 5
+  minutes and keep their credentials, so after refreshing them, wait or run `docker compose restart ministack`.
 - A CAPI key, for the listener to fetch updated content and for the backfill. Each `deploy.sh` copies the shared local key
   from SSM on AWS (`/LOCAL/content-api-trove/trove/capi-key`) with the `capi` profile. Pass `CAPI_KEY=<key>` to use your
   own for that deploy. Deletes work without one.
