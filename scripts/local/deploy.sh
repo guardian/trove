@@ -6,10 +6,9 @@
 # Kinesis stream.
 #
 #   ./scripts/local/deploy.sh
-#   CAPI_KEY=<key> ./scripts/local/deploy.sh   # use your own CAPI key for this deploy
 #
 # Each deploy copies the shared local CAPI key from SSM on AWS (the same parameter name) into MiniStack, using the capi
-# profile, unless CAPI_KEY is set.
+# profile. The first deploy fails without it; later ones keep the key MiniStack already has.
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -38,18 +37,15 @@ put_parameter /LOCAL/content-api/trove/opensearch/endpoint http://opensearch:920
 put_parameter /LOCAL/content-api/trove/opensearch/collection-arn \
 	"arn:aws:aoss:$AWS_REGION:000000000000:collection/trove-local"
 
-if [[ -n "${CAPI_KEY:-}" ]]; then
-	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" "$CAPI_KEY" SecureString
-elif shared_capi_key=$(env -u AWS_ENDPOINT_URL -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY AWS_PROFILE=capi \
+if shared_capi_key=$(env -u AWS_ENDPOINT_URL -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY AWS_PROFILE=capi \
 	aws ssm get-parameter --with-decryption --name "$LOCAL_CAPI_KEY_PARAMETER" --query Parameter.Value --output text); then
 	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" "$shared_capi_key" SecureString
 	echo "Copied the shared local CAPI key from SSM on AWS"
 elif aws ssm get-parameter --name "$LOCAL_CAPI_KEY_PARAMETER" >/dev/null 2>&1; then
 	echo "WARNING: couldn't read the shared CAPI key from SSM on AWS, so keeping the one already in MiniStack."
 else
-	# The listener reads the key for every batch, so a placeholder lets deletes through
-	put_parameter "$LOCAL_CAPI_KEY_PARAMETER" unset SecureString
-	echo "WARNING: couldn't read the shared CAPI key from SSM on AWS, so the listener and backfill can't fetch content from CAPI. Get capi Janus credentials and re-run, or re-run with CAPI_KEY=<key>."
+	echo "ERROR: couldn't read the shared CAPI key from SSM on AWS, and MiniStack has none yet. Get Janus credentials for the capi profile from the \"Run Trove locally\" scoped dev policy, then re-run." >&2
+	exit 1
 fi
 
 # Owned by CAPI on AWS

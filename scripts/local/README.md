@@ -31,8 +31,7 @@ flowchart LR
   containers, and the scoped policy only allows what running Trove locally needs. Lambda containers stay warm for 5
   minutes and keep their credentials, so after refreshing them, wait or run `docker compose restart ministack`.
 - A CAPI key, for the listener to fetch updated content and for the backfill. Each `deploy.sh` copies the shared local key
-  from SSM on AWS (`/LOCAL/content-api-trove/trove/capi-key`) with the `capi` profile. Pass `CAPI_KEY=<key>` to use your
-  own for that deploy. Deletes work without one.
+  from SSM on AWS (`/LOCAL/content-api-trove/trove/capi-key`) with the `capi` profile.
 
 ## The local stack's lifecycle
 
@@ -59,8 +58,7 @@ This starts the containers, creates and seeds the OpenSearch indices and runs `.
 creates the account resources the Trove stack expects (SSM parameters, including the CAPI key, the artifact bucket and
 the CAPI Kinesis stream) and deploys it. Then it stops the containers, so MiniStack saves its state.
 
-If it can't read the shared CAPI key, it keeps the key already in MiniStack, or uses a placeholder; redeploy with
-`capi` credentials or `CAPI_KEY=<key>` to set it. Every step is safe to re-run.
+It fails if it can't read the shared CAPI key, so get `capi` credentials first. Every step is safe to re-run.
 
 ### Starting and stopping
 
@@ -83,7 +81,7 @@ restores it when it starts, so anything since it last started is lost if it's ki
 ### Deploying code changes
 
 After changing the Lambdas or the CDK stack, redeploy while the local stack is running. This also copies the shared
-CAPI key again, replacing one you passed with `CAPI_KEY` unless you pass it again.
+CAPI key again. If it can't read it, it warns and keeps the key MiniStack already has.
 
 ```sh
 ./scripts/local/deploy.sh

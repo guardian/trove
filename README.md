@@ -25,8 +25,7 @@ You need to run `./scripts/setup.sh`, it will:
 - stop the containers, ready for you to start them.
 
 You need Janus credentials for the `capi` profile, for Bedrock and the shared local CAPI key. **Get them from the
-"Run Trove locally" scoped dev policy, NOT the general developer credentials.** Pass `CAPI_KEY=<key>` to
-use your own CAPI key instead. The local data persists across restarts, see
+"Run Trove locally" scoped dev policy, NOT the general developer credentials.** The local data persists across restarts, see
 [scripts/local](scripts/local/README.md) for restarting, redeploying and starting again from nothing.
 
 ## How to run locally
