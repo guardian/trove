@@ -5,5 +5,8 @@ export function createExpressApp(): Express {
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
 	});
+	app.get('/api-key-test', (_req: Request, res: Response) => {
+		res.send('OK');
+	});
 	return app;
 }
