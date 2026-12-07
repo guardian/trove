@@ -58,16 +58,14 @@ consumes the backfill queue (see [scripts/local](../../scripts/local/README.md))
 Without a date range, a run goes through all of CAPI, and the embedder calls Bedrock for every item. Set a small
 date range in `BACKFILL_INPUT`, or stop it (Ctrl+C) once you've seen enough pages.
 
-```sh
-# Directly with node. Since the container just runs the TypeScript code with node, this behaves pretty much the same.
-BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+To backfill one day of content, run it with node. The container in Fargate just runs the same TypeScript code with
+node, so this behaves pretty much the same:
 
-# In the image that runs in Fargate, built from the repo root. Re-run this after changing the code.
-BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh --docker
+```sh
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
 ```
 
-The image is built on [Docker Hardened Images](https://docs.docker.com/dhi/), so you need to sign in to their registry
-once with a (free) Docker account: `docker login dhi.io`.
+To debug the image itself, see [running the image](#running-the-image) below.
 
 ## Running in AWS
 
@@ -86,6 +84,43 @@ To run a backfill, start an execution of the `trove-backfill-<STAGE>` Step Funct
 [input](#input) as the execution input.
 
 ## Appendix: useful Docker commands
+
+The image is built on [Docker Hardened Images](https://docs.docker.com/dhi/), so you need to sign in to their registry
+once with a (free) Docker account:
+
+```sh
+docker login dhi.io
+```
+
+### Running the image
+
+Only for debugging the image: to backfill locally, use `./scripts/local/backfill.sh` (above). Running the image
+against MiniStack isn't a supported way to backfill.
+
+Build the image that runs in Fargate, from the repo root. Re-run this after changing the code:
+
+```sh
+docker build -f tasks/trove-backfill/Dockerfile -t trove-backfill .
+```
+
+Run it on the docker-compose network against the LOCAL stack in MiniStack, which it reaches by its service name rather
+than localhost. `--read-only` matches the read-only filesystem in Fargate. Run this as one block:
+
+```sh
+(
+	source scripts/local/env.sh
+	queue_url=$(local_queue_url EmbedderBackfillQueue)
+	docker run --rm --read-only --network trove \
+		-e AWS_ENDPOINT_URL=http://ministack:4566 \
+		-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_REGION \
+		-e BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' \
+		-e CAPI_KEY_PARAMETER="$LOCAL_CAPI_KEY_PARAMETER" \
+		-e BACKFILL_EMBEDDER_QUEUE_URL="${queue_url/localhost:4566/ministack:4566}" \
+		trove-backfill
+)
+```
+
+### Other commands
 
 ```sh
 # List images, and remove this one
