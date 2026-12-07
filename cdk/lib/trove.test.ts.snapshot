@@ -2,7 +2,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
 {
   "Metadata": {
     "gu:cdk:constructs": [
-      "GuDeveloperPolicy",
       "GuDistributionBucketParameter",
       "GuKinesisLambdaExperimental",
       "GuLambdaErrorPercentageAlarm",
@@ -12,7 +11,12 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "GuHttpsEgressSecurityGroup",
       "GuRepository",
       "GuArtifactsAccountId",
-      "GuEcsTask"
+      "GuEcsTask",
+      "GuApiLambda",
+      "GuApiGateway5xxPercentageAlarm",
+      "GuCertificate",
+      "GuCname",
+      "GuDeveloperPolicy"
     ],
     "gu:cdk:version": "TEST"
   },
@@ -31,7 +35,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -47,36 +51,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "Protocol": "email",
         "TopicArn": {
           "Ref": "troveemailalarmtopic69531040"
-        }
-      }
-    },
-    "TroveLocalRunPolicy8155A46D": {
-      "Type": "AWS::IAM::ManagedPolicy",
-      "Properties": {
-        "Description": "Run Trove locally",
-        "Path": "/developer-policy/guardian/trove/capi/TEST/newsroom-ai-trove-local-run/",
-        "PolicyDocument": {
-          "Statement": [
-            {
-              "Action": [
-                "bedrock:InvokeModel",
-                "bedrock:InvokeModelWithResponseStream"
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                "arn:aws:bedrock:eu-west-1:308506855511:inference-profile/eu.twelvelabs.marengo-embed-3-0-v1:0",
-                "arn:aws:bedrock:*::foundation-model/twelvelabs.marengo-embed-3-0-v1:0"
-              ]
-            },
-            {
-              "Action": "aoss:APIAccessAll",
-              "Effect": "Allow",
-              "Resource": {
-                "Ref": "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter"
-              }
-            }
-          ],
-          "Version": "2012-10-17"
         }
       }
     },
@@ -124,7 +98,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -173,7 +147,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                       {
                         "Ref": "DistributionBucketName"
                       },
-                      "/capi/TEST/trove-listener/trove-listener.zip"
+                      "/content-api-trove/TEST/trove-listener/trove-listener.zip"
                     ]
                   ]
                 }
@@ -194,7 +168,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-listener"
+                    ":parameter/TEST/content-api-trove/trove-listener"
                   ]
                 ]
               }
@@ -217,7 +191,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-listener/*"
+                    ":parameter/TEST/content-api-trove/trove-listener/*"
                   ]
                 ]
               }
@@ -275,7 +249,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove/capi-key"
+                    ":parameter/TEST/content-api-trove/trove/capi-key"
                   ]
                 ]
               }
@@ -312,14 +286,14 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "S3Bucket": {
             "Ref": "DistributionBucketName"
           },
-          "S3Key": "capi/TEST/trove-listener/trove-listener.zip"
+          "S3Key": "content-api-trove/TEST/trove-listener/trove-listener.zip"
         },
         "Environment": {
           "Variables": {
-            "STACK": "capi",
+            "STACK": "content-api-trove",
             "STAGE": "TEST",
             "APP": "trove-listener",
-            "CAPI_KEY_PARAMETER": "/TEST/capi/trove/capi-key",
+            "CAPI_KEY_PARAMETER": "/TEST/content-api-trove/trove/capi-key",
             "LIVE_EMBEDDER_QUEUE_URL": {
               "Ref": "EmbedderLiveQueueB402F2F7"
             }
@@ -353,7 +327,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -409,7 +383,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -540,7 +514,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -566,7 +540,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -600,7 +574,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -627,7 +601,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -661,7 +635,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -717,7 +691,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -766,7 +740,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                       {
                         "Ref": "DistributionBucketName"
                       },
-                      "/capi/TEST/trove-embedder/trove-embedder.zip"
+                      "/content-api-trove/TEST/trove-embedder/trove-embedder.zip"
                     ]
                   ]
                 }
@@ -787,7 +761,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-embedder"
+                    ":parameter/TEST/content-api-trove/trove-embedder"
                   ]
                 ]
               }
@@ -810,7 +784,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove-embedder/*"
+                    ":parameter/TEST/content-api-trove/trove-embedder/*"
                   ]
                 ]
               }
@@ -883,11 +857,11 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "S3Bucket": {
             "Ref": "DistributionBucketName"
           },
-          "S3Key": "capi/TEST/trove-embedder/trove-embedder.zip"
+          "S3Key": "content-api-trove/TEST/trove-embedder/trove-embedder.zip"
         },
         "Environment": {
           "Variables": {
-            "STACK": "capi",
+            "STACK": "content-api-trove",
             "STAGE": "TEST",
             "APP": "trove-embedder",
             "OPENSEARCH_ENDPOINT": {
@@ -901,6 +875,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           "LogFormat": "JSON"
         },
         "MemorySize": 512,
+        "ReservedConcurrentExecutions": 2,
         "Role": {
           "Fn::GetAtt": [
             "TroveEmbedderServiceRoleDFE0C694",
@@ -923,7 +898,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -952,6 +927,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionResponseTypes": [
           "ReportBatchItemFailures"
         ],
+        "ScalingConfig": {
+          "MaximumConcurrency": 2
+        },
         "Tags": [
           {
             "Key": "App",
@@ -967,7 +945,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -991,6 +969,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionResponseTypes": [
           "ReportBatchItemFailures"
         ],
+        "ScalingConfig": {
+          "MaximumConcurrency": 2
+        },
         "Tags": [
           {
             "Key": "App",
@@ -1006,7 +987,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1065,7 +1046,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1102,7 +1083,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1154,7 +1135,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1206,7 +1187,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                     {
                       "Ref": "AWS::AccountId"
                     },
-                    ":parameter/TEST/capi/trove/capi-key"
+                    ":parameter/TEST/content-api-trove/trove/capi-key"
                   ]
                 ]
               }
@@ -1236,12 +1217,8 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                 }
               },
               {
-                "Name": "STAGE",
-                "Value": "TEST"
-              },
-              {
                 "Name": "CAPI_KEY_PARAMETER",
-                "Value": "/TEST/capi/trove/capi-key"
+                "Value": "/TEST/content-api-trove/trove/capi-key"
               }
             ],
             "Essential": true,
@@ -1284,7 +1261,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "Arn"
           ]
         },
-        "Family": "capi-TEST-trove-backfill",
+        "Family": "content-api-trove-TEST-trove-backfill",
         "Memory": "512",
         "NetworkMode": "awsvpc",
         "RequiresCompatibilities": [
@@ -1309,7 +1286,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1343,7 +1320,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1384,7 +1361,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1519,7 +1496,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1732,7 +1709,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                   "Arn"
                 ]
               },
-              "\\",\\"TaskDefinition\\":\\"capi-TEST-trove-backfill\\",\\"NetworkConfiguration\\":{\\"AwsvpcConfiguration\\":{\\"Subnets\\":[\\"",
+              "\\",\\"TaskDefinition\\":\\"content-api-trove-TEST-trove-backfill\\",\\"NetworkConfiguration\\":{\\"AwsvpcConfiguration\\":{\\"Subnets\\":[\\"",
               {
                 "Fn::Select": [
                   0,
@@ -1766,7 +1743,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
                   "GroupId"
                 ]
               },
-              "\\"]}},\\"Overrides\\":{\\"ContainerOverrides\\":[{\\"Name\\":\\"TroveBackfill-TaskContainer\\"}]},\\"LaunchType\\":\\"FARGATE\\",\\"PlatformVersion\\":\\"LATEST\\"}}}}"
+              "\\"]}},\\"Overrides\\":{\\"ContainerOverrides\\":[{\\"Name\\":\\"TroveBackfill-TaskContainer\\",\\"Environment\\":[{\\"Name\\":\\"BACKFILL_INPUT\\",\\"Value.$\\":\\"States.JsonToString($)\\"}]}]},\\"LaunchType\\":\\"FARGATE\\",\\"PlatformVersion\\":\\"LATEST\\"}}}}"
             ]
           ]
         },
@@ -1792,7 +1769,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1846,7 +1823,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1896,7 +1873,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -1906,13 +1883,1231 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "Threshold": 1,
         "TreatMissingData": "notBreaching"
       }
+    },
+    "TroveAPIAccessLogsFDB01E6E": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "RetentionInDays": 14,
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "TroveAPILambdaServiceRole743EBF95": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      }
+    },
+    "TroveAPILambdaServiceRoleDefaultPolicyAFAD3CB9": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "DistributionBucketName"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":s3:::",
+                      {
+                        "Ref": "DistributionBucketName"
+                      },
+                      "/content-api-trove/TEST/trove-api/trove-api.zip"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "Action": "ssm:GetParametersByPath",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:ssm:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/TEST/content-api-trove/trove-api"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "ssm:GetParameters",
+                "ssm:GetParameter"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:ssm:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/TEST/content-api-trove/trove-api/*"
+                  ]
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "TroveAPILambdaServiceRoleDefaultPolicyAFAD3CB9",
+        "Roles": [
+          {
+            "Ref": "TroveAPILambdaServiceRole743EBF95"
+          }
+        ]
+      }
+    },
+    "TroveAPILambda96047646": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "S3Bucket": {
+            "Ref": "DistributionBucketName"
+          },
+          "S3Key": "content-api-trove/TEST/trove-api/trove-api.zip"
+        },
+        "Environment": {
+          "Variables": {
+            "STACK": "content-api-trove",
+            "STAGE": "TEST",
+            "APP": "trove-api"
+          }
+        },
+        "FunctionName": "trove-api-TEST",
+        "Handler": "index.handler",
+        "LoggingConfig": {
+          "LogFormat": "JSON"
+        },
+        "MemorySize": 512,
+        "ReservedConcurrentExecutions": 10,
+        "Role": {
+          "Fn::GetAtt": [
+            "TroveAPILambdaServiceRole743EBF95",
+            "Arn"
+          ]
+        },
+        "Runtime": "nodejs24.x",
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Timeout": 25
+      },
+      "DependsOn": [
+        "TroveAPILambdaServiceRoleDefaultPolicyAFAD3CB9",
+        "TroveAPILambdaServiceRole743EBF95"
+      ]
+    },
+    "TroveAPILambdatroveapiTESTEE97D34B": {
+      "Type": "AWS::ApiGateway::RestApi",
+      "Properties": {
+        "Description": "Trove API.",
+        "DisableExecuteApiEndpoint": true,
+        "Name": "content-api-trove-TEST-trove-api-TEST",
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      }
+    },
+    "TroveAPILambdatroveapiTESTCloudWatchRoleCE590A16": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "apigateway.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs"
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "TroveAPILambdatroveapiTESTAccount94874CF6": {
+      "Type": "AWS::ApiGateway::Account",
+      "Properties": {
+        "CloudWatchRoleArn": {
+          "Fn::GetAtt": [
+            "TroveAPILambdatroveapiTESTCloudWatchRoleCE590A16",
+            "Arn"
+          ]
+        }
+      },
+      "DependsOn": [
+        "TroveAPILambdatroveapiTESTEE97D34B"
+      ],
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "TroveAPILambdatroveapiTESTDeployment0AA00595c83be0a81803417837ec20b363ee50a1": {
+      "Type": "AWS::ApiGateway::Deployment",
+      "Properties": {
+        "Description": "Trove API.",
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        }
+      },
+      "DependsOn": [
+        "TroveAPILambdatroveapiTESTproxyANY6AC22953",
+        "TroveAPILambdatroveapiTESTproxyFDFDFF00",
+        "TroveAPILambdatroveapiTESTANYDA666700",
+        "TroveAPILambdatroveapiTESThealthcheckGET9780CDD6",
+        "TroveAPILambdatroveapiTESThealthcheckACCA2CDA"
+      ],
+      "Metadata": {
+        "aws:cdk:do-not-refactor": true
+      }
+    },
+    "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1": {
+      "Type": "AWS::ApiGateway::Stage",
+      "Properties": {
+        "AccessLogSetting": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "TroveAPIAccessLogsFDB01E6E",
+              "Arn"
+            ]
+          },
+          "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"requestTime\\":\\"$context.requestTime\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"protocol\\":\\"$context.protocol\\",\\"responseLength\\":\\"$context.responseLength\\"}"
+        },
+        "DeploymentId": {
+          "Ref": "TroveAPILambdatroveapiTESTDeployment0AA00595c83be0a81803417837ec20b363ee50a1"
+        },
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        },
+        "StageName": "prod",
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      },
+      "DependsOn": [
+        "TroveAPILambdatroveapiTESTAccount94874CF6"
+      ]
+    },
+    "TroveAPILambdatroveapiTESTANYApiPermissionTroveTroveAPILambdatroveapiTESTE5391664ANY1723AFA7": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "TroveAPILambda96047646",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:",
+              {
+                "Ref": "AWS::Region"
+              },
+              ":",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+              },
+              "/*/"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTANYApiPermissionTestTroveTroveAPILambdatroveapiTESTE5391664ANY7F3E1A58": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "TroveAPILambda96047646",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:",
+              {
+                "Ref": "AWS::Region"
+              },
+              ":",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/test-invoke-stage/*/"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTANYDA666700": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "ApiKeyRequired": true,
+        "AuthorizationType": "NONE",
+        "HttpMethod": "ANY",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "TroveAPILambda96047646",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
+          }
+        },
+        "ResourceId": {
+          "Fn::GetAtt": [
+            "TroveAPILambdatroveapiTESTEE97D34B",
+            "RootResourceId"
+          ]
+        },
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTproxyFDFDFF00": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "ParentId": {
+          "Fn::GetAtt": [
+            "TroveAPILambdatroveapiTESTEE97D34B",
+            "RootResourceId"
+          ]
+        },
+        "PathPart": "{proxy+}",
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTproxyANYApiPermissionTroveTroveAPILambdatroveapiTESTE5391664ANYproxy2C7AF1FB": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "TroveAPILambda96047646",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:",
+              {
+                "Ref": "AWS::Region"
+              },
+              ":",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+              },
+              "/*/*"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTproxyANYApiPermissionTestTroveTroveAPILambdatroveapiTESTE5391664ANYproxy4A10886C": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "TroveAPILambda96047646",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:",
+              {
+                "Ref": "AWS::Region"
+              },
+              ":",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/test-invoke-stage/*/*"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTproxyANY6AC22953": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "ApiKeyRequired": true,
+        "AuthorizationType": "NONE",
+        "HttpMethod": "ANY",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "TroveAPILambda96047646",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
+          }
+        },
+        "ResourceId": {
+          "Ref": "TroveAPILambdatroveapiTESTproxyFDFDFF00"
+        },
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESThealthcheckACCA2CDA": {
+      "Type": "AWS::ApiGateway::Resource",
+      "Properties": {
+        "ParentId": {
+          "Fn::GetAtt": [
+            "TroveAPILambdatroveapiTESTEE97D34B",
+            "RootResourceId"
+          ]
+        },
+        "PathPart": "healthcheck",
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESThealthcheckGETApiPermissionTroveTroveAPILambdatroveapiTESTE5391664GEThealthcheckA93A1211": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "TroveAPILambda96047646",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:",
+              {
+                "Ref": "AWS::Region"
+              },
+              ":",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+              },
+              "/GET/healthcheck"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESThealthcheckGETApiPermissionTestTroveTroveAPILambdatroveapiTESTE5391664GEThealthcheckB3034EBE": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "TroveAPILambda96047646",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:",
+              {
+                "Ref": "AWS::Region"
+              },
+              ":",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/test-invoke-stage/GET/healthcheck"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESThealthcheckGET9780CDD6": {
+      "Type": "AWS::ApiGateway::Method",
+      "Properties": {
+        "ApiKeyRequired": false,
+        "AuthorizationType": "NONE",
+        "HttpMethod": "GET",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":apigateway:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "TroveAPILambda96047646",
+                    "Arn"
+                  ]
+                },
+                "/invocations"
+              ]
+            ]
+          }
+        },
+        "ResourceId": {
+          "Ref": "TroveAPILambdatroveapiTESThealthcheckACCA2CDA"
+        },
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        }
+      }
+    },
+    "TroveAPILambdatroveapiTESTTroveAPIDomainAB031EEA": {
+      "Type": "AWS::ApiGateway::DomainName",
+      "Properties": {
+        "DomainName": "trove.test.dev-guardianapis.com",
+        "EndpointConfiguration": {
+          "Types": [
+            "REGIONAL"
+          ]
+        },
+        "RegionalCertificateArn": {
+          "Ref": "CertificateTroveapiB92BFF93"
+        },
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      }
+    },
+    "TroveAPILambdatroveapiTESTTroveAPIDomainMapTroveTroveAPILambdatroveapiTESTE53916641035C836": {
+      "Type": "AWS::ApiGateway::BasePathMapping",
+      "Properties": {
+        "DomainName": {
+          "Ref": "TroveAPILambdatroveapiTESTTroveAPIDomainAB031EEA"
+        },
+        "RestApiId": {
+          "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+        },
+        "Stage": {
+          "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+        }
+      }
+    },
+    "ApiGatewayHigh5xxPercentageAlarmTroveapiA66DF991": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:aws:sns:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":",
+                {
+                  "Fn::GetAtt": [
+                    "troveemailalarmtopic69531040",
+                    "TopicName"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        "AlarmDescription": "trove-api exceeded 0% error rate",
+        "AlarmName": "High 5XX error percentage from trove-api (ApiGateway) in TEST",
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "100*m1/m2",
+            "Id": "expr_1",
+            "Label": "% of 5XX responses served for trove-api",
+            "ReturnData": true
+          },
+          {
+            "Id": "m1",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "ApiName",
+                    "Value": "content-api-trove-TEST-trove-api-TEST"
+                  }
+                ],
+                "MetricName": "5XXError",
+                "Namespace": "AWS/ApiGateway"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "m2",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "ApiName",
+                    "Value": "content-api-trove-TEST-trove-api-TEST"
+                  }
+                ],
+                "MetricName": "Count",
+                "Namespace": "AWS/ApiGateway"
+              },
+              "Period": 60,
+              "Stat": "SampleCount"
+            },
+            "ReturnData": false
+          }
+        ],
+        "OKActions": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:aws:sns:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":",
+                {
+                  "Fn::GetAtt": [
+                    "troveemailalarmtopic69531040",
+                    "TopicName"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "CertificateTroveapiB92BFF93": {
+      "Type": "AWS::CertificateManager::Certificate",
+      "Properties": {
+        "DomainName": "trove.test.dev-guardianapis.com",
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Name",
+            "Value": "Trove/CertificateTroveapi"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "ValidationMethod": "DNS"
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "TroveAPIDNS": {
+      "Type": "Guardian::DNS::RecordSet",
+      "Properties": {
+        "Name": "trove.test.dev-guardianapis.com",
+        "ResourceRecords": [
+          {
+            "Fn::GetAtt": [
+              "TroveAPILambdatroveapiTESTTroveAPIDomainAB031EEA",
+              "RegionalDomainName"
+            ]
+          }
+        ],
+        "RecordType": "CNAME",
+        "TTL": 300,
+        "Stage": "TEST"
+      }
+    },
+    "TroveApiKeySecret7C584D0B": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Properties": {
+        "Description": "API key for the Trove API in TEST",
+        "GenerateSecretString": {
+          "ExcludePunctuation": true,
+          "PasswordLength": 32
+        },
+        "Name": "/TEST/content-api-trove/trove/api-dev-key",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "TroveDeveloperApiKey52CBFD52": {
+      "Type": "AWS::ApiGateway::ApiKey",
+      "Properties": {
+        "Description": "Trove API key for TEST",
+        "Enabled": true,
+        "Name": "trove-api-developer-TEST",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Value": {
+          "Fn::Join": [
+            "",
+            [
+              "{{resolve:secretsmanager:",
+              {
+                "Ref": "TroveApiKeySecret7C584D0B"
+              },
+              ":SecretString:::}}"
+            ]
+          ]
+        }
+      }
+    },
+    "TroveDeveloperApiUsagePlan0B6B8050": {
+      "Type": "AWS::ApiGateway::UsagePlan",
+      "Properties": {
+        "ApiStages": [
+          {
+            "ApiId": {
+              "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+            },
+            "Stage": {
+              "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+            },
+            "Throttle": {}
+          }
+        ],
+        "Description": "Low-usage developer plan for the Trove API.",
+        "Quota": {
+          "Limit": 1000,
+          "Period": "DAY"
+        },
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Throttle": {
+          "BurstLimit": 20,
+          "RateLimit": 1
+        },
+        "UsagePlanName": "trove-api-developer-TEST"
+      }
+    },
+    "TroveDeveloperApiUsagePlanUsagePlanKeyResourceTroveTroveDeveloperApiKeyA8E42A35C973545D": {
+      "Type": "AWS::ApiGateway::UsagePlanKey",
+      "Properties": {
+        "KeyId": {
+          "Ref": "TroveDeveloperApiKey52CBFD52"
+        },
+        "KeyType": "API_KEY",
+        "UsagePlanId": {
+          "Ref": "TroveDeveloperApiUsagePlan0B6B8050"
+        }
+      }
+    },
+    "TroveLocalRunPolicy8155A46D": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Run Trove locally",
+        "Path": "/developer-policy/guardian/trove/content-api-trove/TEST/newsroom-ai-trove-local-run/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "bedrock:InvokeModel",
+                "bedrock:InvokeModelWithResponseStream"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:bedrock:eu-west-1:308506855511:inference-profile/eu.twelvelabs.marengo-embed-3-0-v1:0",
+                "arn:aws:bedrock:*::foundation-model/twelvelabs.marengo-embed-3-0-v1:0"
+              ]
+            },
+            {
+              "Action": "ssm:GetParameter",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition"
+                    },
+                    ":ssm:",
+                    {
+                      "Ref": "AWS::Region"
+                    },
+                    ":",
+                    {
+                      "Ref": "AWS::AccountId"
+                    },
+                    ":parameter/LOCAL/content-api-trove/trove/capi-key"
+                  ]
+                ]
+              }
+            },
+            {
+              "Action": [
+                "secretsmanager:GetSecretValue",
+                "secretsmanager:DescribeSecret"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Ref": "TroveApiKeySecret7C584D0B"
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":secretsmanager:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":secret:/PROD/content-api-trove/trove/api-dev-key-??????"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
     }
   },
   "Parameters": {
-    "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
-      "Type": "AWS::SSM::Parameter::Value<String>",
-      "Default": "/TEST/content-api/trove/opensearch/collection-arn"
-    },
     "DistributionBucketName": {
       "Type": "AWS::SSM::Parameter::Value<String>",
       "Default": "/account/services/artifact.bucket",
@@ -1921,6 +3116,10 @@ exports[`The Trove stack > matches the snapshot 1`] = `
     "SsmParameterValueTESTcontentapitroveopensearchendpointC96584B6F00A464EAD1953AFF4B05118Parameter": {
       "Type": "AWS::SSM::Parameter::Value<String>",
       "Default": "/TEST/content-api/trove/opensearch/endpoint"
+    },
+    "SsmParameterValueTESTcontentapitroveopensearchcollectionarnC96584B6F00A464EAD1953AFF4B05118Parameter": {
+      "Type": "AWS::SSM::Parameter::Value<String>",
+      "Default": "/TEST/content-api/trove/opensearch/collection-arn"
     },
     "VpcId": {
       "Type": "AWS::SSM::Parameter::Value<AWS::EC2::VPC::Id>",
@@ -1942,6 +3141,32 @@ exports[`The Trove stack > matches the snapshot 1`] = `
     "TroveBackfillStateMachineArnOutput": {
       "Value": {
         "Ref": "TroveBackfillStateMachineF8FB32F2"
+      }
+    },
+    "TroveAPILambdatroveapiTESTEndpoint05398F83": {
+      "Value": {
+        "Fn::Join": [
+          "",
+          [
+            "https://",
+            {
+              "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+            },
+            ".execute-api.",
+            {
+              "Ref": "AWS::Region"
+            },
+            ".",
+            {
+              "Ref": "AWS::URLSuffix"
+            },
+            "/",
+            {
+              "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+            },
+            "/"
+          ]
+        ]
       }
     }
   }
@@ -1994,7 +3219,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -2023,7 +3248,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
@@ -2048,7 +3273,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         "Tags": {
           "gu:cdk:version": "TEST",
           "gu:repo": "guardian/trove",
-          "Stack": "capi",
+          "Stack": "content-api-trove",
           "Stage": "CODE"
         },
         "Type": "String",
@@ -2068,7 +3293,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         "Tags": {
           "gu:cdk:version": "TEST",
           "gu:repo": "guardian/trove",
-          "Stack": "capi",
+          "Stack": "content-api-trove",
           "Stage": "CODE"
         },
         "Type": "String",

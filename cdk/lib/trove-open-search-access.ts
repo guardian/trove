@@ -3,20 +3,18 @@ import type { GuLambdaFunction } from '@guardian/cdk/lib/constructs/lambda/index
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnAccessPolicy } from 'aws-cdk-lib/aws-opensearchserverless';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import {
-	collectionName,
-	openSearchParameterNames,
-} from './trove-open-search.ts';
+import { parameterNames } from 'shared/parameters';
+import { collectionName } from './trove-open-search.ts';
 
 /** IAM access to the collection's data plane. What can be done in it is decided by its data access policies. */
-export function openSearchApiCallStatement(scope: GuStack): PolicyStatement {
+function openSearchApiCallStatement(scope: GuStack): PolicyStatement {
 	return new PolicyStatement({
 		effect: Effect.ALLOW,
 		actions: ['aoss:APIAccessAll'],
 		resources: [
 			StringParameter.valueForStringParameter(
 				scope,
-				openSearchParameterNames(scope.stage).collectionArn,
+				parameterNames(scope.stage).openSearchCollectionArn,
 			),
 		],
 	});
@@ -27,10 +25,12 @@ export function grantOpenSearchWrite(
 	scope: GuStack,
 	fn: GuLambdaFunction,
 ): void {
-	const parameterNames = openSearchParameterNames(scope.stage);
 	fn.addEnvironment(
 		'OPENSEARCH_ENDPOINT',
-		StringParameter.valueForStringParameter(scope, parameterNames.endpoint),
+		StringParameter.valueForStringParameter(
+			scope,
+			parameterNames(scope.stage).openSearchEndpoint,
+		),
 	);
 	fn.addToRolePolicy(openSearchApiCallStatement(scope));
 

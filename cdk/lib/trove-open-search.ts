@@ -11,19 +11,15 @@ import {
 } from 'aws-cdk-lib/aws-opensearchserverless';
 import { CfnApplication } from 'aws-cdk-lib/aws-opensearchservice';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import { parameterNames } from 'shared/parameters';
+import type { AwsStage } from 'shared/stage';
 
 export const collectionName = (stage: string) => `trove-${stage.toLowerCase()}`;
-
-/** SSM parameters through which the Trove stack finds the collection, as its endpoint has a random id. */
-export const openSearchParameterNames = (stage: string) => ({
-	endpoint: `/${stage}/content-api/trove/opensearch/endpoint`,
-	collectionArn: `/${stage}/content-api/trove/opensearch/collection-arn`,
-});
 
 type CapacityLimits = NonNullable<CfnCollectionGroupProps['capacityLimits']>;
 
 // Scale to zero when idle; the max is a cost cap
-const capacityLimitsByStage: Record<'CODE' | 'PROD', CapacityLimits> = {
+const capacityLimitsByStage: Record<AwsStage, CapacityLimits> = {
 	CODE: {
 		minIndexingCapacityInOcu: 0,
 		minSearchCapacityInOcu: 0,
@@ -39,7 +35,7 @@ const capacityLimitsByStage: Record<'CODE' | 'PROD', CapacityLimits> = {
 };
 
 type TroveOpenSearchProps = GuStackProps & {
-	stage: 'CODE' | 'PROD';
+	stage: AwsStage;
 };
 
 export class TroveOpenSearch extends GuStack {
@@ -97,14 +93,14 @@ export class TroveOpenSearch extends GuStack {
 		collection.addResourceDependency(group);
 		collection.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
-		const parameterNames = openSearchParameterNames(stage);
+		const parameters = parameterNames(stage);
 		new StringParameter(this, 'EndpointParameter', {
-			parameterName: parameterNames.endpoint,
+			parameterName: parameters.openSearchEndpoint,
 			description: 'Endpoint of the Trove OpenSearch Serverless collection',
 			stringValue: collection.attrCollectionEndpoint,
 		});
 		new StringParameter(this, 'CollectionArnParameter', {
-			parameterName: parameterNames.collectionArn,
+			parameterName: parameters.openSearchCollectionArn,
 			description: 'ARN of the Trove OpenSearch Serverless collection',
 			stringValue: collection.attrArn,
 		});

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { describe, it, snapshot } from 'node:test';
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
@@ -20,11 +21,49 @@ void describe('The Trove stack', () => {
 	void it('matches the snapshot', (context) => {
 		const app = new App();
 		const stack = new Trove(app, 'Trove', {
-			stack: 'capi',
+			stack: 'content-api-trove',
 			stage: 'TEST',
 			backfillImageDigest: 'sha256:test',
 		});
 		const template = Template.fromStack(stack);
+
+		// Every method requires an API key, except GET /healthcheck.
+		const healthcheckResourceIds = Object.entries(
+			template.findResources('AWS::ApiGateway::Resource'),
+		)
+			.filter(
+				([, resource]) =>
+					(resource as { Properties: { PathPart: string } }).Properties
+						.PathPart === 'healthcheck',
+			)
+			.map(([id]) => id);
+		assert.equal(healthcheckResourceIds.length, 1);
+		const methods = Object.entries(
+			template.findResources('AWS::ApiGateway::Method'),
+		).map(([id, method]) => {
+			const { HttpMethod, ApiKeyRequired, ResourceId } = (
+				method as {
+					Properties: {
+						HttpMethod: string;
+						ApiKeyRequired?: boolean;
+						ResourceId: unknown;
+					};
+				}
+			).Properties;
+			const isHealthcheck =
+				HttpMethod === 'GET' &&
+				JSON.stringify(ResourceId) ===
+					JSON.stringify({ Ref: healthcheckResourceIds[0] });
+			return { id, ApiKeyRequired, isHealthcheck };
+		});
+		assert.equal(methods.filter((m) => m.isHealthcheck).length, 1);
+		for (const { id, ApiKeyRequired, isHealthcheck } of methods) {
+			assert.equal(
+				ApiKeyRequired === true,
+				!isHealthcheck,
+				`${id} should ${isHealthcheck ? 'not ' : ''}require an API key`,
+			);
+		}
 
 		context.assert.snapshot(template.toJSON());
 	});
@@ -34,7 +73,7 @@ void describe('The TroveOpenSearch stack', () => {
 	void it('matches the snapshot', (context) => {
 		const app = new App();
 		const stack = new TroveOpenSearch(app, 'TroveOpenSearch', {
-			stack: 'capi',
+			stack: 'content-api-trove',
 			stage: 'CODE',
 		});
 		const template = Template.fromStack(stack);

@@ -1,5 +1,7 @@
+import { GuCertificate } from '@guardian/cdk/lib/constructs/acm/index.js';
 import type { GuStackProps } from '@guardian/cdk/lib/constructs/core/index.js';
 import { GuStack } from '@guardian/cdk/lib/constructs/core/index.js';
+import { GuCname } from '@guardian/cdk/lib/constructs/dns/index.js';
 import {
 	GuHttpsEgressSecurityGroup,
 	GuVpc,
@@ -10,24 +12,35 @@ import { GuEcsTask } from '@guardian/cdk/lib/constructs/ecs/index.js';
 import { GuDeveloperPolicy } from '@guardian/cdk/lib/constructs/iam/policies/developer-policy.js';
 import { GuLambdaFunction } from '@guardian/cdk/lib/constructs/lambda/index.js';
 import { GuKinesisLambdaExperimental } from '@guardian/cdk/lib/experimental/patterns/kinesis-lambda.js';
+import { GuApiLambda } from '@guardian/cdk/lib/patterns/api-lambda.js';
 import { StreamRetry } from '@guardian/cdk/lib/utils/lambda/event-source.js';
 import type { App } from 'aws-cdk-lib';
-import { Duration } from 'aws-cdk-lib';
+import { ArnFormat, Duration } from 'aws-cdk-lib';
+import {
+	AccessLogField,
+	AccessLogFormat,
+	ApiKey,
+	LogGroupLogDestination,
+	Period,
+	UsagePlan,
+} from 'aws-cdk-lib/aws-apigateway';
 import { ContainerInsights } from 'aws-cdk-lib/aws-ecs';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Queue } from 'aws-cdk-lib/aws-sqs';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import {
-	grantOpenSearchWrite,
-	openSearchApiCallStatement,
-} from './trove-open-search-access.ts';
+import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
+import { parameterNames } from 'shared/parameters';
+import { grantOpenSearchWrite } from './trove-open-search-access.ts';
 
 export interface TroveProps extends GuStackProps {
+	stage: 'CODE' | 'TEST' | 'PROD';
 	/**
 	 * Digest (e.g. `sha256:abc…`) of the trove-backfill image in the central ECR repository.
 	 * Baked into the template, so a Riff-Raff CloudFormation deploy is all that's needed to roll out a new image.
@@ -50,24 +63,25 @@ const embedderQueueVisibilityTimeout = Duration.seconds(
 	embedderTimeout.toSeconds() * 6,
 );
 
+const CONCURRENCY: Record<
+	'PROD' | 'CODE' | 'TEST',
+	{ listener: number; backfill: number; total: number }
+> = {
+	PROD: { listener: 2, backfill: 2, total: 4 },
+	CODE: { listener: 2, backfill: 2, total: 4 },
+	TEST: { listener: 2, backfill: 2, total: 2 },
+};
+
 export class Trove extends GuStack {
 	constructor(scope: App, id: string, props: TroveProps) {
 		super(scope, id, props);
 
 		const alarmTopic = createAlarmTopic(this);
-		if (['CODE', 'TEST'].includes(this.stage)) {
-			new GuDeveloperPolicy(this, 'TroveLocalRunPolicy', {
-				grantId: 'newsroom-ai-trove-local-run',
-				friendlyName: 'Run Trove locally',
-				withoutPolicyChecks: true,
-				statements: [marengoInvokeStatement, openSearchApiCallStatement(this)],
-			});
-		}
 
 		const capiKey = StringParameter.fromStringParameterName(
 			this,
 			'TroveCapiKey',
-			`/${this.stage}/${this.stack}/trove/capi-key`,
+			parameterNames(this.stage).capiKey,
 		);
 
 		const listener = new GuKinesisLambdaExperimental(this, 'TroveListener', {
@@ -97,6 +111,8 @@ export class Trove extends GuStack {
 		capiKey.grantRead(listener);
 		listener.addEnvironment('CAPI_KEY_PARAMETER', capiKey.parameterName);
 
+		const concurrency = CONCURRENCY[props.stage];
+
 		const liveQueue = createQueueWithDLQ(this, 'EmbedderLive');
 		const backfillQueue = createQueueWithDLQ(this, 'EmbedderBackfill');
 
@@ -111,14 +127,21 @@ export class Trove extends GuStack {
 			runtime: Runtime.NODEJS_24_X,
 			handler: 'index.handler',
 			timeout: embedderTimeout,
+			reservedConcurrentExecutions: concurrency.total,
 		});
 		embedder.addToRolePolicy(marengoInvokeStatement);
 		// Failed messages are reported individually, so only they are retried
 		embedder.addEventSource(
-			new SqsEventSource(liveQueue, { reportBatchItemFailures: true }),
+			new SqsEventSource(liveQueue, {
+				reportBatchItemFailures: true,
+				maxConcurrency: concurrency.listener,
+			}),
 		);
 		embedder.addEventSource(
-			new SqsEventSource(backfillQueue, { reportBatchItemFailures: true }),
+			new SqsEventSource(backfillQueue, {
+				reportBatchItemFailures: true,
+				maxConcurrency: concurrency.backfill,
+			}),
 		);
 		grantOpenSearchWrite(this, embedder);
 
@@ -155,20 +178,176 @@ export class Trove extends GuStack {
 			monitoringConfiguration: alarmTopic
 				? { noMonitoring: false, snsTopicArn: alarmTopic.topicArn }
 				: { noMonitoring: true },
+			// The whole execution input as JSON, so its fields (dates, cursor) can all be optional. See trove-backfill's input.ts.
+			environmentOverrides: [
+				{
+					name: 'BACKFILL_INPUT',
+					value: JsonPath.jsonToString(JsonPath.entirePayload),
+				},
+			],
 		});
 		backfillQueue.grantSendMessages(backfill.taskDefinition.taskRole);
 		backfill.containerDefinition.addEnvironment(
 			'BACKFILL_EMBEDDER_QUEUE_URL',
 			backfillQueue.queueUrl,
 		);
-		// Lambdas get STAGE from GuCDK, and awsClientConfig relies on it to pick the runtime credentials
-		backfill.containerDefinition.addEnvironment('STAGE', this.stage);
 		capiKey.grantRead(backfill.taskDefinition.taskRole);
 		backfill.containerDefinition.addEnvironment(
 			'CAPI_KEY_PARAMETER',
 			capiKey.parameterName,
 		);
+
+		const apiApp = 'trove-api';
+		const accessLogGroup = new LogGroup(this, 'TroveAPIAccessLogs', {
+			retention: RetentionDays.TWO_WEEKS,
+		});
+
+		const troveApi = new GuApiLambda(this, 'TroveAPILambda', {
+			fileName: 'trove-api.zip',
+			functionName: `trove-api-${this.stage}`,
+			handler: 'index.handler',
+			runtime: Runtime.NODEJS_24_X,
+			timeout: Duration.seconds(25), // Below API Gateway's default timeout
+			monitoringConfiguration: alarmTopic
+				? {
+						snsTopicName: alarmTopic.topicName,
+						http5xxAlarm: {
+							tolerated5xxPercentage: 0,
+							numberOfMinutesAboveThresholdBeforeAlarm: 1,
+							okAction: true,
+						},
+					}
+				: { noMonitoring: true },
+			app: apiApp,
+			api: {
+				id: `trove-api-${this.stage}`,
+				description: 'Trove API.',
+				disableExecuteApiEndpoint: true,
+				proxy: false,
+				defaultMethodOptions: {
+					apiKeyRequired: true,
+				},
+				deployOptions: {
+					accessLogDestination: new LogGroupLogDestination(accessLogGroup),
+					accessLogFormat: AccessLogFormat.custom(
+						JSON.stringify({
+							requestId: AccessLogField.contextRequestId(),
+							ip: AccessLogField.contextIdentitySourceIp(),
+							requestTime: AccessLogField.contextRequestTime(),
+							httpMethod: AccessLogField.contextHttpMethod(),
+							resourcePath: AccessLogField.contextResourcePath(),
+							path: AccessLogField.contextPath(),
+							status: AccessLogField.contextStatus(),
+							protocol: AccessLogField.contextProtocol(),
+							responseLength: AccessLogField.contextResponseLength(),
+						}),
+					),
+				},
+			},
+			reservedConcurrentExecutions: 10,
+		});
+
+		const apiDomainName =
+			this.stage === 'PROD'
+				? 'trove.guardianapis.com'
+				: `trove.${this.stage.toLowerCase()}.dev-guardianapis.com`;
+		const apiDomain = troveApi.api.addDomainName('TroveAPIDomain', {
+			domainName: apiDomainName,
+			certificate: new GuCertificate(this, {
+				app: apiApp,
+				domainName: apiDomainName,
+			}),
+		});
+		new GuCname(this, 'TroveAPIDNS', {
+			app: apiApp,
+			ttl: Duration.minutes(5),
+			domainName: apiDomainName,
+			resourceRecord: apiDomain.domainNameAliasDomainName,
+		});
+
+		// Methods use the API's default integration (the Lambda alias).
+		troveApi.api.root.addMethod('ANY');
+		troveApi.api.root.addProxy();
+		troveApi.api.root
+			.addResource('healthcheck')
+			.addMethod('GET', undefined, { apiKeyRequired: false });
+
+		const apiKeySecret = new Secret(this, 'TroveApiKeySecret', {
+			secretName: apiKeySecretName(this.stack, this.stage),
+			description: `API key for the Trove API in ${this.stage}`,
+			generateSecretString: {
+				excludePunctuation: true,
+				passwordLength: 32,
+			},
+		});
+		const apiKey = new ApiKey(this, 'TroveDeveloperApiKey', {
+			apiKeyName: `trove-api-developer-${this.stage}`,
+			description: `Trove API key for ${this.stage}`,
+			value: apiKeySecret.secretValue.unsafeUnwrap(),
+		});
+		const usagePlan = new UsagePlan(this, 'TroveDeveloperApiUsagePlan', {
+			name: `trove-api-developer-${this.stage}`,
+			description: 'Low-usage developer plan for the Trove API.',
+			apiStages: [
+				{
+					api: troveApi.api,
+					stage: troveApi.api.deploymentStage,
+				},
+			],
+			quota: {
+				limit: 1000,
+				period: Period.DAY,
+			},
+			throttle: {
+				burstLimit: 20,
+				rateLimit: 1,
+			},
+		});
+		usagePlan.addApiKey(apiKey);
+
+		if (['CODE', 'TEST'].includes(this.stage)) {
+			// The shared CAPI key for running Trove locally, copied into the local AWS emulator
+			const localCapiKey = StringParameter.fromStringParameterName(
+				this,
+				'TroveLocalCapiKey',
+				`/LOCAL/${this.stack}/trove/capi-key`,
+			);
+			new GuDeveloperPolicy(this, 'TroveLocalRunPolicy', {
+				grantId: 'newsroom-ai-trove-local-run',
+				friendlyName: 'Run Trove locally',
+				withoutPolicyChecks: true,
+				statements: [
+					marengoInvokeStatement,
+					new PolicyStatement({
+						effect: Effect.ALLOW,
+						actions: ['ssm:GetParameter'],
+						resources: [localCapiKey.parameterArn],
+					}),
+					new PolicyStatement({
+						actions: [
+							'secretsmanager:GetSecretValue',
+							'secretsmanager:DescribeSecret',
+						],
+						resources: [
+							apiKeySecret.secretArn,
+							// The PROD secret lives in the PROD stack, so build its ARN by name.
+							// Secrets Manager appends a random 6-character suffix to secret ARNs.
+							this.formatArn({
+								service: 'secretsmanager',
+								resource: 'secret',
+								resourceName: `${apiKeySecretName(this.stack, 'PROD')}-??????`,
+								arnFormat: ArnFormat.COLON_RESOURCE_NAME,
+							}),
+						],
+					}),
+				],
+			});
+		}
 	}
+}
+
+function apiKeySecretName(stack: string, stage: string): string {
+	return `/${stage}/${stack}/trove/api-dev-key`;
 }
 
 function createQueueWithDLQ(scope: GuStack, id: string): Queue {

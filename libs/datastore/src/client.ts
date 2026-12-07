@@ -2,9 +2,8 @@ import { Client } from '@opensearch-project/opensearch';
 import { AwsSigv4Signer } from '@opensearch-project/opensearch/aws';
 import { awsClientConfig } from 'shared/aws';
 
-/** Signs requests for OpenSearch Serverless when OPENSEARCH_ENDPOINT is set, otherwise targets docker-compose. */
-export const createClient = (): Client => {
-	const endpoint = process.env.OPENSEARCH_ENDPOINT;
+/** Signs requests for OpenSearch Serverless when given its endpoint, otherwise targets docker-compose. */
+export const createClient = (endpoint: string | undefined): Client => {
 	if (!endpoint) {
 		return new Client({ node: 'http://localhost:9200' });
 	}
