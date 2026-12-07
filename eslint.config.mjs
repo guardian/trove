@@ -21,4 +21,17 @@ export default [
 			},
 		},
 	},
+	{
+		files: ['**/*.{ts,tsx,mts,cts}'],
+		rules: {
+			'@typescript-eslint/no-unused-vars': [
+				'warn',
+				{
+					argsIgnorePattern: '^_',
+					varsIgnorePattern: '^_',
+					caughtErrorsIgnorePattern: '^_',
+				},
+			],
+		},
+	},
 ];

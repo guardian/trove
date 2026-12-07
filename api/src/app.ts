@@ -44,7 +44,6 @@ export function createExpressApp(
 		},
 	);
 	app.use(
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Express identifies error handlers by their four parameters
 		(error: unknown, req: Request, res: Response, _next: NextFunction) => {
 			const errorId = crypto.randomUUID();
 			console.error(`Unhandled error (id: ${errorId})`, {
