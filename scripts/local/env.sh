@@ -12,7 +12,12 @@ export LOCAL_KINESIS_STREAM=content-api-firehose-v2-LOCAL
 
 wait_for_ministack() {
 	echo "Waiting for MiniStack..."
+	local attempts=0
 	until curl -sf http://localhost:4566/_ministack/health >/dev/null; do
+		if ((++attempts >= 60)); then
+			echo "MiniStack isn't running. Start it with: docker compose start" >&2
+			return 1
+		fi
 		sleep 1
 	done
 }

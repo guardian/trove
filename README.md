@@ -22,6 +22,7 @@ You need to run `./scripts/setup.sh`, it will:
 - create the indices and mappings.
 - seed the local indices.
 - deploy the Trove stack to MiniStack.
+- stop the containers, ready for you to start them.
 
 You need Janus credentials for the `capi` profile, for Bedrock and the shared local CAPI key. **Get them from the
 "Run Trove locally" scoped dev policy, NOT the general developer credentials.** Pass `CAPI_KEY=<key>` to
