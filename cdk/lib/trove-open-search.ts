@@ -9,6 +9,7 @@ import {
 	CfnCollectionGroup,
 	CfnSecurityPolicy,
 } from 'aws-cdk-lib/aws-opensearchserverless';
+import { CfnApplication } from 'aws-cdk-lib/aws-opensearchservice';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { parameterNames } from 'shared/parameters';
 import type { AwsStage } from 'shared/stage';
@@ -104,12 +105,40 @@ export class TroveOpenSearch extends GuStack {
 			stringValue: collection.attrArn,
 		});
 
+		const engineerRoleArn = `arn:aws:iam::${this.account}:role/federation/janus-access-role-${this.region}`;
+
+		// OpenSearch UI, the console to explore the collection. It queries the collection as the signed-in user, so
+		// access comes from the user's IAM (opensearch:ApplicationAccessAll, aoss:APIAccessAll; granted by Janus,
+		// not this stack) and from the engineer data access policy below.
+		// Workspaces, index patterns and saved objects live in the application and can't be defined in CloudFormation.
+		new CfnApplication(this, 'OpenSearchUi', {
+			name,
+			dataSources: [
+				{
+					dataSourceArn: collection.attrArn,
+					dataSourceDescription: `Trove ${stage} collection`,
+				},
+			],
+			appConfigs: [
+				{
+					key: 'opensearchDashboards.dashboardAdmin.groups',
+					value: this.toJsonString([engineerRoleArn]),
+				},
+			],
+		});
+
 		new CfnAccessPolicy(this, 'EngineerDataAccessPolicy', {
 			name: `trove-engineers-${stage.toLowerCase()}`,
 			type: 'data',
 			policy: this.toJsonString([
 				{
 					Rules: [
+						{
+							// lets OpenSearch UI list the collection's indices
+							ResourceType: 'collection',
+							Resource: [collectionResource],
+							Permission: ['aoss:DescribeCollectionItems'],
+						},
 						{
 							ResourceType: 'index',
 							Resource: [`index/${name}/articles-*`],
@@ -125,7 +154,7 @@ export class TroveOpenSearch extends GuStack {
 					],
 					Principal: [
 						// engineer access
-						`arn:aws:iam::${this.account}:role/federation/janus-access-role-${this.region}`,
+						engineerRoleArn,
 					],
 				},
 			]),
