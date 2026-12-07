@@ -64,13 +64,13 @@ After changing the Lambdas or the CDK stack, redeploy to MiniStack while it's ru
 Put a Crier update event on the Kinesis stream, for the listener to process:
 
 ```sh
-./scripts/local/put-event.sh update world/2026/oct/30/example
+./scripts/local/put-event.sh update books/2026/dec/07/magnifica-humanitas-by-pope-leo-review-an-urgent-message-on-ai-that-everyone-should-hear
 ```
 
 Or a delete event:
 
 ```sh
-./scripts/local/put-event.sh delete world/2026/oct/30/example
+./scripts/local/put-event.sh delete books/2026/dec/07/magnifica-humanitas-by-pope-leo-review-an-urgent-message-on-ai-that-everyone-should-hear
 ```
 
 Backfill one day of content (without a date range it goes through all of CAPI):
