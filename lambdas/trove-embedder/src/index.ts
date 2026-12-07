@@ -30,23 +30,25 @@ async function processRecord(record: SQSRecord): Promise<void> {
 		.filter((value): value is string => value !== undefined)
 		.join('\n');
 
+	const embeddedIfPresent = (value: string | undefined) =>
+		value === undefined ? undefined : embedded(value);
+	const embeddedBodyTextPreview = (value: string | undefined) =>
+		embeddedIfPresent(value)?.catch((error: unknown) => {
+			console.error('Failed to embed body text preview; omitting it', {
+				embeddingEventId,
+				source,
+				articleId,
+				error,
+			});
+			return undefined;
+		});
+
 	// One Bedrock request at a time, so Bedrock concurrency is bounded by Lambda concurrency
 	const headlineEmbedded = await embedded(headline);
-	const standfirstEmbedded =
-		standfirst === undefined ? undefined : await embedded(standfirst);
+	const standfirstEmbedded = await embeddedIfPresent(standfirst);
 	const combinedEmbedded = await embedded(headlineAndStandfirst);
 	const bodyTextPreviewEmbedded =
-		bodyTextPreview === undefined
-			? undefined
-			: await embedded(bodyTextPreview).catch((error: unknown) => {
-					console.error('Failed to embed body text preview; omitting it', {
-						embeddingEventId,
-						source,
-						articleId,
-						error,
-					});
-					return undefined;
-				});
+		await embeddedBodyTextPreview(bodyTextPreview);
 
 	const document: ArticleV1 = ArticleV1.parse({
 		headline: headlineEmbedded,
