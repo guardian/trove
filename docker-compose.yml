@@ -22,7 +22,8 @@ services:
 
   # MiniStack AWS emulator, see scripts/local/README.md
   ministack:
-    image: ministackorg/ministack:1.5.46
+    # Pinned by digest, as it can control Docker through the socket below. The tag is for readability
+    image: ministackorg/ministack:1.5.46@sha256:bdd080baba64f2062a512dac90398006460ce3a529b348681537a1c32efe36c0
     environment:
       - MINISTACK_REGION=eu-west-1
       # Run Lambdas in the AWS runtime images, on this network so they can reach OpenSearch
