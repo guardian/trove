@@ -3351,7 +3351,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stack",
-            "Value": "capi"
+            "Value": "content-api-trove"
           },
           {
             "Key": "Stage",
