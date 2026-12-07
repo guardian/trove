@@ -71,9 +71,10 @@ The embedder processes the records in an SQS batch one at a time, and requests e
 
 - The backfill sends a large volume of content through the embedder, which must stay within our Bedrock quotas.
 - With one request in flight per invocation, Bedrock concurrency is bounded by Lambda concurrency: the `maxConcurrency` of each SQS event source and the reserved concurrency of the function. Throughput can be tuned entirely at the infrastructure level.
-- An SQS event source mapping can't have a `maxConcurrency` lower than 2. With one mapping for each of our two queues, the embedder always runs at least 4 invocations in parallel.
-- Previously, each record made 4 Bedrock requests in parallel. Those 4 invocations could therefore make at least 16 concurrent requests, or more when records in a batch were also processed in parallel. That was enough to exceed our Bedrock quotas.
-- Making the embedder deliberately slower seems counter-intuitive, but it is the only way to bring its minimum concurrency within our quotas.
+- An SQS event source mapping can't have a `maxConcurrency` lower than 2. With one mapping for each of our two queues, the embedder always can run up to 4 invocations in parallel.
+- Previously, each record made 4 Bedrock requests in parallel. Those 4 invocations could therefore make up to 16 concurrent requests, or more when records in a batch were also processed in parallel. That was enough to exceed our Bedrock quotas.
+- Making the embedder deliberately slower seems counter-intuitive, but it is the only way to bring its minimum concurrency within current quotas.
+- This can be revisited in case of quota increase or a change of model.
 
 **Alternative**: Keep requests in parallel and limit concurrency in code, for example with a semaphore.
 
