@@ -41,7 +41,7 @@ console.log(`
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
   Stage:     ${stage}
-  Endpoint:  ${endpoint ?? 'http://localhost:9200'}
+  Endpoint:  ${endpoint}
   Index:     ${index}
   Documents: ${body.count}
 `);
