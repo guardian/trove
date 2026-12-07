@@ -2,11 +2,9 @@ import { errors } from '@opensearch-project/opensearch';
 import type { ArticleV1 } from 'datastore/article';
 import { createClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
+import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
 
-const endpoint = process.env.OPENSEARCH_ENDPOINT;
-if (!endpoint) {
-	throw new Error('OPENSEARCH_ENDPOINT is not set');
-}
+const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
 
 // Created once so connections are reused across invocations
 const client = createClient(endpoint);

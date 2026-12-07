@@ -1,14 +1,7 @@
 import { createClient } from 'datastore/client';
 import serverless from 'serverless-http';
+import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
 import { createExpressApp } from './app.ts';
-
-function getFromEnvOrThrow(key: string): string {
-	const maybeVal = process.env[key];
-	if (maybeVal && maybeVal.trim().length > 0) {
-		return maybeVal;
-	}
-	throw Error(`Couldn't find expected environment variable: ${key}`);
-}
 
 function createHandler(): serverless.Handler {
 	const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');

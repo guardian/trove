@@ -8,6 +8,7 @@
 		"./capi": "./src/capi.ts",
 		"./contentToPayload": "./src/contentToPayload.ts",
 		"./embeddingEvent": "./src/embeddingEvent.ts",
+		"./getFromEnvOrThrow": "./src/getFromEnvOrThrow.ts",
 		"./parameters": "./src/parameters.ts",
 		"./sqs": "./src/sqs.ts",
 		"./ssm": "./src/ssm.ts",
