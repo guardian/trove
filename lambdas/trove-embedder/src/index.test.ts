@@ -19,6 +19,7 @@ mock.method(
 		}
 		const embedding = Array.from({ length: 512 }, () => 0.5);
 		return Promise.resolve({
+			$metadata: { httpStatusCode: 200 },
 			body: new TextEncoder().encode(JSON.stringify({ data: [{ embedding }] })),
 		});
 	},

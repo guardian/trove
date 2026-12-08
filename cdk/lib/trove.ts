@@ -69,7 +69,7 @@ const CONCURRENCY: Record<
 	TroveProps['stage'],
 	{ listener: number; backfill: number; total: number }
 > = {
-	PROD: { listener: 2, backfill: 2, total: 4 },
+	PROD: { listener: 2, backfill: 3, total: 5 },
 	CODE: { listener: 2, backfill: 2, total: 4 },
 	TEST: { listener: 2, backfill: 2, total: 2 },
 	LOCAL: { listener: 2, backfill: 2, total: 4 },
