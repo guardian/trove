@@ -54,11 +54,18 @@ async function processRecord(record: SQSRecord): Promise<void> {
 	};
 
 	// One Bedrock request at a time, so Bedrock concurrency is bounded by Lambda concurrency
-	const headlineEmbedded = await embedded(headline);
-	const standfirstEmbedded = await embeddedIfPresent(standfirst);
-	const combinedEmbedded = await embedded(headlineAndStandfirst);
-	const bodyTextPreviewEmbedded =
-		await embeddedBodyTextPreview(bodyTextPreview);
+	const headlineEmbedded = await embedField('headline', headline, {
+		optional: false,
+	});
+	const standfirstEmbedded = await embedField('standfirst', standfirst, {
+		optional: true,
+	});
+	const combinedEmbedded = await embedField(
+		'headlineAndStandfirst',
+		headlineAndStandfirst,
+		{ optional: true },
+	);
+	const bodyTextPreviewEmbedded = await embedField('bodyTextPreview', bodyTextPreview, { optional: true });
 
 	const document: ArticleV1 = ArticleV1.parse({
 		headline: headlineEmbedded,
