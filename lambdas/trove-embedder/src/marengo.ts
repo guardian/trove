@@ -30,7 +30,7 @@ export async function embedText(text: string): Promise<number[]> {
 		"Embedding text with Marengo 3.0, took %dms, response status %d, text preview '%s'",
 		Date.now() - start,
 		response.$metadata.httpStatusCode,
-		text.slice(0, 70)
+		text.slice(0, 70),
 	);
 	const json: unknown = JSON.parse(new TextDecoder().decode(response.body));
 	return MarengoTextResponse.parse(json).data[0].embedding;
