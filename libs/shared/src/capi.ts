@@ -45,7 +45,7 @@ export function backfillQuery({
 		'order-by': 'newest',
 		'use-date': 'published',
 		'order-date': 'published',
-		type: 'article',
+		type: 'article|liveblog',
 		'page-size': String(backfillPageSize),
 		...(oldestPublished && { 'from-date': oldestPublished }),
 		...(newestPublished && { 'to-date': newestPublished }),

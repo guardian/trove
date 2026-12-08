@@ -2,7 +2,7 @@
 
 Runs the historical backfill as a long-running ECS Fargate task.
 
-It pages through CAPI newest first by published date (articles only, 200 per page, in thrift). The first
+It pages through CAPI newest first by published date (articles and liveblogs, 200 per page, in thrift; liveblogs are currently skipped). The first
 page comes from `/search`. Each later page comes from `/content/{cursor}/next` with the same query, where the cursor is
 the ID of the last seen item (see [docs/backfill.md](../../docs/backfill.md) and
 [content-api#2812](https://github.com/guardian/content-api/pull/2812)). It stops at the first page that isn't full.

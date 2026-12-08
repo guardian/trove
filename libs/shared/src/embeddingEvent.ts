@@ -9,7 +9,7 @@ export const UpdateEmbeddingPayload = z.object({
 	articleId: z.string(),
 	headline: z.string(),
 	byline: z.string().optional(),
-	articleType: z.enum(['article']),
+	articleType: z.enum(['article', 'liveblog']),
 	sectionId: z.string(),
 	pillarId: z.string().optional(),
 	standfirst: z.string().optional(),
