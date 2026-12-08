@@ -13,7 +13,7 @@ const localHosts = [
 /** Signs requests for OpenSearch Serverless, and throws for any endpoint that's neither Serverless nor local. */
 export const createClient = (
 	endpoint: string,
-	options: Pick<ClientOptions, 'requestTimeout' | 'maxRetries'> = {},
+	options: ClientOptions = {},
 ): Client => {
 	const { hostname } = new URL(endpoint);
 
