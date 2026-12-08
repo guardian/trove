@@ -7,7 +7,7 @@ function createHandler(): serverless.Handler {
 	const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
 
 	const openSearchClient = createClient(endpoint, {
-		requestTimeout: 5_000,
+		requestTimeout: 60_000,
 		maxRetries: 1,
 	});
 
