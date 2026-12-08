@@ -19,7 +19,7 @@ export const createClient = (endpoint: string): Client => {
 	}
 
 	// OpenSearch Serverless on CODE and PROD, from the collection's endpoint in SSM
-	if (hostname.endsWith('.aoss.amazonaws.com')) {
+	if (hostname.endsWith('.aoss.eu-west-1.on.aws')) {
 		return new Client({
 			...AwsSigv4Signer({
 				region: awsClientConfig.region,
