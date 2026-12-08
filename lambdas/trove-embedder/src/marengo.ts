@@ -26,6 +26,7 @@ export function isInputTooLong(error: unknown): boolean {
 }
 
 export async function embedText(text: string): Promise<number[]> {
+	const start = Date.now();
 	const response = await bedrock.send(
 		new InvokeModelCommand({
 			modelId: inferenceProfileId,
@@ -33,6 +34,12 @@ export async function embedText(text: string): Promise<number[]> {
 			accept: 'application/json',
 			body: JSON.stringify({ inputType: 'text', text: { inputText: text } }),
 		}),
+	);
+	console.log(
+		"Embedding text with Marengo 3.0, took %dms, response status %d, text preview '%s'",
+		Date.now() - start,
+		response.$metadata.httpStatusCode,
+		text.slice(0, 70),
 	);
 	const json: unknown = JSON.parse(new TextDecoder().decode(response.body));
 	return MarengoTextResponse.parse(json).data[0].embedding;
