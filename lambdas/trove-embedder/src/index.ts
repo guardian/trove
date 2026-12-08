@@ -1,13 +1,8 @@
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 import { ArticleV1 } from 'datastore/article';
 import { EmbeddingEvent } from 'shared/embeddingEvent';
-import { embedText } from './marengo.ts';
+import { embedText, isInputTooLong } from './marengo.ts';
 import { deleteArticle, writeArticle } from './opensearch.ts';
-
-const embedded = async (value: string) => ({
-	value,
-	embeddings: { marengo_3_0: await embedText(value) },
-});
 
 async function processRecord(record: SQSRecord): Promise<void> {
 	const event = EmbeddingEvent.parse(JSON.parse(record.body));
@@ -30,25 +25,52 @@ async function processRecord(record: SQSRecord): Promise<void> {
 		.filter((value): value is string => value !== undefined)
 		.join('\n');
 
-	const embeddedIfPresent = (value: string | undefined) =>
-		value === undefined ? undefined : embedded(value);
-	const embeddedBodyTextPreview = (value: string | undefined) =>
-		embeddedIfPresent(value)?.catch((error: unknown) => {
-			console.error('Failed to embed body text preview; omitting it', {
-				embeddingEventId,
-				source,
-				articleId,
-				error,
-			});
+	/**
+	 * Embeds a field, logging which one failed. Optional fields that are too long for Marengo
+	 * are omitted; any other failure is rethrown so the message is retried.
+	 */
+	const embedField = async (
+		field: keyof ArticleV1,
+		value: string | undefined,
+		{ optional }: { optional: boolean },
+	) => {
+		if (value === undefined) {
 			return undefined;
-		});
+		}
+		try {
+			console.log(`About to embed ${field}...`);
+			return {
+				value,
+				embeddings: { marengo_3_0: await embedText(value) },
+			};
+		} catch (error) {
+			const context = { field, embeddingEventId, source, articleId, error };
+			if (optional && isInputTooLong(error)) {
+				console.error(`Input too long to embed ${field}; omitting it`, context);
+				return undefined;
+			}
+			console.error(`Failed to embed ${field}`, context);
+			throw error;
+		}
+	};
 
 	// One Bedrock request at a time, so Bedrock concurrency is bounded by Lambda concurrency
-	const headlineEmbedded = await embedded(headline);
-	const standfirstEmbedded = await embeddedIfPresent(standfirst);
-	const combinedEmbedded = await embedded(headlineAndStandfirst);
-	const bodyTextPreviewEmbedded =
-		await embeddedBodyTextPreview(bodyTextPreview);
+	const headlineEmbedded = await embedField('headline', headline, {
+		optional: false,
+	});
+	const standfirstEmbedded = await embedField('standfirst', standfirst, {
+		optional: true,
+	});
+	const combinedEmbedded = await embedField(
+		'headlineAndStandfirst',
+		headlineAndStandfirst,
+		{ optional: true },
+	);
+	const bodyTextPreviewEmbedded = await embedField(
+		'bodyTextPreview',
+		bodyTextPreview,
+		{ optional: true },
+	);
 
 	const document: ArticleV1 = ArticleV1.parse({
 		headline: headlineEmbedded,

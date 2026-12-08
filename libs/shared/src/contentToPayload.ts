@@ -49,10 +49,8 @@ export function bodyTextPreview(text: string): string {
 export function contentToPayload(
 	content: Content,
 ): UpdateEmbeddingPayload | undefined {
-	if (
-		content.type !== ContentType.ARTICLE &&
-		content.type !== ContentType.LIVEBLOG
-	) {
+	// Liveblogs are temporarily not embedded
+	if (content.type !== ContentType.ARTICLE) {
 		return undefined;
 	}
 
