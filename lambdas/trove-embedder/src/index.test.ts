@@ -20,7 +20,7 @@ mock.method(
 		if (body.includes('too-long')) {
 			return Promise.reject(
 				new ValidationException({
-					message: 'Input text exceeds the maximum token limit',
+					message: 'Text token count 612 exceeds limit 500 for invocation type',
 					$metadata: {},
 				}),
 			);

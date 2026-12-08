@@ -21,7 +21,7 @@ const MarengoTextResponse = z.object({
 export function isInputTooLong(error: unknown): boolean {
 	return (
 		error instanceof ValidationException &&
-		/too long|exceed|maximum|token/i.test(error.message)
+		/Text token count \d+ exceeds limit \d+/.test(error.message)
 	);
 }
 
