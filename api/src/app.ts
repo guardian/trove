@@ -1,6 +1,6 @@
 import { errors } from '@opensearch-project/opensearch';
-import type { Client } from '@opensearch-project/opensearch';
 import { ArticleV1 } from 'datastore/article';
+import type { AOSSClientGet } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 import express, {
 	type Express,
@@ -13,8 +13,6 @@ const toArticleResponse = (id: string, article: ArticleV1) => ({
 	id,
 	headline: article.headline.value,
 });
-
-type AOSSClientGet = Pick<Client, 'get'>;
 
 export function createExpressApp(openSearchClient: AOSSClientGet): Express {
 	const app = express();

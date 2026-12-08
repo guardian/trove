@@ -10,6 +10,8 @@ const localHosts = [
 	'opensearch',
 ];
 
+export type AOSSClientGet = Pick<Client, 'get'>;
+
 /** Signs requests for OpenSearch Serverless, and throws for any endpoint that's neither Serverless nor local. */
 export const createClient = (
 	endpoint: string,
