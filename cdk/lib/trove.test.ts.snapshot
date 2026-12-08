@@ -302,7 +302,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionName": "trove-listener-TEST",
         "Handler": "index.handler",
         "LoggingConfig": {
-          "LogFormat": "JSON"
+          "LogFormat": "Text"
         },
         "MemorySize": 512,
         "Role": {
@@ -872,7 +872,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionName": "trove-embedder-TEST",
         "Handler": "index.handler",
         "LoggingConfig": {
-          "LogFormat": "JSON"
+          "LogFormat": "Text"
         },
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 2,
@@ -2082,7 +2082,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "FunctionName": "trove-api-TEST",
         "Handler": "index.handler",
         "LoggingConfig": {
-          "LogFormat": "JSON"
+          "LogFormat": "Text"
         },
         "MemorySize": 512,
         "ReservedConcurrentExecutions": 10,
