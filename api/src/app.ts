@@ -14,9 +14,9 @@ const toArticleResponse = (id: string, article: ArticleV1) => ({
 	headline: article.headline.value,
 });
 
-export function createExpressApp(
-	openSearchClient: Pick<Client, 'get'>,
-): Express {
+type AOSSClientGet = Pick<Client, 'get'>;
+
+export function createExpressApp(openSearchClient: AOSSClientGet): Express {
 	const app = express();
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
