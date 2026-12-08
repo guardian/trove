@@ -3305,6 +3305,62 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         }
       }
     },
+    "OpenSearchUi": {
+      "Type": "AWS::OpenSearchService::Application",
+      "Properties": {
+        "AppConfigs": [
+          {
+            "Key": "opensearchDashboards.dashboardAdmin.groups",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "[\\"arn:aws:iam::",
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":role/federation/janus-access-role-",
+                  {
+                    "Ref": "AWS::Region"
+                  },
+                  "\\"]"
+                ]
+              ]
+            }
+          }
+        ],
+        "DataSources": [
+          {
+            "DataSourceArn": {
+              "Fn::GetAtt": [
+                "Collection",
+                "Arn"
+              ]
+            },
+            "DataSourceDescription": "Trove CODE collection"
+          }
+        ],
+        "Name": "trove-code",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "CODE"
+          }
+        ]
+      }
+    },
     "EngineerDataAccessPolicy": {
       "Type": "AWS::OpenSearchServerless::AccessPolicy",
       "Properties": {
@@ -3313,7 +3369,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           "Fn::Join": [
             "",
             [
-              "[{\\"Rules\\":[{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-code/articles-*\\"],\\"Permission\\":[\\"aoss:CreateIndex\\",\\"aoss:DeleteIndex\\",\\"aoss:DescribeIndex\\",\\"aoss:UpdateIndex\\",\\"aoss:ReadDocument\\",\\"aoss:WriteDocument\\"]}],\\"Principal\\":[\\"arn:aws:iam::",
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-code\\"],\\"Permission\\":[\\"aoss:DescribeCollectionItems\\"]},{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-code/articles-*\\"],\\"Permission\\":[\\"aoss:CreateIndex\\",\\"aoss:DeleteIndex\\",\\"aoss:DescribeIndex\\",\\"aoss:UpdateIndex\\",\\"aoss:ReadDocument\\",\\"aoss:WriteDocument\\"]}],\\"Principal\\":[\\"arn:aws:iam::",
               {
                 "Ref": "AWS::AccountId"
               },
