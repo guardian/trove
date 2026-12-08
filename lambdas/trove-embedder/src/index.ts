@@ -38,6 +38,7 @@ async function processRecord(record: SQSRecord): Promise<void> {
 			return undefined;
 		}
 		try {
+			console.log(`About to embed ${field}...`);
 			return {
 				value,
 				embeddings: { marengo_3_0: await embedText(value) },

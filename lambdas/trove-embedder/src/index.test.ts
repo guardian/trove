@@ -261,10 +261,12 @@ void describe('handler', () => {
 			],
 		});
 
-		const fields = consoleError.mock.calls.map(
-			({ arguments: [, details] }) => (details as { field?: string }).field,
-		);
-		assert.ok(fields.includes('standfirst'));
-		assert.ok(fields.includes('headlineAndStandfirst'));
+		const fields = consoleError.mock.calls
+			.map(
+				({ arguments: [, details] }) => (details as { field?: string }).field,
+			)
+			.filter((field) => field !== undefined);
+		// Fields are embedded in turn, so the first failure stops the rest
+		assert.deepEqual(fields, ['standfirst']);
 	});
 });
