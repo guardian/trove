@@ -45,7 +45,8 @@ export function backfillQuery({
 		'order-by': 'newest',
 		'use-date': 'published',
 		'order-date': 'published',
-		type: 'article|liveblog',
+		// Temporarily fetch articles only; restore `article|liveblog` when liveblogs are supported.
+		type: 'article',
 		'page-size': String(backfillPageSize),
 		...(oldestPublished && { 'from-date': oldestPublished }),
 		...(newestPublished && { 'to-date': newestPublished }),

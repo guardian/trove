@@ -16,6 +16,10 @@ async function processPage(
 	sendEvents: SendEvents,
 ): Promise<number> {
 	const events = results.flatMap((content): UpdateEmbeddingEvent[] => {
+		if (content.type === ContentType.LIVEBLOG) {
+			console.log(`Skipping ${content.id} (type LIVEBLOG)`);
+			return [];
+		}
 		const payload = contentToPayload(content);
 		if (!payload) {
 			console.log(`Skipping ${content.id} (type ${ContentType[content.type]})`);

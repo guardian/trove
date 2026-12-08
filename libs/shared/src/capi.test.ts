@@ -51,6 +51,7 @@ void describe('backfillQuery', () => {
 		assert.equal(query['order-date'], 'published');
 		assert.equal(query['order-by'], 'newest');
 		assert.equal(query.format, 'thrift');
+		assert.equal(query.type, 'article');
 		assert.equal(query['page-size'], '200');
 	});
 

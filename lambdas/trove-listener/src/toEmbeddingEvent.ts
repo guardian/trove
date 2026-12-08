@@ -3,6 +3,7 @@ import type { Event } from '@guardian/content-api-models/crier/event/v1/event.js
 import { EventType } from '@guardian/content-api-models/crier/event/v1/eventType.js';
 import { ItemType } from '@guardian/content-api-models/crier/event/v1/itemType.js';
 import type { Content } from '@guardian/content-api-models/v1/content.js';
+import { ContentType } from '@guardian/content-api-models/v1/contentType.js';
 import { contentToPayload } from 'shared/contentToPayload';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 
@@ -33,6 +34,13 @@ export async function toEmbeddingEvent(
 	}
 
 	const content = await resolveContent(event, fetchContent);
+	if (content?.type === ContentType.LIVEBLOG) {
+		console.log('Skipping liveblog content', {
+			articleId: content.id,
+			eventType: event.eventType,
+		});
+		return undefined;
+	}
 	const payload = content && contentToPayload(content);
 	if (!payload) {
 		return undefined;

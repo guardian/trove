@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { EventType } from '@guardian/content-api-models/crier/event/v1/eventType.js';
 import { ItemType } from '@guardian/content-api-models/crier/event/v1/itemType.js';
+import { ContentType } from '@guardian/content-api-models/v1/contentType.js';
 import { crierEvent, sampleContent } from 'shared/testing/fixtures';
 import { toEmbeddingEvent } from './toEmbeddingEvent.ts';
 
@@ -38,6 +39,30 @@ void describe('toEmbeddingEvent', () => {
 		);
 		assert.deepStrictEqual(fetched, [sampleContent.apiUrl]);
 		assert.equal(result?.eventType, 'update');
+	});
+
+	void it('ignores and traces liveblogs', async (t) => {
+		const logs: unknown[][] = [];
+		t.mock.method(console, 'log', (...args: unknown[]) => {
+			logs.push(args);
+		});
+		const liveblog = { ...sampleContent, type: ContentType.LIVEBLOG };
+
+		const result = await toEmbeddingEvent(
+			crierEvent({ payload: { kind: 'content', content: liveblog } }),
+			noFetch,
+		);
+
+		assert.equal(result, undefined);
+		assert.deepEqual(logs, [
+			[
+				'Skipping liveblog content',
+				{
+					articleId: liveblog.id,
+					eventType: EventType.UPDATE,
+				},
+			],
+		]);
 	});
 
 	void it('maps a delete', async () => {
