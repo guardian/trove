@@ -65,7 +65,11 @@ async function processRecord(record: SQSRecord): Promise<void> {
 		headlineAndStandfirst,
 		{ optional: true },
 	);
-	const bodyTextPreviewEmbedded = await embedField('bodyTextPreview', bodyTextPreview, { optional: true });
+	const bodyTextPreviewEmbedded = await embedField(
+		'bodyTextPreview',
+		bodyTextPreview,
+		{ optional: true },
+	);
 
 	const document: ArticleV1 = ArticleV1.parse({
 		headline: headlineEmbedded,
