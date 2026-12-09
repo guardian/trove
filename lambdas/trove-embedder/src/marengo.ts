@@ -19,9 +19,12 @@ const MarengoTextResponse = z.object({
 
 /** Whether Bedrock rejected the text for exceeding Marengo's input length limit. */
 export function isInputTooLong(error: unknown): boolean {
+	// Bedrock reports this in two formats depending on where the limit is enforced
 	return (
 		error instanceof ValidationException &&
-		/Text token count \d+ exceeds limit \d+/.test(error.message)
+		/Text token count \d+ exceeds limit \d+|Text is too long\. Limit: \d+, Input Token count: \d+/.test(
+			error.message,
+		)
 	);
 }
 
