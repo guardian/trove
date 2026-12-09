@@ -38,7 +38,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import { parameterNames } from 'shared/parameters';
 import type { Stage } from 'shared/stage';
-import { grantOpenSearchWrite } from './trove-open-search-access.ts';
+import { grantOpenSearch } from './trove-open-search-access.ts';
 
 function sharedLambdaProps(appName: string, stage: Stage | 'TEST') {
 	return {
@@ -149,7 +149,7 @@ export class Trove extends GuStack {
 				maxConcurrency: concurrency.backfill,
 			}),
 		);
-		grantOpenSearchWrite(this, embedder);
+		grantOpenSearch(this, embedder, 'write');
 
 		// Backfill is a long-running Fargate task, wrapped by GuEcsTask in a Step Function.
 		const backfillApp = 'trove-backfill';
@@ -346,6 +346,7 @@ export class Trove extends GuStack {
 				],
 			});
 		}
+		grantOpenSearch(this, troveApi, 'read');
 	}
 }
 
