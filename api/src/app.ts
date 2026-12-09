@@ -1,6 +1,6 @@
 import { errors } from '@opensearch-project/opensearch';
 import { ArticleV1 } from 'datastore/article';
-import type { AOSSClientGet } from 'datastore/client';
+import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 import express, {
 	type Express,
@@ -8,14 +8,22 @@ import express, {
 	type Request,
 	type Response,
 } from 'express';
+import { z } from 'zod';
+import {
+	ArticleNotFoundError,
+	findSimilarArticles,
+	MissingEmbeddingError,
+} from './controllers/similarArticlesByArticle.ts';
+import { SimilarArticlesRequest } from './models/requestTypes.ts';
 
 const toArticleResponse = (id: string, article: ArticleV1) => ({
 	id,
 	headline: article.headline.value,
 });
 
-export function createExpressApp(openSearchClient: AOSSClientGet): Express {
+export function createExpressApp(openSearchClient: AOSSClient): Express {
 	const app = express();
+	app.use(express.json());
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
 	});
@@ -41,6 +49,34 @@ export function createExpressApp(openSearchClient: AOSSClientGet): Express {
 			}
 		},
 	);
+	app.post(
+		'/similar-articles-by-article',
+		async (req: Request, res: Response) => {
+			const request = SimilarArticlesRequest.safeParse(req.body);
+			if (!request.success) {
+				res.status(400).json({ error: z.prettifyError(request.error) });
+				return;
+			}
+
+			try {
+				const results = await findSimilarArticles(
+					openSearchClient,
+					request.data,
+				);
+				res.json({ results });
+			} catch (error) {
+				if (error instanceof ArticleNotFoundError) {
+					res.status(404).json({ error: error.message });
+					return;
+				}
+				if (error instanceof MissingEmbeddingError) {
+					res.status(422).json({ error: error.message });
+					return;
+				}
+				throw error;
+			}
+		},
+	);
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
 		const errorId = crypto.randomUUID();
 		console.error(`Unhandled error (id: ${errorId})`, {
@@ -53,6 +89,11 @@ export function createExpressApp(openSearchClient: AOSSClientGet): Express {
 		 */
 		if (res.headersSent) {
 			next(error);
+			return;
+		}
+		// Raised by express.json() for malformed request bodies
+		if (error instanceof SyntaxError && 'body' in error) {
+			res.status(400).json({ error: 'Invalid JSON body' });
 			return;
 		}
 		if (error instanceof errors.TimeoutError) {
