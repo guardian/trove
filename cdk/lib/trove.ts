@@ -26,7 +26,7 @@ import {
 } from 'aws-cdk-lib/aws-apigateway';
 import { ContainerInsights } from 'aws-cdk-lib/aws-ecs';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
-import { Runtime } from 'aws-cdk-lib/aws-lambda';
+import { LoggingFormat, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
@@ -39,6 +39,17 @@ import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import { parameterNames } from 'shared/parameters';
 import type { Stage } from 'shared/stage';
 import { grantOpenSearchWrite } from './trove-open-search-access.ts';
+
+function sharedLambdaProps(appName: string, stage: Stage | 'TEST') {
+	return {
+		app: appName,
+		fileName: `${appName}.zip`,
+		functionName: `${appName}-${stage}`,
+		runtime: Runtime.NODEJS_24_X,
+		handler: 'index.handler',
+		loggingFormat: LoggingFormat.TEXT,
+	};
+}
 
 export interface TroveProps extends GuStackProps {
 	// LOCAL is deployed to MiniStack by scripts/local/deploy.sh
@@ -88,11 +99,7 @@ export class Trove extends GuStack {
 		);
 
 		const listener = new GuKinesisLambdaExperimental(this, 'TroveListener', {
-			app: 'trove-listener',
-			fileName: 'trove-listener.zip',
-			functionName: `trove-listener-${this.stage}`,
-			runtime: Runtime.NODEJS_24_X,
-			handler: 'index.handler',
+			...sharedLambdaProps('trove-listener', props.stage),
 			monitoringConfiguration: alarmTopic
 				? { snsTopicName: alarmTopic.topicName, toleratedErrorPercentage: 0 }
 				: { noMonitoring: true },
@@ -124,11 +131,7 @@ export class Trove extends GuStack {
 
 		// A single function fed by both queues, so throughput can be throttled at the function level
 		const embedder = new GuLambdaFunction(this, 'TroveEmbedder', {
-			app: 'trove-embedder',
-			fileName: 'trove-embedder.zip',
-			functionName: `trove-embedder-${this.stage}`,
-			runtime: Runtime.NODEJS_24_X,
-			handler: 'index.handler',
+			...sharedLambdaProps('trove-embedder', props.stage),
 			timeout: embedderTimeout,
 			reservedConcurrentExecutions: concurrency.total,
 		});
@@ -206,10 +209,7 @@ export class Trove extends GuStack {
 		});
 
 		const troveApi = new GuApiLambda(this, 'TroveAPILambda', {
-			fileName: 'trove-api.zip',
-			functionName: `trove-api-${this.stage}`,
-			handler: 'index.handler',
-			runtime: Runtime.NODEJS_24_X,
+			...sharedLambdaProps('trove-api', props.stage),
 			timeout: Duration.seconds(25), // Below API Gateway's default timeout
 			monitoringConfiguration: alarmTopic
 				? {
