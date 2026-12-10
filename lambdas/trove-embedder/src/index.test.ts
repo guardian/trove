@@ -25,6 +25,11 @@ mock.method(
 				}),
 			);
 		}
+		if (body.includes('invalid-request')) {
+			return Promise.reject(
+				new ValidationException({ message: 'Invalid request', $metadata: {} }),
+			);
+		}
 		if (body.includes('fail')) {
 			return Promise.reject(new Error('Bedrock error'));
 		}
@@ -225,6 +230,23 @@ void describe('handler', () => {
 				{ itemIdentifier: 'headline-too-long' },
 			],
 		});
+	});
+
+	void it('retries an unrelated validation error in the body preview without writing', async (context) => {
+		context.mock.method(console, 'error', () => {});
+
+		assert.deepEqual(
+			await handler({
+				Records: [
+					record(
+						'invalid-preview',
+						update('A headline', 'A standfirst', 'invalid-request preview'),
+					),
+				],
+			}),
+			{ batchItemFailures: [{ itemIdentifier: 'invalid-preview' }] },
+		);
+		assert.equal(opensearch.mock.calls.length, 0);
 	});
 
 	void it('omits optional fields that are too long to embed', async (context) => {
