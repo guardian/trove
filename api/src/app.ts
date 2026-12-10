@@ -98,6 +98,14 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 			res.status(400).json({ error: 'Invalid JSON body' });
 			return;
 		}
+		if (
+			error instanceof Error &&
+			'type' in error &&
+			error.type === 'entity.too.large'
+		) {
+			res.status(413).json({ error: 'Request body too large' });
+			return;
+		}
 		if (error instanceof errors.TimeoutError) {
 			res
 				.status(504)
