@@ -13,10 +13,12 @@ import {
 	MissingEmbeddingError,
 	SimilarArticlesRequest,
 } from './controllers/similarArticlesByArticle.ts';
+import { requestId } from './middleware/requestId.ts';
 
 export function createExpressApp(openSearchClient: AOSSClient): Express {
 	const app = express();
 	app.use(express.json());
+	app.use(requestId);
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
 	});
