@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { API } from '@opensearch-project/opensearch';
-import { SimilarArticlesRequest } from '../models/requestTypes.ts';
 import {
 	ArticleNotFoundError,
 	buildArticleLookupQuery,
 	buildSimilarArticlesQuery,
 	extractArticleVector,
 	MissingEmbeddingError,
+	SimilarArticlesRequest,
 } from './similarArticlesByArticle.ts';
 
 const request = SimilarArticlesRequest.parse({
@@ -39,6 +39,25 @@ void describe('extractArticleVector', () => {
 		]);
 
 		assert.deepEqual(extractArticleVector(request, response), vector);
+	});
+
+	void it('returns the vector for an optional field', () => {
+		const standfirstRequest = SimilarArticlesRequest.parse({
+			articleId: request.articleId,
+			searchFields: ['standfirst'],
+		});
+		const response = searchResponse([
+			{ _source: { standfirst: { embeddings: { marengo_3_0: vector } } } },
+		]);
+
+		assert.deepEqual(extractArticleVector(standfirstRequest, response), vector);
+	});
+
+	void it('throws MissingEmbeddingError when the hit has no _source', () => {
+		assert.throws(
+			() => extractArticleVector(request, searchResponse([{}])),
+			MissingEmbeddingError,
+		);
 	});
 
 	void it('throws ArticleNotFoundError when there are no hits', () => {

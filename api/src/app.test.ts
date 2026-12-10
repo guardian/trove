@@ -109,9 +109,7 @@ void describe('createExpressApp', () => {
 
 			assert.equal(response.status, 200);
 			assert.deepEqual(await response.json(), {
-				results: [
-					{ id: 'world/2026/jan/02/similar', headline: 'Similar', score: 0.9 },
-				],
+				results: [{ id: 'world/2026/jan/02/similar', similarityScore: 0.9 }],
 			});
 		});
 

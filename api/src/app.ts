@@ -13,8 +13,8 @@ import {
 	ArticleNotFoundError,
 	findSimilarArticles,
 	MissingEmbeddingError,
+	SimilarArticlesRequest,
 } from './controllers/similarArticlesByArticle.ts';
-import { SimilarArticlesRequest } from './models/requestTypes.ts';
 
 const toArticleResponse = (id: string, article: ArticleV1) => ({
 	id,
