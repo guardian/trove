@@ -1,7 +1,5 @@
 import { errors } from '@opensearch-project/opensearch';
-import { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
-import { articleIndices } from 'datastore/indices';
 import express, {
 	type Express,
 	type NextFunction,
@@ -16,11 +14,6 @@ import {
 	SimilarArticlesRequest,
 } from './controllers/similarArticlesByArticle.ts';
 
-const toArticleResponse = (id: string, article: ArticleV1) => ({
-	id,
-	headline: article.headline.value,
-});
-
 export function createExpressApp(openSearchClient: AOSSClient): Express {
 	const app = express();
 	app.use(express.json());
@@ -28,27 +21,6 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 		res.send('OK');
 	});
 
-	app.get(
-		'/articles/*articleId',
-		// Express 5 wildcards capture the path segments as an array
-		async (req: Request<{ articleId: string[] }>, res: Response) => {
-			const articleId = req.params.articleId.join('/');
-
-			try {
-				const { body } = await openSearchClient.get({
-					index: articleIndices.v1.name,
-					id: articleId,
-				});
-				res.json(toArticleResponse(articleId, ArticleV1.parse(body._source)));
-			} catch (error) {
-				if (error instanceof errors.ResponseError && error.statusCode === 404) {
-					res.status(404).json({ error: 'Article not found' });
-					return;
-				}
-				throw error;
-			}
-		},
-	);
 	app.post(
 		'/similar-articles-by-article',
 		async (req: Request, res: Response) => {

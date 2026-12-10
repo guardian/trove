@@ -50,27 +50,6 @@ void describe('createExpressApp', () => {
 		assert.equal(await response.text(), 'OK');
 	});
 
-	void it('returns the article for /articles/:id', async (t) => {
-		const articleId = 'world/2026/jan/01/a-headline';
-		const get = ({ id }: { id: string }) => {
-			if (id === articleId) {
-				return Promise.resolve({ body: { _source: article } });
-			}
-			return Promise.reject(new Error());
-		};
-		const port = await startServer(t, { get } as unknown as AOSSClient);
-
-		const response = await fetch(
-			`http://localhost:${port}/articles/${articleId}`,
-		);
-
-		assert.equal(response.status, 200);
-		assert.deepEqual(await response.json(), {
-			id: articleId,
-			headline: 'A headline',
-		});
-	});
-
 	void describe('POST /similar-articles-by-article', () => {
 		const articleId = 'world/2026/jan/01/a-headline';
 
