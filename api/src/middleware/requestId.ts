@@ -12,7 +12,9 @@ export function requestId(
 ): void {
 	const incoming = req.get(REQUEST_ID_HEADER);
 	const id =
-		incoming && incoming.trim().length <= MAX_REQUEST_ID_LENGTH
+		incoming &&
+		incoming.trim().length > 0 &&
+		incoming.trim().length <= MAX_REQUEST_ID_LENGTH
 			? incoming.trim()
 			: randomUUID();
 	res.locals.requestId = id;
