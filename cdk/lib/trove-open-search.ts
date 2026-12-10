@@ -9,20 +9,17 @@ import {
 	CfnCollectionGroup,
 	CfnSecurityPolicy,
 } from 'aws-cdk-lib/aws-opensearchserverless';
+import { CfnApplication } from 'aws-cdk-lib/aws-opensearchservice';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import { parameterNames } from 'shared/parameters';
+import type { AwsStage } from 'shared/stage';
 
 export const collectionName = (stage: string) => `trove-${stage.toLowerCase()}`;
-
-/** SSM parameters through which the Trove stack finds the collection, as its endpoint has a random id. */
-export const openSearchParameterNames = (stage: string) => ({
-	endpoint: `/${stage}/content-api/trove/opensearch/endpoint`,
-	collectionArn: `/${stage}/content-api/trove/opensearch/collection-arn`,
-});
 
 type CapacityLimits = NonNullable<CfnCollectionGroupProps['capacityLimits']>;
 
 // Scale to zero when idle; the max is a cost cap
-const capacityLimitsByStage: Record<'CODE' | 'PROD', CapacityLimits> = {
+const capacityLimitsByStage: Record<AwsStage, CapacityLimits> = {
 	CODE: {
 		minIndexingCapacityInOcu: 0,
 		minSearchCapacityInOcu: 0,
@@ -38,7 +35,7 @@ const capacityLimitsByStage: Record<'CODE' | 'PROD', CapacityLimits> = {
 };
 
 type TroveOpenSearchProps = GuStackProps & {
-	stage: 'CODE' | 'PROD';
+	stage: AwsStage;
 };
 
 export class TroveOpenSearch extends GuStack {
@@ -96,16 +93,38 @@ export class TroveOpenSearch extends GuStack {
 		collection.addResourceDependency(group);
 		collection.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
-		const parameterNames = openSearchParameterNames(stage);
+		const parameters = parameterNames(stage);
 		new StringParameter(this, 'EndpointParameter', {
-			parameterName: parameterNames.endpoint,
+			parameterName: parameters.openSearchEndpoint,
 			description: 'Endpoint of the Trove OpenSearch Serverless collection',
 			stringValue: collection.attrCollectionEndpoint,
 		});
 		new StringParameter(this, 'CollectionArnParameter', {
-			parameterName: parameterNames.collectionArn,
+			parameterName: parameters.openSearchCollectionArn,
 			description: 'ARN of the Trove OpenSearch Serverless collection',
 			stringValue: collection.attrArn,
+		});
+
+		const engineerRoleArn = `arn:aws:iam::${this.account}:role/federation/janus-access-role-${this.region}`;
+
+		// OpenSearch UI, the console to explore the collection. It queries the collection as the signed-in user, so
+		// access comes from the user's IAM (opensearch:ApplicationAccessAll, aoss:APIAccessAll; granted by Janus,
+		// not this stack) and from the engineer data access policy below.
+		// Workspaces, index patterns and saved objects live in the application and can't be defined in CloudFormation.
+		new CfnApplication(this, 'OpenSearchUi', {
+			name,
+			dataSources: [
+				{
+					dataSourceArn: collection.attrArn,
+					dataSourceDescription: `Trove ${stage} collection`,
+				},
+			],
+			appConfigs: [
+				{
+					key: 'opensearchDashboards.dashboardAdmin.groups',
+					value: this.toJsonString([engineerRoleArn]),
+				},
+			],
 		});
 
 		new CfnAccessPolicy(this, 'EngineerDataAccessPolicy', {
@@ -114,6 +133,12 @@ export class TroveOpenSearch extends GuStack {
 			policy: this.toJsonString([
 				{
 					Rules: [
+						{
+							// lets OpenSearch UI list the collection's indices
+							ResourceType: 'collection',
+							Resource: [collectionResource],
+							Permission: ['aoss:DescribeCollectionItems'],
+						},
 						{
 							ResourceType: 'index',
 							Resource: [`index/${name}/articles-*`],
@@ -129,7 +154,7 @@ export class TroveOpenSearch extends GuStack {
 					],
 					Principal: [
 						// engineer access
-						`arn:aws:iam::${this.account}:role/federation/janus-access-role-${this.region}`,
+						engineerRoleArn,
 					],
 				},
 			]),

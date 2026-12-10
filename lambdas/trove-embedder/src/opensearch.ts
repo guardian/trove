@@ -2,9 +2,12 @@ import { errors } from '@opensearch-project/opensearch';
 import type { ArticleV1 } from 'datastore/article';
 import { createClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
+import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
+
+const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
 
 // Created once so connections are reused across invocations
-const client = createClient();
+const client = createClient(endpoint);
 
 // Only v1 is written to for now; writing to several versions needs a document per schema version
 const index = articleIndices.v1.name;

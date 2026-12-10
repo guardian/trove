@@ -24,12 +24,11 @@ void describe('contentToPayload', () => {
 		});
 	});
 
-	void it('ignores other content types without warning', (t) => {
+	void it('ignores other content types, including liveblogs, without warning', (t) => {
 		const warn = t.mock.method(console, 'warn', () => undefined);
-		assert.equal(
-			contentToPayload({ ...sampleContent, type: ContentType.GALLERY }),
-			undefined,
-		);
+		for (const type of [ContentType.GALLERY, ContentType.LIVEBLOG]) {
+			assert.equal(contentToPayload({ ...sampleContent, type }), undefined);
+		}
 		assert.equal(warn.mock.callCount(), 0);
 	});
 

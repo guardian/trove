@@ -18,9 +18,86 @@ You need to run `./scripts/setup.sh`, it will:
 
 - install the tools from `.tool-versions`.
 - install the dependencies.
-- start the local OpenSearch.
+- start local OpenSearch and the MiniStack AWS emulator.
 - create the indices and mappings.
 - seed the local indices.
+- deploy the Trove stack to MiniStack.
+- stop the containers, ready for you to start them.
+
+You need Janus credentials for the `capi` profile, for Bedrock and the shared local CAPI key. **Get them from the
+"Run Trove locally" scoped dev policy, NOT the general developer credentials.** The local data persists across restarts, see
+[scripts/local](scripts/local/README.md) for restarting, redeploying and starting again from nothing.
+
+## How to run locally
+
+Trove runs end to end in MiniStack, using real AWS only for Bedrock. See [scripts/local](scripts/local/README.md)
+for how it works and more commands.
+
+### First-time setup
+
+Run `./scripts/setup.sh` once (see [Setup](#setup)). It leaves the local stack stopped.
+
+### Starting and stopping
+
+Start OpenSearch and MiniStack, with everything as you left it:
+
+```sh
+docker compose start
+```
+
+Stop them, keeping OpenSearch data and MiniStack state:
+
+```sh
+docker compose stop
+```
+
+### Deploying code changes
+
+After changing the Lambdas or the CDK stack, redeploy to MiniStack while it's running:
+
+```sh
+./scripts/local/deploy.sh
+```
+
+### Using it
+
+Put a Crier update event on the Kinesis stream, for the listener to process:
+
+```sh
+./scripts/local/put-event.sh update books/2026/dec/07/magnifica-humanitas-by-pope-leo-review-an-urgent-message-on-ai-that-everyone-should-hear
+```
+
+Or a delete event:
+
+```sh
+./scripts/local/put-event.sh delete books/2026/dec/07/magnifica-humanitas-by-pope-leo-review-an-urgent-message-on-ai-that-everyone-should-hear
+```
+
+Backfill one day of content (without a date range it goes through all of CAPI):
+
+```sh
+BACKFILL_INPUT='{"newestPublished":"2026-11-01","oldestPublished":"2026-11-01"}' ./scripts/local/backfill.sh
+```
+
+Follow the Lambda logs:
+
+```sh
+docker compose logs -f ministack
+```
+
+### Starting again from nothing
+
+Delete the containers, OpenSearch data and MiniStack state:
+
+```sh
+docker compose down -v
+```
+
+Then run the first-time setup again:
+
+```sh
+./scripts/setup.sh
+```
 
 ## Monorepo structure
 

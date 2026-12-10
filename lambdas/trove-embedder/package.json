@@ -6,10 +6,10 @@
 	"scripts": {
 		"build": "esbuild src/index.ts --bundle --platform=node --external:@aws-sdk/* --outfile=dist/index.js",
 		"package": "npm run build && cd dist && rm -f trove-embedder.zip && zip trove-embedder.zip index.js",
-		"test": "node --test 'src/**/*.test.ts'",
+		"test": "OPENSEARCH_ENDPOINT=http://localhost:9200 node --test 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
-		"invoke-local": "node scripts/invoke-local.ts"
+		"invoke-local": "AWS_PROFILE=capi OPENSEARCH_ENDPOINT=http://localhost:9200 node scripts/invoke-local.ts"
 	},
 	"devDependencies": {
 		"@types/aws-lambda": "8.10.164",

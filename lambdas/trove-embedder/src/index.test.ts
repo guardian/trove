@@ -11,16 +11,23 @@ import { articleIndices } from 'datastore/indices';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 import { handler } from './index.ts';
 
-// Rejects any request whose text contains "too long" as invalid, and fails any containing "fail" (e.g. throttling),
-// otherwise returns a valid embedding
+// Rejects text containing "too-long" as too long and "fail" as a generic error, otherwise returns a valid embedding
 mock.method(
 	BedrockRuntimeClient.prototype,
 	'send',
 	(command: InvokeModelCommand) => {
 		const body = command.input.body as string;
-		if (body.includes('too long')) {
+		if (body.includes('too-long')) {
 			return Promise.reject(
-				new ValidationException({ message: 'Text is too long', $metadata: {} }),
+				new ValidationException({
+					message: 'Text token count 612 exceeds limit 500 for invocation type',
+					$metadata: {},
+				}),
+			);
+		}
+		if (body.includes('invalid-request')) {
+			return Promise.reject(
+				new ValidationException({ message: 'Invalid request', $metadata: {} }),
 			);
 		}
 		if (body.includes('fail')) {
@@ -28,6 +35,7 @@ mock.method(
 		}
 		const embedding = Array.from({ length: 512 }, () => 0.5);
 		return Promise.resolve({
+			$metadata: { httpStatusCode: 200 },
 			body: new TextEncoder().encode(JSON.stringify({ data: [{ embedding }] })),
 		});
 	},
@@ -198,8 +206,8 @@ void describe('handler', () => {
 				record('update', update('A headline', 'A standfirst')),
 				record('update-without-standfirst', update('A headline', undefined)),
 				record(
-					'body-preview-rejected',
-					update('A headline', 'A standfirst', 'this preview is too long'),
+					'body-preview-too-long',
+					update('A headline', 'A standfirst', 'too-long preview'),
 				),
 				record(
 					'body-preview-embed-fails',
@@ -209,6 +217,7 @@ void describe('handler', () => {
 				record('bad-json', '{not json'),
 				record('bad-schema', { eventType: 'update', payload: {} }),
 				record('embed-fails', update('this will fail', 'A standfirst')),
+				record('headline-too-long', update('too-long headline')),
 			],
 		};
 
@@ -218,7 +227,68 @@ void describe('handler', () => {
 				{ itemIdentifier: 'bad-json' },
 				{ itemIdentifier: 'bad-schema' },
 				{ itemIdentifier: 'embed-fails' },
+				{ itemIdentifier: 'headline-too-long' },
 			],
 		});
+	});
+
+	void it('retries an unrelated validation error in the body preview without writing', async (context) => {
+		context.mock.method(console, 'error', () => {});
+
+		assert.deepEqual(
+			await handler({
+				Records: [
+					record(
+						'invalid-preview',
+						update('A headline', 'A standfirst', 'invalid-request preview'),
+					),
+				],
+			}),
+			{ batchItemFailures: [{ itemIdentifier: 'invalid-preview' }] },
+		);
+		assert.equal(opensearch.mock.calls.length, 0);
+	});
+
+	void it('omits optional fields that are too long to embed', async (context) => {
+		context.mock.method(console, 'error', () => {});
+
+		await handler({
+			Records: [
+				record(
+					'too-long',
+					update('A headline', 'too-long standfirst', 'too-long preview'),
+				),
+			],
+		});
+
+		const document = opensearch.mock.calls[0]?.arguments[0].body as
+			| Record<string, unknown>
+			| undefined;
+		assert.ok(document);
+		assert.deepEqual(document.headline, {
+			value: 'A headline',
+			embeddings: { marengo_3_0: Array.from({ length: 512 }, () => 0.5) },
+		});
+		assert.equal(document.standfirst, undefined);
+		assert.equal(document.headlineAndStandfirst, undefined);
+		assert.equal(document.bodyTextPreview, undefined);
+	});
+
+	void it('logs which field failed to embed', async (context) => {
+		const consoleError = context.mock.method(console, 'error', () => {});
+
+		await handler({
+			Records: [
+				record('fails', update('A headline', 'this standfirst will fail')),
+			],
+		});
+
+		const fields = consoleError.mock.calls
+			.map(
+				({ arguments: [, details] }) => (details as { field?: string }).field,
+			)
+			.filter((field) => field !== undefined);
+		// Fields are embedded in turn, so the first failure stops the rest
+		assert.deepEqual(fields, ['standfirst']);
 	});
 });

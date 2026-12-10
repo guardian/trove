@@ -1,14 +1,8 @@
-import { ValidationException } from '@aws-sdk/client-bedrock-runtime';
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 import { ArticleV1 } from 'datastore/article';
 import { EmbeddingEvent } from 'shared/embeddingEvent';
-import { embedText } from './marengo.ts';
+import { embedText, isInputTooLong } from './marengo.ts';
 import { deleteArticle, writeArticle } from './opensearch.ts';
-
-const embedded = async (value: string) => ({
-	value,
-	embeddings: { marengo_3_0: await embedText(value) },
-});
 
 async function processRecord(record: SQSRecord): Promise<void> {
 	const event = EmbeddingEvent.parse(JSON.parse(record.body));
@@ -31,42 +25,52 @@ async function processRecord(record: SQSRecord): Promise<void> {
 		.filter((value): value is string => value !== undefined)
 		.join('\n');
 
-	const embeddedIfPresent = (value: string | undefined) =>
-		value === undefined ? undefined : embedded(value);
-	// Only omit a preview Bedrock rejects, e.g. for being too long. Other errors, such as throttling, fail the
-	// message so it's retried: a write can't add the preview later, as it would have the same internalRevision.
-	const embeddedBodyTextPreview = (value: string | undefined) =>
-		embeddedIfPresent(value)?.catch((error: unknown) => {
-			if (!(error instanceof ValidationException)) {
-				throw error;
-			}
-			console.error('Bedrock rejected the body text preview; omitting it', {
-				embeddingEventId,
-				source,
-				articleId,
-				error,
-			});
+	/**
+	 * Embeds a field, logging which one failed. Optional fields that are too long for Marengo
+	 * are omitted; any other failure is rethrown so the message is retried.
+	 */
+	const embedField = async (
+		field: keyof ArticleV1,
+		value: string | undefined,
+		{ optional }: { optional: boolean },
+	) => {
+		if (value === undefined) {
 			return undefined;
-		});
-
-	const [
-		headlineEmbedded,
-		standfirstEmbedded,
-		combinedEmbedded,
-		bodyTextPreviewEmbedded,
-	] = (
-		await Promise.allSettled([
-			embedded(headline),
-			embeddedIfPresent(standfirst),
-			embedded(headlineAndStandfirst),
-			embeddedBodyTextPreview(bodyTextPreview),
-		])
-	).map((result) => {
-		if (result.status === 'rejected') {
-			throw result.reason as unknown;
 		}
-		return result.value;
+		try {
+			console.log(`About to embed ${field}...`);
+			return {
+				value,
+				embeddings: { marengo_3_0: await embedText(value) },
+			};
+		} catch (error) {
+			const context = { field, embeddingEventId, source, articleId, error };
+			if (optional && isInputTooLong(error)) {
+				console.error(`Input too long to embed ${field}; omitting it`, context);
+				return undefined;
+			}
+			console.error(`Failed to embed ${field}`, context);
+			throw error;
+		}
+	};
+
+	// One Bedrock request at a time, so Bedrock concurrency is bounded by Lambda concurrency
+	const headlineEmbedded = await embedField('headline', headline, {
+		optional: false,
 	});
+	const standfirstEmbedded = await embedField('standfirst', standfirst, {
+		optional: true,
+	});
+	const combinedEmbedded = await embedField(
+		'headlineAndStandfirst',
+		headlineAndStandfirst,
+		{ optional: true },
+	);
+	const bodyTextPreviewEmbedded = await embedField(
+		'bodyTextPreview',
+		bodyTextPreview,
+		{ optional: true },
+	);
 
 	const document: ArticleV1 = ArticleV1.parse({
 		headline: headlineEmbedded,
@@ -95,7 +99,10 @@ async function processRecord(record: SQSRecord): Promise<void> {
 	});
 }
 
-/** Processes records concurrently, reporting failed ones so only they are retried. */
+/**
+ * Processes records one at a time, so an invocation never has more than one Bedrock request in flight.
+ * Failed records are reported so only they are retried.
+ */
 export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
 	console.log(`Received ${event.Records.length} messages`);
 	for (const record of event.Records) {
@@ -104,19 +111,18 @@ export const handler = async (event: SQSEvent): Promise<SQSBatchResponse> => {
 		);
 	}
 
-	const results = await Promise.allSettled(event.Records.map(processRecord));
-
-	const batchItemFailures = event.Records.flatMap((record, i) => {
-		const result = results[i];
-		if (result?.status !== 'rejected') {
-			return [];
+	const batchItemFailures: SQSBatchResponse['batchItemFailures'] = [];
+	for (const record of event.Records) {
+		try {
+			await processRecord(record);
+		} catch (error) {
+			console.error('Failed to process message', {
+				messageId: record.messageId,
+				error,
+			});
+			batchItemFailures.push({ itemIdentifier: record.messageId });
 		}
-		console.error('Failed to process message', {
-			messageId: record.messageId,
-			error: result.reason as unknown,
-		});
-		return [{ itemIdentifier: record.messageId }];
-	});
+	}
 
 	return { batchItemFailures };
 };
