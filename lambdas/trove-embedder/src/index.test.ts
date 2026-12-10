@@ -11,7 +11,8 @@ import { articleIndices } from 'datastore/indices';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 import { handler } from './index.ts';
 
-// Rejects text containing "too-long" as too long and "fail" as a generic error, otherwise returns a valid embedding
+// Rejects text containing "too-long" or "too-big" as too long (in Bedrock's two formats) and "fail" as a generic error,
+// otherwise returns a valid embedding
 mock.method(
 	BedrockRuntimeClient.prototype,
 	'send',
@@ -21,6 +22,15 @@ mock.method(
 			return Promise.reject(
 				new ValidationException({
 					message: 'Text token count 612 exceeds limit 500 for invocation type',
+					$metadata: {},
+				}),
+			);
+		}
+		if (body.includes('too-big')) {
+			return Promise.reject(
+				new ValidationException({
+					message:
+						'{"content_type":"application/json","error":{"error_code":400,"error_msg":"1 validation error for /invocations\\nbody.text.inputText\\n  Value error, Text is too long. Limit: 500, Input Token count: 2040 [type=value_error]"}}',
 					$metadata: {},
 				}),
 			);
@@ -234,7 +244,7 @@ void describe('handler', () => {
 			Records: [
 				record(
 					'too-long',
-					update('A headline', 'too-long standfirst', 'too-long preview'),
+					update('A headline', 'too-long standfirst', 'too-big preview'),
 				),
 			],
 		});
