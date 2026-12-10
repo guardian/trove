@@ -7,6 +7,10 @@ const sqs = new SQSClient(awsClientConfig);
 // The maximum number of messages in a single SendMessageBatch request
 const maxBatchSize = 10;
 
+// SQS rejects characters outside the XML character set. JSON.stringify already escapes control characters and lone
+// surrogates, leaving only the U+FFFE and U+FFFF noncharacters, which occasionally appear in CAPI body text.
+const sqsInvalidChars = /[\uFFFE\uFFFF]/g;
+
 /** Sends embedding events to the queue in batches, throwing if any message fails to send. */
 export async function sendEmbeddingEvents(
 	queueUrl: string,
@@ -19,7 +23,7 @@ export async function sendEmbeddingEvents(
 				QueueUrl: queueUrl,
 				Entries: batch.map((e) => ({
 					Id: e.embeddingEventId,
-					MessageBody: JSON.stringify(e),
+					MessageBody: JSON.stringify(e).replace(sqsInvalidChars, ''),
 				})),
 			}),
 		);
