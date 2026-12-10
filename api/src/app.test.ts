@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { describe, it, type TestContext } from 'node:test';
+import { type ApiResponse, errors } from '@opensearch-project/opensearch';
 import type { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
 import { createExpressApp } from './app.ts';
@@ -80,30 +81,35 @@ void describe('createExpressApp', () => {
 				body,
 			});
 
-		// The first search looks up the source vector, the second runs the kNN search
-		const searchClient = (lookupHits: unknown[]) => {
-			const search = ({ body }: { body: { query: object } }) =>
+		// `get` looks up the source vector, `search` runs the kNN search
+		const searchClient = (lookupSource?: unknown) => {
+			const get = () =>
+				lookupSource === undefined
+					? Promise.reject(
+							new errors.ResponseError({
+								statusCode: 404,
+								body: { found: false },
+							} as ApiResponse),
+						)
+					: Promise.resolve({ body: { found: true, _source: lookupSource } });
+			const search = () =>
 				Promise.resolve({
 					body: {
 						hits: {
-							hits:
-								'ids' in body.query
-									? lookupHits
-									: [
-											{
-												_id: 'world/2026/jan/02/similar',
-												_score: 0.9,
-												_source: { headline: { value: 'Similar' } },
-											},
-										],
+							hits: [
+								{
+									_id: 'world/2026/jan/02/similar',
+									_score: 0.9,
+								},
+							],
 						},
 					},
 				});
-			return { search } as unknown as AOSSClient;
+			return { get, search } as unknown as AOSSClient;
 		};
 
 		void it('returns similar articles', async (t) => {
-			const port = await startServer(t, searchClient([{ _source: article }]));
+			const port = await startServer(t, searchClient(article));
 
 			const response = await postSimilar(port, JSON.stringify({ articleId }));
 
@@ -130,7 +136,7 @@ void describe('createExpressApp', () => {
 		});
 
 		void it('returns 404 when the article does not exist', async (t) => {
-			const port = await startServer(t, searchClient([]));
+			const port = await startServer(t, searchClient());
 
 			const response = await postSimilar(port, JSON.stringify({ articleId }));
 
@@ -138,7 +144,7 @@ void describe('createExpressApp', () => {
 		});
 
 		void it('returns 422 when the article has no embedding', async (t) => {
-			const port = await startServer(t, searchClient([{ _source: {} }]));
+			const port = await startServer(t, searchClient({}));
 
 			const response = await postSimilar(port, JSON.stringify({ articleId }));
 

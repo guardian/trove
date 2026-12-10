@@ -52,6 +52,7 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 	app.post(
 		'/similar-articles-by-article',
 		async (req: Request, res: Response) => {
+			console.log("Received '/similar-articles-by-article' request");
 			const request = SimilarArticlesRequest.safeParse(req.body);
 			if (!request.success) {
 				res.status(400).json({ error: z.prettifyError(request.error) });
@@ -63,6 +64,7 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 					openSearchClient,
 					request.data,
 				);
+				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
 				if (error instanceof ArticleNotFoundError) {

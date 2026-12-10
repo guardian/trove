@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { API } from '@opensearch-project/opensearch';
+import { articleIndices } from 'datastore/indices';
 import {
-	ArticleNotFoundError,
-	buildArticleLookupQuery,
-	buildSimilarArticlesQuery,
+	buildArticleLookupRequest,
+	buildSimilarArticlesRequest,
 	extractArticleVector,
 	MissingEmbeddingError,
 	SimilarArticlesRequest,
@@ -17,26 +17,30 @@ const request = SimilarArticlesRequest.parse({
 });
 const vector = Array<number>(512).fill(0.1);
 
-const searchResponse = (
-	hits: API.Search_ResponseBody['hits']['hits'],
-): API.Search_ResponseBody =>
-	({ hits: { hits } }) as unknown as API.Search_ResponseBody;
+const getResponse = (
+	body: Partial<API.Get_ResponseBody> = {},
+): API.Get_ResponseBody => ({
+	_id: request.articleId,
+	_index: articleIndices.v1.name,
+	found: true,
+	...body,
+});
 
-void describe('buildArticleLookupQuery', () => {
+void describe('buildArticleLookupRequest', () => {
 	void it('fetches only the selected field vector by id', () => {
-		assert.deepEqual(buildArticleLookupQuery(request), {
-			size: 1,
-			_source: { includes: ['headline.embeddings.marengo_3_0'] },
-			query: { ids: { values: [request.articleId] } },
+		assert.deepEqual(buildArticleLookupRequest(request), {
+			index: articleIndices.v1.name,
+			id: request.articleId,
+			_source_includes: ['headline.embeddings.marengo_3_0'],
 		});
 	});
 });
 
 void describe('extractArticleVector', () => {
 	void it('returns the vector for the selected field', () => {
-		const response = searchResponse([
-			{ _source: { headline: { embeddings: { marengo_3_0: vector } } } },
-		]);
+		const response = getResponse({
+			_source: { headline: { embeddings: { marengo_3_0: vector } } },
+		});
 
 		assert.deepEqual(extractArticleVector(request, response), vector);
 	});
@@ -46,24 +50,17 @@ void describe('extractArticleVector', () => {
 			articleId: request.articleId,
 			searchFields: ['standfirst'],
 		});
-		const response = searchResponse([
-			{ _source: { standfirst: { embeddings: { marengo_3_0: vector } } } },
-		]);
+		const response = getResponse({
+			_source: { standfirst: { embeddings: { marengo_3_0: vector } } },
+		});
 
 		assert.deepEqual(extractArticleVector(standfirstRequest, response), vector);
 	});
 
-	void it('throws MissingEmbeddingError when the hit has no _source', () => {
+	void it('throws MissingEmbeddingError when the document has no _source', () => {
 		assert.throws(
-			() => extractArticleVector(request, searchResponse([{}])),
+			() => extractArticleVector(request, getResponse()),
 			MissingEmbeddingError,
-		);
-	});
-
-	void it('throws ArticleNotFoundError when there are no hits', () => {
-		assert.throws(
-			() => extractArticleVector(request, searchResponse([])),
-			ArticleNotFoundError,
 		);
 	});
 
@@ -81,27 +78,29 @@ void describe('extractArticleVector', () => {
 	] as const) {
 		void it(`throws MissingEmbeddingError when ${name}`, () => {
 			assert.throws(
-				() =>
-					extractArticleVector(request, searchResponse([{ _source: source }])),
+				() => extractArticleVector(request, getResponse({ _source: source })),
 				MissingEmbeddingError,
 			);
 		});
 	}
 });
 
-void describe('buildSimilarArticlesQuery', () => {
+void describe('buildSimilarArticlesRequest', () => {
 	void it('searches the selected field, excluding the source article', () => {
-		assert.deepEqual(buildSimilarArticlesQuery(request, vector), {
-			size: 5,
-			_source: { excludes: ['*.embeddings'] },
-			query: {
-				knn: {
-					'headline.embeddings.marengo_3_0': {
-						vector,
-						k: 5,
-						filter: {
-							bool: {
-								must_not: [{ ids: { values: [request.articleId] } }],
+		assert.deepEqual(buildSimilarArticlesRequest(request, vector), {
+			index: articleIndices.v1.name,
+			body: {
+				size: 5,
+				_source: false,
+				query: {
+					knn: {
+						'headline.embeddings.marengo_3_0': {
+							vector,
+							k: 5,
+							filter: {
+								bool: {
+									must_not: [{ ids: { values: [request.articleId] } }],
+								},
 							},
 						},
 					},

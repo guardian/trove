@@ -1,4 +1,5 @@
 import type { API } from '@opensearch-project/opensearch';
+import { errors } from '@opensearch-project/opensearch';
 import { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
@@ -45,15 +46,15 @@ export class MissingEmbeddingError extends Error {
 }
 
 /** Looks up the selected field's embedding by the article's OpenSearch ID. */
-export const buildArticleLookupQuery = ({
+export const buildArticleLookupRequest = ({
 	articleId,
 	searchFields,
-}: SimilarArticlesRequest): API.Search_RequestBody => {
-	const fieldPaths = searchFields.map((field) => vectorPath(field));
+}: SimilarArticlesRequest): API.Get_Request => {
+	const [field] = searchFields;
 	return {
-		size: 1,
-		_source: { includes: fieldPaths },
-		query: { ids: { values: [articleId] } },
+		index: articleIndices.v1.name,
+		id: articleId,
+		_source_includes: [vectorPath(field)],
 	};
 };
 
@@ -67,15 +68,11 @@ const articleLookupSource = (field: SearchField) => {
 
 /** Extracts the requested vector, or throws if the article can't be searched from. */
 export const extractArticleVector = (
-	{ articleId, searchFields: [field] }: SimilarArticlesRequest,
-	response: API.Search_ResponseBody,
+	{ articleId, searchFields }: SimilarArticlesRequest,
+	response: API.Get_ResponseBody,
 ): number[] => {
-	const [hit] = response.hits.hits;
-	if (!hit) {
-		throw new ArticleNotFoundError(articleId);
-	}
-
-	const parsed = articleLookupSource(field).safeParse(hit._source);
+	const [field] = searchFields;
+	const parsed = articleLookupSource(field).safeParse(response._source);
 	const embeddings = parsed.data?.[field]?.embeddings;
 	if (!embeddings) {
 		throw new MissingEmbeddingError(articleId, field);
@@ -84,20 +81,25 @@ export const extractArticleVector = (
 };
 
 /** Searches the selected field, excluding the source article before ranking. */
-export const buildSimilarArticlesQuery = (
+export const buildSimilarArticlesRequest = (
 	{ articleId, k, searchFields }: SimilarArticlesRequest,
 	vector: number[],
-): API.Search_RequestBody => {
-	const field = searchFields[0];
+): API.Search_Request => {
+	const [field] = searchFields;
 	return {
-		size: k,
-		_source: { excludes: ['*.embeddings'] },
-		query: {
-			knn: {
-				[vectorPath(field)]: {
-					vector,
-					k,
-					filter: { bool: { must_not: [{ ids: { values: [articleId] } }] } },
+		index: articleIndices.v1.name,
+		body: {
+			size: k,
+			_source: false,
+			query: {
+				knn: {
+					[vectorPath(field)]: {
+						vector,
+						k,
+						filter: {
+							bool: { must_not: [{ ids: { values: [articleId] } }] },
+						},
+					},
 				},
 			},
 		},
@@ -115,24 +117,21 @@ export const findSimilarArticles = async (
 	client: AOSSClient,
 	request: SimilarArticlesRequest,
 ): Promise<SimilarArticle[]> => {
-	const index = articleIndices.v1.name;
-
-	const articleLookupResponse = await client.search({
-		index,
-		body: buildArticleLookupQuery(request),
-	});
+	const articleLookupResponse = await client
+		.get(buildArticleLookupRequest(request))
+		.catch((error: unknown) => {
+			if (error instanceof errors.ResponseError && error.statusCode === 404) {
+				throw new ArticleNotFoundError(request.articleId);
+			}
+			throw error;
+		});
 	const vector = extractArticleVector(request, articleLookupResponse.body);
 
-	const similarArticleResponse = await client.search({
-		index,
-		body: buildSimilarArticlesQuery(request, vector),
+	const similarArticleResponse = await client.search(
+		buildSimilarArticlesRequest(request, vector),
+	);
+	return similarArticleResponse.body.hits.hits.map((hit) => {
+		const { _id, _score } = similarArticleHit.parse(hit);
+		return { id: _id, similarityScore: _score };
 	});
-	return similarArticleResponse.body.hits.hits
-		.map((hit) => {
-			const { _id, _score } = similarArticleHit.parse(hit);
-			return { id: _id, similarityScore: _score };
-		})
-		.toSorted((a, b) => {
-			return b.similarityScore - a.similarityScore;
-		});
 };
