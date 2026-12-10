@@ -13,10 +13,13 @@ import {
 	MissingEmbeddingError,
 	SimilarArticlesRequest,
 } from './controllers/similarArticlesByArticle.ts';
-import { requestId } from './middleware/requestId.ts';
+import { getRequestId, requestId } from './middleware/requestId.ts';
+import { getLogger, requestLogger } from './middleware/requestLogger.ts';
 
 export function createExpressApp(openSearchClient: AOSSClient): Express {
 	const app = express();
+	app.use(requestId);
+	app.use(requestLogger);
 	app.use(express.json());
 	app.use(requestId);
 	app.get('/healthcheck', (_req: Request, res: Response) => {
@@ -54,8 +57,9 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 		},
 	);
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
-		const errorId = crypto.randomUUID();
-		console.error(`Unhandled error (id: ${errorId})`, {
+		const id = getRequestId(res);
+		getLogger(res).error({
+			message: 'Unhandled error',
 			method: req.method,
 			path: req.path,
 			error,
@@ -83,10 +87,10 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 		if (error instanceof errors.TimeoutError) {
 			res
 				.status(504)
-				.json({ error: `Request to datastore timed out. Id: ${errorId}` });
+				.json({ error: `Request to datastore timed out. Id: ${id}` });
 			return;
 		}
-		res.status(500).json({ error: `Internal server error. Id: ${errorId}` });
+		res.status(500).json({ error: `Internal server error. Id: ${id}` });
 	});
 	return app;
 }

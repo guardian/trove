@@ -131,4 +131,31 @@ void describe('createExpressApp', () => {
 			assert.equal(response.status, 422);
 		});
 	});
+
+	void it('logs unhandled errors and returns 500 with the request id', async (t) => {
+		const consoleError = t.mock.method(console, 'error', () => undefined);
+		const port = await startServer(t);
+
+		const response = await fetch(
+			`http://localhost:${port}/similar-articles-by-article`,
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'x-request-id': 'test-request-id',
+				},
+				body: JSON.stringify({ articleId: 'an-id' }),
+			},
+		);
+
+		assert.equal(response.status, 500);
+		assert.deepEqual(await response.json(), {
+			error: 'Internal server error. Id: test-request-id',
+		});
+		const logged = JSON.parse(
+			consoleError.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.equal(logged.requestId, 'test-request-id');
+		assert.equal(logged.message, 'Unhandled error');
+	});
 });
