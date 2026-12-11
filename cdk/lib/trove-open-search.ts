@@ -13,6 +13,7 @@ import { CfnApplication } from 'aws-cdk-lib/aws-opensearchservice';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { parameterNames } from 'shared/parameters';
 import type { AwsStage } from 'shared/stage';
+import { addDemoAccess } from './trove-demo-access.ts';
 
 export const collectionName = (stage: string) => `trove-${stage.toLowerCase()}`;
 
@@ -94,7 +95,7 @@ export class TroveOpenSearch extends GuStack {
 		collection.applyRemovalPolicy(RemovalPolicy.RETAIN);
 
 		const parameters = parameterNames(stage);
-		new StringParameter(this, 'EndpointParameter', {
+		const endpointParameter = new StringParameter(this, 'EndpointParameter', {
 			parameterName: parameters.openSearchEndpoint,
 			description: 'Endpoint of the Trove OpenSearch Serverless collection',
 			stringValue: collection.attrCollectionEndpoint,
@@ -158,6 +159,13 @@ export class TroveOpenSearch extends GuStack {
 					],
 				},
 			]),
+		});
+
+		addDemoAccess(this, {
+			collectionName: name,
+			collectionArn: collection.attrArn,
+			endpointParameter,
+			janusRoleArn: engineerRoleArn,
 		});
 	}
 }

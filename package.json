@@ -19,7 +19,8 @@
 		"lambdas/trove-embedder",
 		"lambdas/trove-listener",
 		"tasks/trove-backfill",
-		"api"
+		"api",
+		"demo"
 	],
 	"scripts": {
 		"test": "npm test --workspaces",
