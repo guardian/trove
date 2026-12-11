@@ -82,8 +82,9 @@ export function formatCombinedLog(fields: AccessLogFields): string {
 }
 
 /**
- * Creates a logger for the request, which `getLogger()` returns for the rest of the request
- * and the error handler reads from `res.locals`, and logs a line once the response has been sent.
+ * Creates a logger for the request, with its id, method and path as default fields,
+ * which `getLogger()` returns for the rest of the request and the error handler reads
+ * from `res.locals`, and logs a line once the response has been sent.
  * Must be registered after the requestId middleware.
  *
  * `req.ip` is the client's IP: behind API Gateway, serverless-http sets the socket's
@@ -95,16 +96,18 @@ export function requestLogger(
 	res: Response,
 	next: NextFunction,
 ): void {
+	// Read before routing, as sub-routers rewrite req.path and req.url
+	const { method, path, originalUrl: url, httpVersion, ip } = req;
 	const logger = createLogger({
 		requestId: getRequestId(res),
 		...(req.awsRequestId && { awsRequestId: req.awsRequestId }),
+		method,
+		path,
 	});
 	res.locals.logger = logger;
 
 	const date = new Date();
 	const start = performance.now();
-	// Read before routing, as sub-routers rewrite req.path and req.url
-	const { method, path, originalUrl: url, httpVersion, ip } = req;
 	const referer = req.get('referer');
 	const userAgent = req.get('user-agent');
 	res.once('finish', () => {
@@ -127,8 +130,6 @@ export function requestLogger(
 				userAgent,
 			}),
 			ip,
-			method,
-			path,
 			status,
 			contentLength,
 			referer,
