@@ -48,13 +48,13 @@ void describe('SimilarArticlesRequest', () => {
 		[
 			'a reversed date range',
 			{
-				firstPublicationDate: {
+				webPublicationDate: {
 					gte: '2026-01-31T00:00:00Z',
 					lte: '2026-01-01T00:00:00Z',
 				},
 			},
 		],
-		['a date without a time', { firstPublicationDate: { gte: '2026-01-01' } }],
+		['a date without a time', { webPublicationDate: { gte: '2026-01-01' } }],
 		['a blank byline', { byline: '  ' }],
 		['a blank section ID', { sectionId: ['  '] }],
 		['a blank pillar ID', { pillarId: ['  '] }],
@@ -150,13 +150,13 @@ void describe('buildSimilarArticlesRequest', () => {
 	for (const [name, filters, filter] of [
 		[
 			'a gte-only date range',
-			{ firstPublicationDate: { gte: '2026-01-01T00:00:00Z' } },
-			[{ range: { firstPublicationDate: { gte: '2026-01-01T00:00:00Z' } } }],
+			{ webPublicationDate: { gte: '2026-01-01T00:00:00Z' } },
+			[{ range: { webPublicationDate: { gte: '2026-01-01T00:00:00Z' } } }],
 		],
 		[
 			'an lte-only date range',
-			{ firstPublicationDate: { lte: '2026-01-31T23:59:59Z' } },
-			[{ range: { firstPublicationDate: { lte: '2026-01-31T23:59:59Z' } } }],
+			{ webPublicationDate: { lte: '2026-01-31T23:59:59Z' } },
+			[{ range: { webPublicationDate: { lte: '2026-01-31T23:59:59Z' } } }],
 		],
 		[
 			'a byline',
@@ -176,13 +176,13 @@ void describe('buildSimilarArticlesRequest', () => {
 		[
 			'all filters',
 			{
-				firstPublicationDate: { gte: '2026-01-01T00:00:00Z' },
+				webPublicationDate: { gte: '2026-01-01T00:00:00Z' },
 				byline: 'A Reporter',
 				sectionId: ['environment'],
 				pillarId: ['pillar/news'],
 			},
 			[
-				{ range: { firstPublicationDate: { gte: '2026-01-01T00:00:00Z' } } },
+				{ range: { webPublicationDate: { gte: '2026-01-01T00:00:00Z' } } },
 				{ match_phrase: { byline: 'A Reporter' } },
 				{ terms: { sectionId: ['environment'] } },
 				{ terms: { pillarId: ['pillar/news'] } },
@@ -197,7 +197,7 @@ void describe('buildSimilarArticlesRequest', () => {
 	}
 
 	void it('adds no filter clauses for an empty date range', () => {
-		assert.deepEqual(knnFilter(withFilters({ firstPublicationDate: {} })), {
+		assert.deepEqual(knnFilter(withFilters({ webPublicationDate: {} })), {
 			bool: { filter: [], must_not: mustNot },
 		});
 	});
