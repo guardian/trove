@@ -24,7 +24,6 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 	app.use(requestId);
 	app.use(requestLogger);
 	app.use(express.json());
-	app.use(requestId);
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
 	});

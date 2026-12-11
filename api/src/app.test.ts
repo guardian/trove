@@ -155,6 +155,18 @@ void describe('createExpressApp', () => {
 		assert.equal(typeof logged.durationMs, 'number');
 	});
 
+	void it('logs the same generated request id that it returns in the header', async (t) => {
+		const consoleLog = t.mock.method(console, 'log', () => undefined);
+		const port = await startServer(t);
+
+		const response = await fetch(`http://localhost:${port}/healthcheck`);
+
+		const logged = JSON.parse(
+			consoleLog.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.equal(logged.requestId, response.headers.get('x-request-id'));
+	});
+
 	void it('logs unhandled errors and returns 500 with the request id', async (t) => {
 		const consoleError = t.mock.method(console, 'error', () => undefined);
 		const port = await startServer(t);
