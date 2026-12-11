@@ -58,7 +58,7 @@ These have only been tested against local OpenSearch. On AOSS, the following may
 2. **Compare**: semantic vs hybrid vs lexical side by side, with links between shared results, plus Jaccard and RBO.
 3. **Like this**: nearest neighbours of an article per embedded field, fused with RRF, plus the field-to-field cosine matrix.
 4. **Algebra**: weighted vector arithmetic (e.g. _football − men + women_) and slerp interpolation between two queries.
-5. **Galaxy**: UMAP or PCA projection with clustering, labels, a query star and hover thumbnails.
+5. **Map**: a zoomable map of the latest articles (10k by default): one UMAP layout, built on first use and cached in memory until restart, with named regions that get finer as you zoom in. Hover for thumbnails. Locate a query to see where it lands and where its k-NN results are; results outside the sample are placed with UMAP's transform. Colour by region, pillar, section, age or similarity to the query.
 6. **Index**: coverage, freshness, distributions of sections, pillars and word counts, `_cat/indices` and the mapping.
 7. **Vectors**: anisotropy, centred cosine distribution, PCA spectrum, hubness, per-dimension stats, cross-field alignment, and a per-article vector inspector.
 8. **Quality & perf**: recall@k against exact search, an ef_search sweep, a QPS benchmark and a concurrency sweep.
@@ -75,6 +75,6 @@ Keyboard shortcuts: `/` focuses search, `1`–`9` switch tabs, `t` toggles Tunin
 2. **Image search**: click a card's image button, or paste an `i.guim.co.uk` URL. It is the same embedding space as text.
 3. **Tuning**: turn on MMR and watch results move. Add a section filter, then switch to post-filter to show the recall cliff.
 4. **Compare**: show where semantic and lexical search disagree.
-5. **Like this** → **Algebra** → **Galaxy** for the "wow" factor.
+5. **Like this** → **Algebra** → **Map** for the "wow" factor.
 6. **Vectors** and **Quality & perf** for the experts: anisotropy, hubness, the ef_search/recall trade-off and QPS.
 7. Finish in the **Console**: edit live DSL with `$embed`.

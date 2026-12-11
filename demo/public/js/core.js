@@ -172,10 +172,8 @@ export function json(value) {
 
 // Thumbnails and canonical URLs come from CAPI, fetched in batches after results render
 const capiCache = new Map();
-export async function hydrateThumbs(root = document) {
-	const els = $$('[data-thumb]', root).filter((e) => !e.dataset.done);
-	const ids = [...new Set(els.map((e) => e.dataset.thumb))];
-	const missing = ids.filter((id) => !capiCache.has(id));
+export async function fetchCapi(ids) {
+	const missing = [...new Set(ids)].filter((id) => !capiCache.has(id));
 	if (missing.length && state.config?.capi) {
 		try {
 			Object.entries(await api('capi', { ids: missing })).forEach(
@@ -185,6 +183,11 @@ export async function hydrateThumbs(root = document) {
 			console.warn(e);
 		}
 	}
+}
+export const hasCapi = (id) => capiCache.has(id);
+export async function hydrateThumbs(root = document) {
+	const els = $$('[data-thumb]', root).filter((e) => !e.dataset.done);
+	await fetchCapi(els.map((e) => e.dataset.thumb));
 	for (const el of els) {
 		const info = capiCache.get(el.dataset.thumb);
 		el.dataset.done = '1';

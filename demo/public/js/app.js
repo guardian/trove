@@ -14,7 +14,7 @@ import {
 import algebra from './views/algebra.js';
 import compare from './views/compare.js';
 import consoleView from './views/console.js';
-import galaxy from './views/galaxy.js';
+import mapView from './views/map.js';
 import indexView from './views/index.js';
 import quality from './views/quality.js';
 import search from './views/search.js';
@@ -27,7 +27,7 @@ const views = [
 	compare,
 	similar,
 	algebra,
-	galaxy,
+	mapView,
 	indexView,
 	vectors,
 	quality,

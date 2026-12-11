@@ -4,7 +4,8 @@ import express, {
 	type Request,
 	type Response,
 } from 'express';
-import { bench, map, overview, raw, recall, vectorStats } from './analytics.ts';
+import { bench, overview, raw, recall, vectorStats } from './analytics.ts';
+import { atlas, atlasProgress, locate } from './atlas.ts';
 import { capiAvailable, capiInfo, fetchImageBase64 } from './capi.ts';
 import { config, embeddedFields } from './config.ts';
 import {
@@ -56,11 +57,9 @@ const route = (method: 'get' | 'post', url: string, handler: Handler) =>
 				next(error);
 				return;
 			}
-			res
-				.status(500)
-				.json({
-					error: error instanceof Error ? error.message : String(error),
-				});
+			res.status(500).json({
+				error: error instanceof Error ? error.message : String(error),
+			});
 		}
 	});
 
@@ -96,8 +95,10 @@ route('post', '/api/compare', async (body) => compare(await withImage(body)));
 route('post', '/api/similar', async (body) => similar(body as never));
 route('post', '/api/algebra', async (body) => algebra(body as never));
 route('post', '/api/interpolate', async (body) => interpolate(body as never));
-route('post', '/api/map', async (body) =>
-	map((await withImage(body)) as never),
+route('post', '/api/atlas', async (body) => atlas(body));
+route('post', '/api/atlas/progress', (body) => atlasProgress(body) ?? {});
+route('post', '/api/atlas/locate', async (body) =>
+	locate(await withImage(body)),
 );
 route('post', '/api/recall', async (body) => recall(body));
 route('post', '/api/bench', async (body) => bench(body));
