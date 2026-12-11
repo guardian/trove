@@ -170,64 +170,6 @@ export const pca = (vectors: Vec[], components: number, iterations = 60) => {
 	return { eigenvectors, eigenvalues, totalVariance, mean: mu, project };
 };
 
-/** k-means++ on unit-normalised vectors, i.e. spherical k-means. */
-export const kmeans = (vectors: Vec[], k: number, iterations = 30) => {
-	const data = vectors.map(normalize);
-	const n = data.length;
-	k = Math.max(1, Math.min(k, n));
-	// Deterministic seeded random, so the same sample clusters the same way
-	let seed = 42;
-	const rand = () => {
-		seed = (seed * 1664525 + 1013904223) % 4294967296;
-		return seed / 4294967296;
-	};
-	const centroids: Vec[] = [data[Math.floor(rand() * n)]!];
-	while (centroids.length < k) {
-		const d2 = data.map((v) =>
-			Math.min(...centroids.map((c) => 1 - dot(v, c))),
-		);
-		const total = d2.reduce((s, x) => s + x, 0);
-		let r = rand() * total;
-		let idx = 0;
-		for (; idx < n - 1; idx++) {
-			r -= d2[idx]!;
-			if (r <= 0) {
-				break;
-			}
-		}
-		centroids.push(data[idx]!);
-	}
-	const assignment = new Array<number>(n).fill(0);
-	for (let it = 0; it < iterations; it++) {
-		let changed = false;
-		for (let i = 0; i < n; i++) {
-			let best = 0;
-			let bestSim = -Infinity;
-			for (let c = 0; c < k; c++) {
-				const s = dot(data[i]!, centroids[c]!);
-				if (s > bestSim) {
-					bestSim = s;
-					best = c;
-				}
-			}
-			if (assignment[i] !== best) {
-				assignment[i] = best;
-				changed = true;
-			}
-		}
-		for (let c = 0; c < k; c++) {
-			const members = data.filter((_, i) => assignment[i] === c);
-			if (members.length) {
-				centroids[c] = normalize(mean(members));
-			}
-		}
-		if (!changed && it > 0) {
-			break;
-		}
-	}
-	return { assignment, centroids };
-};
-
 /** Maximal Marginal Relevance: trades relevance to the query against similarity to what's already picked. */
 export const mmr = <T extends { vector: Vec; relevance: number }>(
 	candidates: T[],

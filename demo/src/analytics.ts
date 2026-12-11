@@ -1,4 +1,3 @@
-import { UMAP } from 'umap-js';
 import {
 	config,
 	type EmbeddedField,
@@ -19,7 +18,6 @@ import {
 	type Filters,
 	knnBody,
 	mergeSettings,
-	queryVector,
 	sourceFilter,
 	toDoc,
 	vectorOf,
@@ -28,7 +26,6 @@ import {
 	cosine,
 	dot,
 	histogram,
-	kmeans,
 	normalize,
 	pca,
 	skewness,
@@ -368,161 +365,6 @@ export async function vectorStats(params: {
 		timings: { total: performance.now() - start },
 	};
 }
-
-const tagLabel = (tag: string) =>
-	(tag.split('/').at(-1) ?? tag).replace(/-/g, ' ');
-
-/** Projects documents to 2D (UMAP or PCA), and clusters them in the full space with spherical k-means. */
-export async function map(params: {
-	source: 'query' | 'random' | 'latest';
-	text?: string;
-	image?: string;
-	n?: number;
-	field?: EmbeddedField;
-	method?: 'umap' | 'pca';
-	clusters?: number;
-	nNeighbors?: number;
-	minDist?: number;
-	filters?: Filters;
-}) {
-	const start = performance.now();
-	const field = params.field ?? 'headlineAndStandfirst';
-	const n = Math.min(1500, Math.max(10, params.n ?? 600));
-	let hits;
-	let query: Vec | undefined;
-	if (params.source === 'query') {
-		query = (await queryVector({ text: params.text, image: params.image }))
-			.vector;
-		const s = mergeSettings({ field, k: n, size: n });
-		hits = (
-			await search(
-				'Map: k-NN',
-				knnBody(query, field, s, params.filters ?? {}, n, [field]),
-			)
-		).hits;
-	} else {
-		hits = (await sample(n, params.source, [field], params.filters)).hits;
-	}
-	const fetched = performance.now();
-	const docs = hits.flatMap((h) => {
-		const v = vectorOf(h._source, field);
-		return v ? [{ hit: h, v: normalize(v) }] : [];
-	});
-	const vectors = docs.map((d) => d.v);
-	let coords: number[][];
-	let queryCoord: number[] | undefined;
-	const method = docs.length < 15 ? 'pca' : (params.method ?? 'umap');
-	if (method === 'umap') {
-		const umap = new UMAP({
-			nComponents: 2,
-			nNeighbors: Math.min(params.nNeighbors ?? 15, docs.length - 1),
-			minDist: params.minDist ?? 0.1,
-			distanceFn: (a, b) => 1 - dot(a, b),
-			random: seededRandom(1),
-		});
-		coords = umap.fit(vectors);
-		if (query) {
-			queryCoord = umap.transform([normalize(query)])[0];
-		}
-	} else {
-		const p = pca(vectors, 2);
-		coords = vectors.map((v) => p.project(v));
-		if (query) {
-			queryCoord = p.project(normalize(query));
-		}
-	}
-	const projected = performance.now();
-
-	const k = Math.max(1, Math.min(params.clusters ?? 8, docs.length));
-	const { assignment, centroids } = kmeans(vectors, k);
-	// Label clusters by keyword tags over-represented in them (lift x support)
-	const globalTags = new Map<string, number>();
-	docs.forEach((d) =>
-		((d.hit._source?.keywordTagIds as string[] | undefined) ?? []).forEach(
-			(t) => globalTags.set(t, (globalTags.get(t) ?? 0) + 1),
-		),
-	);
-	const clusters = centroids.map((c, ci) => {
-		const members = docs.filter((_, i) => assignment[i] === ci);
-		const tags = new Map<string, number>();
-		members.forEach((d) =>
-			((d.hit._source?.keywordTagIds as string[] | undefined) ?? []).forEach(
-				(t) => tags.set(t, (tags.get(t) ?? 0) + 1),
-			),
-		);
-		const label = [...tags.entries()]
-			.filter(([, c2]) => c2 >= Math.min(2, members.length))
-			.map(([t, c2]) => ({
-				t,
-				s:
-					(c2 / members.length) *
-					Math.log((docs.length + 1) / (globalTags.get(t) ?? 1)) *
-					Math.sqrt(c2),
-			}))
-			.sort((a, b) => b.s - a.s)
-			.slice(0, 3)
-			.map((x) => tagLabel(x.t));
-		const cohesion = members.length
-			? members.reduce((acc, d) => acc + dot(d.v, c), 0) / members.length
-			: 0;
-		const sections = new Map<string, number>();
-		members.forEach((d) => {
-			const sec = d.hit._source?.sectionId as string;
-			sections.set(sec, (sections.get(sec) ?? 0) + 1);
-		});
-		return {
-			id: ci,
-			size: members.length,
-			label: label.length ? label : ['(unlabelled)'],
-			cohesion,
-			topSections: [...sections.entries()]
-				.sort((a, b) => b[1] - a[1])
-				.slice(0, 3),
-		};
-	});
-	// Purity of clusters with respect to section, a quick sanity check of semantic structure
-	const purity =
-		clusters.reduce((acc, c) => acc + (c.topSections[0]?.[1] ?? 0), 0) /
-		(docs.length || 1);
-
-	const xs = coords.map((c) => c[0]!);
-	const ys = coords.map((c) => c[1]!);
-	const all = queryCoord ? [...coords, queryCoord] : coords;
-	const minX = Math.min(...all.map((c) => c[0]!));
-	const maxX = Math.max(...all.map((c) => c[0]!));
-	const minY = Math.min(...all.map((c) => c[1]!));
-	const maxY = Math.max(...all.map((c) => c[1]!));
-	const nx = (x: number) => (x - minX) / (maxX - minX || 1);
-	const ny = (y: number) => (y - minY) / (maxY - minY || 1);
-	return {
-		method,
-		field,
-		points: docs.map((d, i) => ({
-			...toDoc(d.hit._id, d.hit._source),
-			x: nx(xs[i]!),
-			y: ny(ys[i]!),
-			cluster: assignment[i],
-			score: d.hit._score,
-			queryCosine: query ? dot(d.v, normalize(query)) : undefined,
-		})),
-		query: queryCoord
-			? { x: nx(queryCoord[0]!), y: ny(queryCoord[1]!) }
-			: undefined,
-		clusters,
-		purity,
-		timings: {
-			fetch: fetched - start,
-			project: projected - fetched,
-			cluster: performance.now() - projected,
-			total: performance.now() - start,
-		},
-	};
-}
-
-const seededRandom = (seed: number) => () => {
-	seed = (seed * 1664525 + 1013904223) % 4294967296;
-	return seed / 4294967296;
-};
 
 /**
  * ANN recall against exact search. Exact uses the k-NN plugin's knn_score script where supported (not on
