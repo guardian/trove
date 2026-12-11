@@ -34,4 +34,18 @@ export default [
 			],
 		},
 	},
+	{
+		files: ['api/src/**/*.ts'],
+		ignores: ['api/src/**/*.test.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'warn',
+				{
+					selector: "MemberExpression[object.name='console']",
+					message:
+						"Prefer getLogger() from 'api/src/logger.ts', over `console.*`. The former better supports structured logging, and in Express code it will add request metadata to each line.",
+				},
+			],
+		},
+	},
 ];
