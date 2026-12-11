@@ -44,7 +44,7 @@ void describe('SimilarArticlesRequest', () => {
 	});
 
 	for (const [name, filters] of [
-		['an unknown filter', { sectionId: ['world'] }],
+		['an unknown filter', { section: ['world'] }],
 		[
 			'a reversed date range',
 			{
@@ -56,11 +56,23 @@ void describe('SimilarArticlesRequest', () => {
 		],
 		['a date without a time', { firstPublicationDate: { gte: '2026-01-01' } }],
 		['a blank byline', { byline: '  ' }],
+		['a blank section ID', { sectionId: ['  '] }],
+		['a blank pillar ID', { pillarId: ['  '] }],
 	] as const) {
 		void it(`rejects ${name}`, () => {
 			assert.equal(parseFilters(filters).success, false);
 		});
 	}
+
+	void it('trims section and pillar IDs', () => {
+		assert.deepEqual(
+			parseFilters({
+				sectionId: [' environment '],
+				pillarId: [' pillar/news '],
+			}).data?.filters,
+			{ sectionId: ['environment'], pillarId: ['pillar/news'] },
+		);
+	});
 });
 
 void describe('buildArticleLookupRequest', () => {
@@ -152,6 +164,16 @@ void describe('buildSimilarArticlesRequest', () => {
 			[{ match_phrase: { byline: 'A Reporter' } }],
 		],
 		[
+			'section IDs',
+			{ sectionId: ['environment', 'film'] },
+			[{ terms: { sectionId: ['environment', 'film'] } }],
+		],
+		[
+			'pillar IDs',
+			{ pillarId: ['pillar/news', 'pillar/arts'] },
+			[{ terms: { pillarId: ['pillar/news', 'pillar/arts'] } }],
+		],
+		[
 			'all filters',
 			{
 				firstPublicationDate: {
@@ -159,6 +181,8 @@ void describe('buildSimilarArticlesRequest', () => {
 					lte: '2026-01-31T23:59:59Z',
 				},
 				byline: 'A Reporter',
+				sectionId: ['environment', 'film'],
+				pillarId: ['pillar/news', 'pillar/arts'],
 			},
 			[
 				{
@@ -170,6 +194,8 @@ void describe('buildSimilarArticlesRequest', () => {
 					},
 				},
 				{ match_phrase: { byline: 'A Reporter' } },
+				{ terms: { sectionId: ['environment', 'film'] } },
+				{ terms: { pillarId: ['pillar/news', 'pillar/arts'] } },
 			],
 		],
 	] as const) {
