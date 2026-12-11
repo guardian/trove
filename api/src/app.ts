@@ -15,6 +15,7 @@ import {
 	MissingEmbeddingError,
 	SimilarArticlesRequest,
 } from './controllers/similarArticlesByArticle.ts';
+import { getLogger } from './logger.ts';
 import { requestId } from './middleware/requestId.ts';
 import { requestLogger } from './middleware/requestLogger.ts';
 
@@ -31,26 +32,34 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 	app.post(
 		'/similar-articles-by-article',
 		async (req: Request, res: Response) => {
-			console.log("Received '/similar-articles-by-article' request");
+			const logger = getLogger();
 			const request = SimilarArticlesRequest.safeParse(req.body);
 			if (!request.success) {
 				res.status(400).json({ error: z.prettifyError(request.error) });
 				return;
 			}
+			const { articleId, k, searchFields } = request.data;
+			logger.log({
+				message: 'Finding similar articles',
+				articleId,
+				k,
+				searchFields,
+			});
 
 			try {
 				const results = await findSimilarArticles(
 					openSearchClient,
 					request.data,
 				);
-				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
 				if (error instanceof ArticleNotFoundError) {
+					logger.warn({ message: error.message, articleId });
 					res.status(404).json({ error: error.message });
 					return;
 				}
 				if (error instanceof MissingEmbeddingError) {
+					logger.warn({ message: error.message, articleId, searchFields });
 					res.status(422).json({ error: error.message });
 					return;
 				}
