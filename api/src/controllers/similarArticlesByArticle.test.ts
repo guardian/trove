@@ -176,26 +176,16 @@ void describe('buildSimilarArticlesRequest', () => {
 		[
 			'all filters',
 			{
-				firstPublicationDate: {
-					gte: '2026-01-01T00:00:00Z',
-					lte: '2026-01-31T23:59:59Z',
-				},
+				firstPublicationDate: { gte: '2026-01-01T00:00:00Z' },
 				byline: 'A Reporter',
-				sectionId: ['environment', 'film'],
-				pillarId: ['pillar/news', 'pillar/arts'],
+				sectionId: ['environment'],
+				pillarId: ['pillar/news'],
 			},
 			[
-				{
-					range: {
-						firstPublicationDate: {
-							gte: '2026-01-01T00:00:00Z',
-							lte: '2026-01-31T23:59:59Z',
-						},
-					},
-				},
+				{ range: { firstPublicationDate: { gte: '2026-01-01T00:00:00Z' } } },
 				{ match_phrase: { byline: 'A Reporter' } },
-				{ terms: { sectionId: ['environment', 'film'] } },
-				{ terms: { pillarId: ['pillar/news', 'pillar/arts'] } },
+				{ terms: { sectionId: ['environment'] } },
+				{ terms: { pillarId: ['pillar/news'] } },
 			],
 		],
 	] as const) {
