@@ -4,6 +4,7 @@ import type { Request } from 'express';
 import serverless from 'serverless-http';
 import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
 import { createExpressApp } from './app.ts';
+import { getLogger } from './logger.ts';
 
 function createHandler(): serverless.Handler {
 	const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
@@ -25,7 +26,7 @@ function createHandlerOrThrow(): serverless.Handler {
 	try {
 		return createHandler();
 	} catch (error) {
-		console.error('Failed to initialise trove-api', { error });
+		getLogger().error({ message: 'Failed to initialise trove-api', error });
 		throw error;
 	}
 }
