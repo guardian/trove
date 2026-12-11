@@ -1,0 +1,66 @@
+# Trove demo
+
+A local-only demo and admin panel for Trove vector search. It is **not deployed**, it doesn't use the Trove API, and it will be reworked or removed before proper integration.
+
+It is a small Express server (`src/`, run directly by Node's type stripping) plus a no-build vanilla JS single-page app (`public/`).
+
+## Running
+
+```sh
+# Against local docker OpenSearch (see the root README), with the "run Trove locally" Janus creds
+npm start -w demo            # uses AWS_PROFILE=capi by default
+open http://localhost:4000
+
+# Against PROD OpenSearch: swap Janus creds that can read the PROD collection
+# (and call Bedrock, and read the CAPI key in SSM) into the capi profile, then
+TROVE_STAGE=PROD npm start -w demo
+```
+
+| Env var                           | Default                                       | Purpose                                   |
+| --------------------------------- | --------------------------------------------- | ----------------------------------------- |
+| `TROVE_STAGE`                     | `LOCAL`                                       | Picks the OpenSearch endpoint             |
+| `OPENSEARCH_ENDPOINT`             | from stage                                    | Override the endpoint                     |
+| `TROVE_INDEX`                     | `articles-v1`                                 | Index or alias to query                   |
+| `PORT`                            | `4000`                                        |                                           |
+| `CAPI_KEY` / `CAPI_KEY_PARAMETER` | SSM `/LOCAL/content-api-trove/trove/capi-key` | Thumbnails and article metadata from CAPI |
+| `MARENGO_USD_PER_1K_TOKENS`       | `0.00007`                                     | Rough cost estimate on the Telemetry tab  |
+
+### Safety
+
+- **Read-only by construction.** The server only issues `_search`, `_count`, document get, mapping and `_cat` calls. The Console tab only calls `_search`.
+- **Bedrock quota is shared** with the embedder (1000 rpm, 10 concurrent). Query embeddings are cached in memory (toggle on the Telemetry tab). Bench and recall use stored vectors, so they don't call Bedrock, but keep bench concurrency modest against PROD OpenSearch.
+
+### OpenSearch Serverless (PROD) caveats
+
+These have only been tested against local OpenSearch. On AOSS, the following may be unsupported: `knn_score` exact scripts, `_cat/indices`, `method_parameters.ef_search`, radial (`min_score`) search and `random_score`. The server degrades gracefully:
+
+- exact recall falls back to brute force over fetched vectors (needs the filtered set to be ≤10k docs)
+- random sampling falls back to the latest articles
+- other unsupported calls show an error in their panel rather than breaking the page
+
+## Tabs
+
+1. **Search**: semantic, hybrid or BM25 search, with search-as-you-type. Search by image (drop, paste or click a card's image button), or paste a Guardian URL to find similar articles. Side panel shows the latency waterfall, query vector heatmap and cosine by rank.
+2. **Compare**: semantic vs hybrid vs lexical side by side, with links between shared results, plus Jaccard and RBO.
+3. **Like this**: nearest neighbours of an article per embedded field, fused with RRF, plus the field-to-field cosine matrix.
+4. **Algebra**: weighted vector arithmetic (e.g. _football − men + women_) and slerp interpolation between two queries.
+5. **Galaxy**: UMAP or PCA projection with clustering, labels, a query star and hover thumbnails.
+6. **Index**: coverage, freshness, distributions of sections, pillars and word counts, `_cat/indices` and the mapping.
+7. **Vectors**: anisotropy, centred cosine distribution, PCA spectrum, hubness, per-dimension stats, cross-field alignment, and a per-article vector inspector.
+8. **Quality & perf**: recall@k against exact search, an ef_search sweep, a QPS benchmark and a concurrency sweep.
+9. **Console**: raw query DSL with macros (`{"$embed": "text"}`, `{"$vectorOf": {"id": "…", "field": "headline"}}`).
+10. **Telemetry**: embedding latency and cost, cache hit rate, and a log of every OpenSearch request.
+
+The **Tuning** drawer controls everything globally: field, k and candidates, ensemble fields, hybrid fusion (RRF or linear) and BM25 boosts, MMR, recency decay, filter mode (efficient vs post-filter) and filters. The **Inspector** dock shows every OpenSearch request behind the current view, with its DSL and timings.
+
+Keyboard shortcuts: `/` focuses search, `1`–`9` switch tabs, `t` toggles Tuning, `i` toggles the Inspector, and Ctrl/⌘+Enter runs the Console.
+
+## Suggested demo script
+
+1. **Search**: try the vague chips (_people we lost recently_, _the planet is overheating_), then the French and Spanish ones. Open the Inspector to show the k-NN DSL and timings.
+2. **Image search**: click a card's image button, or paste an `i.guim.co.uk` URL. It is the same embedding space as text.
+3. **Tuning**: turn on MMR and watch results move. Add a section filter, then switch to post-filter to show the recall cliff.
+4. **Compare**: show where semantic and lexical search disagree.
+5. **Like this** → **Algebra** → **Galaxy** for the "wow" factor.
+6. **Vectors** and **Quality & perf** for the experts: anisotropy, hubness, the ef_search/recall trade-off and QPS.
+7. Finish in the **Console**: edit live DSL with `$embed`.

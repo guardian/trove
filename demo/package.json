@@ -1,0 +1,24 @@
+{
+	"name": "trove-demo",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Local-only demo and admin panel for Trove. Not deployed.",
+	"scripts": {
+		"start": "AWS_PROFILE=${AWS_PROFILE:-capi} node src/server.ts",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test 'src/**/*.test.ts'",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@aws-sdk/client-bedrock-runtime": "3.1167.0",
+		"@opensearch-project/opensearch": "3.9.0",
+		"datastore": "0.0.0",
+		"express": "5.3.0",
+		"shared": "0.0.0",
+		"umap-js": "1.4.0"
+	},
+	"devDependencies": {
+		"@types/express": "5.0.6"
+	}
+}
