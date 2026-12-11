@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { createLogger, type Logger } from 'shared/logger';
+import { runWithLogger } from '../logger.ts';
 import { getRequestId } from './requestId.ts';
 
 declare global {
@@ -81,7 +82,8 @@ export function formatCombinedLog(fields: AccessLogFields): string {
 }
 
 /**
- * Attaches a logger to `res.locals` and logs a line once the response has been sent.
+ * Creates a logger for the request, which `getLogger()` returns for the rest of the request
+ * and the error handler reads from `res.locals`, and logs a line once the response has been sent.
  * Must be registered after the requestId middleware.
  *
  * `req.ip` is the client's IP: behind API Gateway, serverless-http sets the socket's
@@ -135,13 +137,5 @@ export function requestLogger(
 		});
 	});
 
-	next();
-}
-
-export function getLogger(res: Response): Logger {
-	const { logger } = res.locals;
-	if (logger === undefined) {
-		throw new Error('Logger is not set.');
-	}
-	return logger;
+	runWithLogger(logger, next);
 }
