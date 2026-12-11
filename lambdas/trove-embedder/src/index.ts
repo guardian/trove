@@ -1,7 +1,7 @@
 import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 import { ArticleV1 } from 'datastore/article';
-import { embedText, isInputTooLong } from 'datastore/marengo';
 import { EmbeddingEvent } from 'shared/embeddingEvent';
+import { embedText, isInputTooLong } from 'shared/marengo';
 import { deleteArticle, writeArticle } from './opensearch.ts';
 
 async function processRecord(record: SQSRecord): Promise<void> {

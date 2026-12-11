@@ -1,8 +1,8 @@
 import type { API } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
-import { embedText } from 'datastore/marengo';
 import type { embeddingModels } from 'datastore/open-search-embeddings';
+import { embedText } from 'shared/marengo';
 import { z } from 'zod';
 
 const embeddingModel = 'marengo_3_0' satisfies keyof typeof embeddingModels;

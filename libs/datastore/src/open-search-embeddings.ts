@@ -1,3 +1,4 @@
+import { MARENGO_3_0_MODEL_ID } from 'shared/marengo';
 import { z } from 'zod';
 import { openSearchProperty } from './mapping.ts';
 
@@ -11,7 +12,7 @@ type EmbeddingModel = {
 // Keys are short aliases because OpenSearch treats dots in field names as object paths
 export const embeddingModels = {
 	marengo_3_0: {
-		modelId: 'twelvelabs.marengo-embed-3-0-v1:0',
+		modelId: MARENGO_3_0_MODEL_ID,
 		dimension: 512,
 		spaceType: 'cosinesimil',
 	},

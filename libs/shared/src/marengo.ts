@@ -3,12 +3,13 @@ import {
 	InvokeModelCommand,
 	ValidationException,
 } from '@aws-sdk/client-bedrock-runtime';
-import { bedrockClientConfig } from 'shared/aws';
 import { z } from 'zod';
-import { embeddingModels } from './open-search-embeddings.ts';
+import { bedrockClientConfig } from './aws.ts';
+
+export const MARENGO_3_0_MODEL_ID = 'twelvelabs.marengo-embed-3-0-v1:0';
 
 // Marengo can only be invoked on demand in eu-west-1 through the EU inference profile
-const inferenceProfileId = `eu.${embeddingModels.marengo_3_0.modelId}`;
+const inferenceProfileId = `eu.${MARENGO_3_0_MODEL_ID}`;
 
 const bedrock = new BedrockRuntimeClient(bedrockClientConfig);
 

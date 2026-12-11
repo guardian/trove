@@ -1,12 +1,12 @@
 import { errors } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
-import { isInputTooLong } from 'datastore/marengo';
 import express, {
 	type Express,
 	type NextFunction,
 	type Request,
 	type Response,
 } from 'express';
+import { isInputTooLong } from 'shared/marengo';
 import { z } from 'zod';
 import {
 	ArticleNotFoundError,
