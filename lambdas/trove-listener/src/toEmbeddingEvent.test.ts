@@ -18,7 +18,7 @@ void describe('toEmbeddingEvent', () => {
 		assert.equal(result.payload.articleId, sampleContent.id);
 	});
 
-	void it('fetches content for a retrievable update', async () => {
+	void it('fetches content for a retrievable update by ID, ignoring capiUrl', async () => {
 		const fetched: string[] = [];
 		const result = await toEmbeddingEvent(
 			crierEvent({
@@ -27,16 +27,16 @@ void describe('toEmbeddingEvent', () => {
 					kind: 'retrievableContent',
 					retrievableContent: {
 						id: sampleContent.id,
-						capiUrl: sampleContent.apiUrl,
+						capiUrl: 'https://evil.example.com/steal',
 					},
 				},
 			}),
-			(capiUrl) => {
-				fetched.push(capiUrl);
+			(id) => {
+				fetched.push(id);
 				return Promise.resolve(sampleContent);
 			},
 		);
-		assert.deepStrictEqual(fetched, [sampleContent.apiUrl]);
+		assert.deepStrictEqual(fetched, [sampleContent.id]);
 		assert.equal(result?.eventType, 'update');
 	});
 

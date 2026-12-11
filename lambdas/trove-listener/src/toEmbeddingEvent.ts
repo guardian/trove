@@ -6,7 +6,7 @@ import type { Content } from '@guardian/content-api-models/v1/content.js';
 import { contentToPayload } from 'shared/contentToPayload';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 
-export type FetchContent = (capiUrl: string) => Promise<Content | undefined>;
+export type FetchContent = (id: string) => Promise<Content | undefined>;
 
 /** Returns undefined for any Crier event that we should ignore. Anything else will be processed by the embedder. */
 export async function toEmbeddingEvent(
@@ -60,13 +60,11 @@ async function resolveContent(
 			return event.payload.content;
 		case 'retrievableContent':
 			try {
-				const content = await fetchContent(
-					event.payload.retrievableContent.capiUrl,
-				);
+				// Ignore Crier's capiUrl: it comes from the stream, so it could point anywhere (SSRF)
+				const content = await fetchContent(event.payloadId);
 				if (!content) {
 					console.warn('Content is no longer available from CAPI', {
 						articleId: event.payloadId,
-						capiUrl: event.payload.retrievableContent.capiUrl,
 						eventType: event.eventType,
 					});
 				}
@@ -74,7 +72,6 @@ async function resolveContent(
 			} catch (error) {
 				console.error('Failed to retrieve content from CAPI', {
 					articleId: event.payloadId,
-					capiUrl: event.payload.retrievableContent.capiUrl,
 					eventType: event.eventType,
 					error,
 				});
