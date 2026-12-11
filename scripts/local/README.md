@@ -21,7 +21,7 @@ flowchart LR
 - `deploy.sh` deploys the same CloudFormation template CDK synthesises for AWS (from [cdk/bin/local.ts](../../cdk/bin/local.ts)),
   as the `LOCAL` stage. MiniStack can't create the OpenSearch Serverless access policy, the ECS capacity provider
   association or the API's Guardian DNS record, so they're removed from the template.
-- The embedder sets `BEDROCK_AWS_PROFILE=capi`, so its Bedrock client ignores MiniStack and uses the Janus
+- The embedder and the API set `BEDROCK_AWS_PROFILE=capi`, so their Bedrock clients ignore MiniStack and use the Janus
   credentials in your `~/.aws`, which are mounted into the Lambda containers. Everything else uses MiniStack.
 
 ## Prerequisites
@@ -142,7 +142,7 @@ source scripts/local/env.sh
 aws sqs receive-message --queue-url "$(local_queue_url EmbedderLiveDeadLetterQueue)"
 ```
 
-The API Lambda runs behind MiniStack's API Gateway (`npm run dev -w trove-api` runs it on its own, without AWS).
+The API Lambda runs behind MiniStack's API Gateway (`npm run dev -w trove-api` runs it on its own, calling Bedrock on AWS with the `capi` profile and nothing else on AWS).
 To call its health check, run this as one block:
 
 ```sh

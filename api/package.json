@@ -6,12 +6,13 @@
 	"scripts": {
 		"build": "esbuild src/index.ts --bundle --platform=node --external:@aws-sdk/* --outfile=dist/index.js",
 		"package": "npm run build && cd dist && rm -f trove-api.zip && zip trove-api.zip index.js",
-		"dev": "node src/local.ts",
+		"dev": "AWS_PROFILE=capi node src/local.ts",
 		"test": "node --test 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint ."
 	},
 	"devDependencies": {
+		"@aws-sdk/client-bedrock-runtime": "3.1167.0",
 		"@types/aws-lambda": "8.10.164",
 		"@types/express": "5.0.6",
 		"esbuild": "0.28.2"
