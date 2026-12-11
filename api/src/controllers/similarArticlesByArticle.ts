@@ -13,6 +13,7 @@ import {
 	parseSimilarArticleHits,
 	vectorPath,
 } from './lib/search.ts';
+import { getLogger } from '../logger.ts';
 
 export const SimilarArticlesRequest = z.strictObject({
 	...BaseSimilarArticlesRequest.shape,
@@ -95,5 +96,16 @@ export const findSimilarArticles = async (
 	const similarArticleResponse = await client.search(
 		buildSimilarArticlesRequest(request, vector),
 	);
-	return parseSimilarArticleHits(similarArticleResponse.body);
+	const results = parseSimilarArticleHits(similarArticleResponse.body);
+
+	getLogger().log({
+		message: 'Found similar articles',
+		articleId: request.articleId,
+		searchFields: request.searchFields,
+		k: request.k,
+		resultCount: results.length,
+		searchTookMs: similarArticleResponse.body.took,
+	});
+
+	return results;
 };
