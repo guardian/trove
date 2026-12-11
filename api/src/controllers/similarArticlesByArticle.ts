@@ -5,6 +5,7 @@ import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 import type { embeddingModels } from 'datastore/open-search-embeddings';
 import { z } from 'zod';
+import { getLogger } from '../logger.ts';
 
 const embeddingModel = 'marengo_3_0' satisfies keyof typeof embeddingModels;
 
@@ -130,8 +131,17 @@ export const findSimilarArticles = async (
 	const similarArticleResponse = await client.search(
 		buildSimilarArticlesRequest(request, vector),
 	);
-	return similarArticleResponse.body.hits.hits.map((hit) => {
+	const results = similarArticleResponse.body.hits.hits.map((hit) => {
 		const { _id, _score } = similarArticleHit.parse(hit);
 		return { id: _id, similarityScore: _score };
 	});
+	getLogger().log({
+		message: 'Found similar articles',
+		articleId: request.articleId,
+		searchFields: request.searchFields,
+		k: request.k,
+		resultCount: results.length,
+		searchTookMs: similarArticleResponse.body.took,
+	});
+	return results;
 };

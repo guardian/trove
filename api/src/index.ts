@@ -1,4 +1,6 @@
+import type { Context } from 'aws-lambda';
 import { createClient } from 'datastore/client';
+import type { Request } from 'express';
 import serverless from 'serverless-http';
 import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
 import { createExpressApp } from './app.ts';
@@ -11,7 +13,11 @@ function createHandler(): serverless.Handler {
 		maxRetries: 1,
 	});
 
-	return serverless(createExpressApp(openSearchClient));
+	return serverless(createExpressApp(openSearchClient), {
+		request: (req: Request, _event: unknown, context: Context) => {
+			req.awsRequestId = context.awsRequestId;
+		},
+	});
 }
 
 // Errors thrown here happen before Express exists, so its error handler can't log them
