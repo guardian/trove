@@ -1,0 +1,173 @@
+import path from 'node:path';
+import express, {
+	type NextFunction,
+	type Request,
+	type Response,
+} from 'express';
+import { bench, map, overview, raw, recall, vectorStats } from './analytics.ts';
+import { capiAvailable, capiInfo, fetchImageBase64 } from './capi.ts';
+import { config, embeddedFields } from './config.ts';
+import {
+	cacheEnabled,
+	cacheSize,
+	clearCache,
+	embedStats,
+	setCacheEnabled,
+} from './embed.ts';
+import {
+	endpoint,
+	getClient,
+	isServerless,
+	logSummary,
+	queryLog,
+	search,
+} from './os.ts';
+import {
+	algebra,
+	article,
+	compare,
+	defaultSettings,
+	interpolate,
+	runSearch,
+	similar,
+	sourceFilter,
+	toDoc,
+} from './search.ts';
+import { summarise } from './vec.ts';
+
+const app = express();
+app.use(express.json({ limit: '15mb' }));
+app.use(express.static(path.join(import.meta.dirname, '..', 'public')));
+
+type Handler = (body: Record<string, unknown>, req: Request) => unknown;
+
+/** JSON in, JSON out, with errors reported to the UI rather than crashing. */
+const route = (method: 'get' | 'post', url: string, handler: Handler) =>
+	app[method](url, async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			const body =
+				method === 'get'
+					? (req.query as Record<string, unknown>)
+					: (req.body as Record<string, unknown>);
+			res.json(await handler(body, req));
+		} catch (error) {
+			console.error(`${method.toUpperCase()} ${url} failed`, error);
+			if (res.headersSent) {
+				next(error);
+				return;
+			}
+			res
+				.status(500)
+				.json({
+					error: error instanceof Error ? error.message : String(error),
+				});
+		}
+	});
+
+/** Resolves an uploaded image (data URL) or a Guardian image URL to base64 for Marengo. */
+const withImage = async (body: Record<string, unknown>) => {
+	if (typeof body.imageUrl === 'string' && body.imageUrl) {
+		return { ...body, image: await fetchImageBase64(body.imageUrl) };
+	}
+	if (typeof body.image === 'string' && body.image.startsWith('data:')) {
+		return { ...body, image: await fetchImageBase64(body.image) };
+	}
+	return body;
+};
+
+route('get', '/api/config', async () => {
+	await getClient();
+	return {
+		stage: config.stage,
+		endpoint: endpoint.replace(/^https?:\/\//, ''),
+		serverless: isServerless(),
+		index: config.index,
+		model: config.model,
+		fields: embeddedFields,
+		defaults: defaultSettings,
+		capi: await capiAvailable(),
+	};
+});
+
+route('post', '/api/search', async (body) =>
+	runSearch((await withImage(body)) as never),
+);
+route('post', '/api/compare', async (body) => compare(await withImage(body)));
+route('post', '/api/similar', async (body) => similar(body as never));
+route('post', '/api/algebra', async (body) => algebra(body as never));
+route('post', '/api/interpolate', async (body) => interpolate(body as never));
+route('post', '/api/map', async (body) =>
+	map((await withImage(body)) as never),
+);
+route('post', '/api/recall', async (body) => recall(body));
+route('post', '/api/bench', async (body) => bench(body));
+route('post', '/api/raw', async (body) => raw(body as never));
+route('get', '/api/overview', async () => overview());
+route('get', '/api/vector-stats', async (q) =>
+	vectorStats({
+		field: q.field as never,
+		n: Number(q.n ?? 500),
+		method: q.method as never,
+		knnK: Number(q.k ?? 10),
+	}),
+);
+
+route('get', '/api/article', async (q) => {
+	const a = await article(String(q.id));
+	if (!a) {
+		throw new Error(`Article not found: ${String(q.id)}`);
+	}
+	return a;
+});
+
+route('get', '/api/random', async (q) => {
+	const r = await search('Random article', {
+		size: Number(q.n ?? 1),
+		_source: sourceFilter(),
+		query: {
+			function_score: {
+				query:
+					typeof q.field === 'string'
+						? { exists: { field: `${q.field}.value` } }
+						: { match_all: {} },
+				random_score: { seed: Date.now() },
+				boost_mode: 'replace',
+			},
+		},
+	});
+	return r.hits.map((h) => toDoc(h._id, h._source));
+});
+
+route('post', '/api/capi', (body) =>
+	capiInfo((body.ids as string[] | undefined) ?? []),
+);
+
+route('get', '/api/telemetry', () => ({
+	embed: {
+		...embedStats,
+		latencies: undefined,
+		latency: summarise(embedStats.latencies),
+		cacheEnabled,
+		cacheSize: cacheSize(),
+		estimatedCostUsd:
+			(embedStats.estimatedTokens / 1000) * config.usdPer1kTokens,
+	},
+	summary: logSummary(),
+	log: queryLog().slice(-300).reverse(),
+}));
+
+route('post', '/api/cache', (body) => {
+	if (typeof body.enabled === 'boolean') {
+		setCacheEnabled(body.enabled);
+	}
+	if (body.clear) {
+		clearCache();
+	}
+	return { cacheEnabled, cacheSize: cacheSize() };
+});
+
+app.listen(config.port, () => {
+	console.log(
+		`Trove demo on http://localhost:${config.port} (stage ${config.stage}, index ${config.index})`,
+	);
+});

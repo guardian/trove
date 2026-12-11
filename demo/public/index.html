@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Trove · vector search for the Guardian</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="style.css" />
+		<link
+			rel="icon"
+			href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💎</text></svg>"
+		/>
+	</head>
+	<body>
+		<header>
+			<div class="logo">trove<span>.</span></div>
+			<span id="stage" class="badge">…</span>
+			<span id="conn" class="badge mono">connecting…</span>
+			<nav id="tabs"></nav>
+			<div class="spacer"></div>
+			<span id="filters-summary" class="small muted"></span>
+			<button id="open-drawer" title="Tuning (t)">⚙ Tuning</button>
+		</header>
+		<main id="views"></main>
+		<aside id="drawer"></aside>
+		<section id="dock">
+			<div class="dock-head" id="dock-head">
+				<span>▲ Inspector</span>
+				<span id="dock-summary" class="muted"></span>
+				<span class="spacer"></span>
+				<span class="muted">press <b>i</b> to toggle</span>
+			</div>
+			<div class="dock-body">
+				<div class="dock-list" id="dock-list"></div>
+				<div class="dock-detail" id="dock-detail"></div>
+			</div>
+		</section>
+		<div class="tooltip" id="tooltip"></div>
+		<script type="module" src="js/app.js"></script>
+	</body>
+</html>
