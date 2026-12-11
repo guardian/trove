@@ -28,7 +28,7 @@ const DateTimeRange = z
 	);
 
 export const SearchFilters = z.strictObject({
-	firstPublicationDate: DateTimeRange.optional(),
+	webPublicationDate: DateTimeRange.optional(),
 	byline: z.string().trim().min(1).optional(),
 	sectionId: z.array(z.string().trim().min(1)).optional(),
 	pillarId: z.array(z.string().trim().min(1)).optional(),
@@ -101,14 +101,14 @@ export const extractArticleVector = (
 };
 
 const buildFilterClauses = ({
-	firstPublicationDate,
+	webPublicationDate,
 	byline,
 	sectionId,
 	pillarId,
 }: SearchFilters): Types.Common_QueryDsl.QueryContainer[] => {
 	const clauses: Types.Common_QueryDsl.QueryContainer[] = [];
-	if (firstPublicationDate?.gte || firstPublicationDate?.lte) {
-		clauses.push({ range: { firstPublicationDate } });
+	if (webPublicationDate?.gte || webPublicationDate?.lte) {
+		clauses.push({ range: { webPublicationDate } });
 	}
 	if (byline) {
 		clauses.push({ match_phrase: { byline } });
