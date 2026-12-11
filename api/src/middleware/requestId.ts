@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
+declare global {
+	// eslint-disable-next-line @typescript-eslint/no-namespace -- augmenting Express's global types
+	namespace Express {
+		interface Locals {
+			requestId?: string;
+		}
+	}
+}
+
 export const REQUEST_ID_HEADER = 'x-request-id';
 
 const MAX_REQUEST_ID_LENGTH = 256;
@@ -22,11 +31,10 @@ export function requestId(
 	next();
 }
 
-export function getRequestId(res: Response) {
-	const maybeId = res.locals.requestId as unknown;
-	if (typeof maybeId === 'string') {
-		return maybeId;
-	} else {
+export function getRequestId(res: Response): string {
+	const { requestId } = res.locals;
+	if (requestId === undefined) {
 		throw new Error('Request id is not set.');
 	}
+	return requestId;
 }
