@@ -1,40 +1,50 @@
 import { errors } from '@opensearch-project/opensearch';
-import { ArticleV1 } from 'datastore/article';
-import type { AOSSClientGet } from 'datastore/client';
-import { articleIndices } from 'datastore/indices';
+import type { AOSSClient } from 'datastore/client';
 import express, {
 	type Express,
 	type NextFunction,
 	type Request,
 	type Response,
 } from 'express';
+import { z } from 'zod';
+import {
+	ArticleNotFoundError,
+	findSimilarArticles,
+	MissingEmbeddingError,
+	SimilarArticlesRequest,
+} from './controllers/similarArticlesByArticle.ts';
 
-const toArticleResponse = (id: string, article: ArticleV1) => ({
-	id,
-	headline: article.headline.value,
-});
-
-export function createExpressApp(openSearchClient: AOSSClientGet): Express {
+export function createExpressApp(openSearchClient: AOSSClient): Express {
 	const app = express();
+	app.use(express.json());
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
 	});
 
-	app.get(
-		'/articles/*articleId',
-		// Express 5 wildcards capture the path segments as an array
-		async (req: Request<{ articleId: string[] }>, res: Response) => {
-			const articleId = req.params.articleId.join('/');
+	app.post(
+		'/similar-articles-by-article',
+		async (req: Request, res: Response) => {
+			console.log("Received '/similar-articles-by-article' request");
+			const request = SimilarArticlesRequest.safeParse(req.body);
+			if (!request.success) {
+				res.status(400).json({ error: z.prettifyError(request.error) });
+				return;
+			}
 
 			try {
-				const { body } = await openSearchClient.get({
-					index: articleIndices.v1.name,
-					id: articleId,
-				});
-				res.json(toArticleResponse(articleId, ArticleV1.parse(body._source)));
+				const results = await findSimilarArticles(
+					openSearchClient,
+					request.data,
+				);
+				console.log('Found similar articles');
+				res.json({ results });
 			} catch (error) {
-				if (error instanceof errors.ResponseError && error.statusCode === 404) {
-					res.status(404).json({ error: 'Article not found' });
+				if (error instanceof ArticleNotFoundError) {
+					res.status(404).json({ error: error.message });
+					return;
+				}
+				if (error instanceof MissingEmbeddingError) {
+					res.status(422).json({ error: error.message });
 					return;
 				}
 				throw error;
@@ -53,6 +63,19 @@ export function createExpressApp(openSearchClient: AOSSClientGet): Express {
 		 */
 		if (res.headersSent) {
 			next(error);
+			return;
+		}
+		// Raised by express.json() for malformed request bodies
+		if (error instanceof SyntaxError && 'body' in error) {
+			res.status(400).json({ error: 'Invalid JSON body' });
+			return;
+		}
+		if (
+			error instanceof Error &&
+			'type' in error &&
+			error.type === 'entity.too.large'
+		) {
+			res.status(413).json({ error: 'Request body too large' });
 			return;
 		}
 		if (error instanceof errors.TimeoutError) {
