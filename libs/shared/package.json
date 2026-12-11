@@ -24,8 +24,9 @@
 		"lint": "eslint ."
 	},
 	"dependencies": {
-		"@aws-sdk/client-sqs": "3.1166.0",
-		"@aws-sdk/client-ssm": "3.1166.0",
+		"@aws-sdk/client-bedrock-runtime": "3.1167.0",
+		"@aws-sdk/client-sqs": "3.1167.0",
+		"@aws-sdk/client-ssm": "3.1167.0",
 		"@aws-sdk/credential-provider-ini": "3.973.30",
 		"@aws-sdk/credential-provider-node": "3.972.92",
 		"@guardian/content-api-models": "53.0.0",

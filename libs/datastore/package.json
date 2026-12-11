@@ -8,7 +8,6 @@
 		"./client": "./src/client.ts",
 		"./endpoint": "./src/endpoint.ts",
 		"./indices": "./src/indices.ts",
-		"./marengo": "./src/marengo.ts",
 		"./open-search-embeddings": "./src/open-search-embeddings.ts"
 	},
 	"scripts": {
@@ -21,7 +20,6 @@
 		"seed-local": "node scripts/seed-local.ts"
 	},
 	"dependencies": {
-		"@aws-sdk/client-bedrock-runtime": "3.1167.0",
 		"@opensearch-project/opensearch": "3.9.0",
 		"shared": "0.0.0",
 		"zod": "4.6.7"
