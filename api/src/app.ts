@@ -34,8 +34,7 @@ export function createExpressApp(
 	const app = express();
 	app.use(requestId);
 	app.use(requestLogger);
-	app.use(express.json());
-	app.use(requestId);
+
 	// Temporary PoC UI
 	if (demoDir) {
 		app.use(
@@ -57,6 +56,7 @@ export function createExpressApp(
 		res.send('OK');
 	});
 
+	app.use(express.json());
 	app.post(
 		'/similar-articles-by-article',
 		validateRequestBody(SimilarArticlesRequest),
