@@ -3,9 +3,9 @@ import {
 	InvokeModelCommand,
 	ValidationException,
 } from '@aws-sdk/client-bedrock-runtime';
-import { embeddingModels } from 'datastore/open-search-embeddings';
 import { bedrockClientConfig } from 'shared/aws';
 import { z } from 'zod';
+import { embeddingModels } from './open-search-embeddings.ts';
 
 // Marengo can only be invoked on demand in eu-west-1 through the EU inference profile
 const inferenceProfileId = `eu.${embeddingModels.marengo_3_0.modelId}`;

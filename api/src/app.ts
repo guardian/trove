@@ -1,5 +1,6 @@
 import { errors } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
+import { isInputTooLong } from 'datastore/marengo';
 import express, {
 	type Express,
 	type NextFunction,
@@ -13,6 +14,10 @@ import {
 	MissingEmbeddingError,
 	SimilarArticlesRequest,
 } from './controllers/similarArticlesByArticle.ts';
+import {
+	findSimilarArticlesByText,
+	SimilarArticlesByTextRequest,
+} from './controllers/similarArticlesByText.ts';
 import { requestId } from './middleware/requestId.ts';
 
 export function createExpressApp(openSearchClient: AOSSClient): Express {
@@ -53,6 +58,31 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 			}
 		},
 	);
+
+	app.post('/similar-articles-by-text', async (req: Request, res: Response) => {
+		console.log("Received '/similar-articles-by-text' request");
+		const request = SimilarArticlesByTextRequest.safeParse(req.body);
+		if (!request.success) {
+			res.status(400).json({ error: z.prettifyError(request.error) });
+			return;
+		}
+
+		try {
+			const results = await findSimilarArticlesByText(
+				openSearchClient,
+				request.data,
+			);
+			console.log('Found similar articles');
+			res.json({ results });
+		} catch (error) {
+			if (isInputTooLong(error)) {
+				res.status(400).json({ error: 'Text is too long to embed' });
+				return;
+			}
+			throw error;
+		}
+	});
+
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
 		const errorId = crypto.randomUUID();
 		console.error(`Unhandled error (id: ${errorId})`, {

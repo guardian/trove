@@ -26,6 +26,8 @@ const trove = new Trove(app, 'Trove-LOCAL', {
 // Bedrock is the only service called on real AWS, with Janus credentials mounted into the Lambda container
 const embedder = trove.node.findChild('TroveEmbedder') as GuLambdaFunction;
 embedder.addEnvironment('BEDROCK_AWS_PROFILE', 'capi');
+const api = trove.node.findChild('TroveAPILambda') as GuLambdaFunction;
+api.addEnvironment('BEDROCK_AWS_PROFILE', 'capi');
 
 const { templateFullPath } = app.synth().getStackByName(trove.stackName);
 

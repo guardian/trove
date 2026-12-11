@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import { describe, it, type TestContext } from 'node:test';
+import { describe, it, mock, type TestContext } from 'node:test';
+import type { InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
+import {
+	BedrockRuntimeClient,
+	ValidationException,
+} from '@aws-sdk/client-bedrock-runtime';
 import { type ApiResponse, errors } from '@opensearch-project/opensearch';
 import type { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
@@ -129,6 +134,83 @@ void describe('createExpressApp', () => {
 			const response = await postSimilar(port, JSON.stringify({ articleId }));
 
 			assert.equal(response.status, 422);
+		});
+	});
+
+	void describe('POST /similar-articles-by-text', () => {
+		const postSimilar = (port: number, body: string) =>
+			fetch(`http://localhost:${port}/similar-articles-by-text`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body,
+			});
+
+		const searchClient = {
+			search: () =>
+				Promise.resolve({
+					body: {
+						hits: {
+							hits: [{ _id: 'world/2026/jan/02/similar', _score: 0.9 }],
+						},
+					},
+				}),
+		} as unknown as AOSSClient;
+
+		// Rejects text containing "too-long" as too long, otherwise returns a valid embedding
+		mock.method(
+			BedrockRuntimeClient.prototype,
+			'send',
+			(command: InvokeModelCommand) => {
+				if ((command.input.body as string).includes('too-long')) {
+					return Promise.reject(
+						new ValidationException({
+							message:
+								'Text token count 612 exceeds limit 500 for invocation type',
+							$metadata: {},
+						}),
+					);
+				}
+				const embedding = Array<number>(512).fill(0.5);
+				return Promise.resolve({
+					$metadata: { httpStatusCode: 200 },
+					body: new TextEncoder().encode(
+						JSON.stringify({ data: [{ embedding }] }),
+					),
+				});
+			},
+		);
+
+		void it('returns similar articles', async (t) => {
+			const port = await startServer(t, searchClient);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({ text: 'A headline' }),
+			);
+
+			assert.equal(response.status, 200);
+			assert.deepEqual(await response.json(), {
+				results: [{ id: 'world/2026/jan/02/similar', similarityScore: 0.9 }],
+			});
+		});
+
+		void it('returns 400 for an invalid request', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(port, JSON.stringify({ text: ' ' }));
+
+			assert.equal(response.status, 400);
+		});
+
+		void it('returns 400 when the text is too long to embed', async (t) => {
+			const port = await startServer(t, searchClient);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({ text: 'too-long' }),
+			);
+
+			assert.equal(response.status, 400);
 		});
 	});
 });
