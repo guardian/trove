@@ -48,6 +48,7 @@ void describe('createExpressApp', () => {
 
 		assert.equal(response.status, 200);
 		assert.equal(await response.text(), 'OK');
+		assert.ok(response.headers.get('x-request-id'));
 	});
 
 	void describe('POST /similar-articles-by-article', () => {
