@@ -191,6 +191,8 @@ void describe('createExpressApp', () => {
 			consoleError.mock.calls[0]?.arguments[0] as string,
 		) as Record<string, unknown>;
 		assert.equal(logged.requestId, 'test-request-id');
+		assert.equal(logged.method, 'POST');
+		assert.equal(logged.path, '/similar-articles-by-article');
 		assert.equal(logged.message, 'Unhandled error');
 	});
 });

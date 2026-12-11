@@ -69,13 +69,10 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 	// Falls back to a fresh id and logger so the error handler cannot itself throw
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
 		const id = res.locals.requestId ?? randomUUID();
-		const logger = res.locals.logger ?? createLogger({ requestId: id });
-		logger.error({
-			message: 'Unhandled error',
-			method: req.method,
-			path: req.path,
-			error,
-		});
+		const logger =
+			res.locals.logger ??
+			createLogger({ requestId: id, method: req.method, path: req.path });
+		logger.error({ message: 'Unhandled error', error });
 		/** A response is already in flight, so let Express abort the connection
 		 * @see https://expressjs.com/en/5x/guide/error-handling/#the-default-error-handler
 		 */
