@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { errors } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
@@ -9,6 +10,7 @@ import express, {
 } from 'express';
 import type { ParamsDictionary } from 'express-serve-static-core';
 import { isInputTooLong } from 'shared/marengo';
+import { createLogger } from 'shared/logger';
 import {
 	ArticleNotFoundError,
 	findSimilarArticles,
@@ -20,8 +22,8 @@ import {
 	SimilarArticlesByTextRequest,
 } from './controllers/similarArticlesByText.ts';
 import { validateRequestBody } from './middleware/validateRequestBody.ts';
-import { getRequestId, requestId } from './middleware/requestId.ts';
-import { getLogger, requestLogger } from './middleware/requestLogger.ts';
+import { requestId } from './middleware/requestId.ts';
+import { requestLogger } from './middleware/requestLogger.ts';
 
 export function createExpressApp(
 	openSearchClient: AOSSClient,
@@ -105,9 +107,11 @@ export function createExpressApp(
 		},
 	);
 
+	// Falls back to a fresh id and logger so the error handler cannot itself throw
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
-		const id = getRequestId(res);
-		getLogger(res).error({
+		const id = res.locals.requestId ?? randomUUID();
+		const logger = res.locals.logger ?? createLogger({ requestId: id });
+		logger.error({
 			message: 'Unhandled error',
 			method: req.method,
 			path: req.path,
