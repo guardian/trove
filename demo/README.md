@@ -11,10 +11,24 @@ It is a small Express server (`src/`, run directly by Node's type stripping) plu
 npm start -w demo            # uses AWS_PROFILE=capi by default
 open http://localhost:4000
 
-# Against PROD OpenSearch: swap Janus creds that can read the PROD collection
-# (and call Bedrock, and read the CAPI key in SSM) into the capi profile, then
-TROVE_STAGE=PROD npm start -w demo
+# Against PROD OpenSearch, read-only (see "PROD credentials" below)
+AWS_PROFILE=trove-demo TROVE_STAGE=PROD npm start -w demo
 ```
+
+### PROD credentials
+
+The "Run the Trove demo (read-only)" Janus developer policy (`newsroom-ai-trove-demo`, defined in `cdk/lib/trove-demo-access.ts`) only allows assuming the `trove-demo-reader-<stage>` role. That role can invoke Marengo, read the endpoint and CAPI key from SSM, and, via its own OpenSearch data access policy, only read documents and mappings in `articles-*`.
+
+Put the developer policy's credentials in the `capi` profile, and add a profile that assumes the role to `~/.aws/config`:
+
+```ini
+[profile trove-demo]
+role_arn = arn:aws:iam::308506855511:role/trove-demo-reader-prod
+source_profile = capi
+region = eu-west-1
+```
+
+AWS caps chained role sessions at an hour, but the SDK assumes the role again when they expire, so the demo works for as long as the Janus credentials do. Without `aoss:DescribeCollectionItems`, the `_cat/indices` table on the Index tab shows an error.
 
 | Env var                           | Default                                       | Purpose                                   |
 | --------------------------------- | --------------------------------------------- | ----------------------------------------- |
