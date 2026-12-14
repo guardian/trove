@@ -147,6 +147,33 @@ void describe('createExpressApp', () => {
 			});
 		});
 
+		// Checks the AsyncLocalStorage context survives express.json() reading the body from a real socket
+		void it('logs with the request id after parsing the body', async (t) => {
+			const consoleLog = t.mock.method(console, 'log', () => undefined);
+			const port = await startServer(t, searchClient(article));
+
+			await fetch(`http://localhost:${port}/similar-articles-by-article`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'x-request-id': 'test-request-id',
+				},
+				body: JSON.stringify({ articleId }),
+			});
+
+			const messages = consoleLog.mock.calls.map(
+				(call) =>
+					JSON.parse(call.arguments[0] as string) as Record<string, unknown>,
+			);
+			for (const message of [
+				'Finding similar articles',
+				'Found similar articles',
+			]) {
+				const logged = messages.find((m) => m.message === message);
+				assert.equal(logged?.requestId, 'test-request-id', message);
+			}
+		});
+
 		void it('returns 400 for an invalid request', async (t) => {
 			const port = await startServer(t);
 
