@@ -38,6 +38,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { JsonPath } from 'aws-cdk-lib/aws-stepfunctions';
 import { parameterNames } from 'shared/parameters';
 import type { Stage } from 'shared/stage';
+import { marengoResources } from './marengo.ts';
 import { grantOpenSearch } from './trove-open-search-access.ts';
 
 function sharedLambdaProps(appName: string, stage: Stage | 'TEST') {
@@ -64,10 +65,7 @@ export interface TroveProps extends GuStackProps {
 const marengoInvokeStatement = new PolicyStatement({
 	effect: Effect.ALLOW,
 	actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
-	resources: [
-		'arn:aws:bedrock:eu-west-1:308506855511:inference-profile/eu.twelvelabs.marengo-embed-3-0-v1:0',
-		'arn:aws:bedrock:*::foundation-model/twelvelabs.marengo-embed-3-0-v1:0',
-	],
+	resources: marengoResources,
 });
 
 // Lambda's recommendation: at least 6x the function timeout, so retries don't overlap
