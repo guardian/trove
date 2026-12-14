@@ -161,11 +161,14 @@ export class TroveOpenSearch extends GuStack {
 			]),
 		});
 
-		addDemoAccess(this, {
-			collectionName: name,
-			collectionArn: collection.attrArn,
-			endpointParameter,
-			janusRoleArn: engineerRoleArn,
-		});
+		// The demo only runs against PROD
+		if (stage === 'PROD') {
+			addDemoAccess(this, {
+				collectionName: name,
+				collectionArn: collection.attrArn,
+				endpointParameter,
+				janusRoleArn: engineerRoleArn,
+			});
+		}
 	}
 }

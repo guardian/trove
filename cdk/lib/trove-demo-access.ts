@@ -15,7 +15,7 @@ type DemoAccessProps = {
 };
 
 /**
- * Read-only access for running the Trove demo (demo/) against the collection.
+ * Read-only access for running the Trove demo (demo/) against the collection. Only created in PROD.
  *
  * OpenSearch Serverless has no IAM actions finer than aoss:APIAccessAll; what a caller can do is decided by the data
  * access policies naming its role. Every Janus grant is a session of the same Janus role, which the engineer data

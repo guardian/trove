@@ -3216,12 +3216,10 @@ exports[`The Trove stack > matches the snapshot 1`] = `
 }
 `;
 
-exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
+exports[`The TroveOpenSearch stack > matches the CODE snapshot 1`] = `
 {
   "Metadata": {
-    "gu:cdk:constructs": [
-      "GuDeveloperPolicy"
-    ],
+    "gu:cdk:constructs": [],
     "gu:cdk:version": "TEST"
   },
   "Resources": {
@@ -3428,6 +3426,223 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         },
         "Type": "data"
       }
+    }
+  }
+}
+`;
+
+exports[`The TroveOpenSearch stack > matches the PROD snapshot 1`] = `
+{
+  "Metadata": {
+    "gu:cdk:constructs": [
+      "GuDeveloperPolicy"
+    ],
+    "gu:cdk:version": "TEST"
+  },
+  "Resources": {
+    "EncryptionPolicy": {
+      "Type": "AWS::OpenSearchServerless::SecurityPolicy",
+      "Properties": {
+        "Name": "trove-encryption-prod",
+        "Policy": "{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-prod\\"]}],\\"AWSOwnedKey\\":true}",
+        "Type": "encryption"
+      }
+    },
+    "NetworkPolicy": {
+      "Type": "AWS::OpenSearchServerless::SecurityPolicy",
+      "Properties": {
+        "Name": "trove-network-prod",
+        "Policy": "[{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-prod\\"]},{\\"ResourceType\\":\\"dashboard\\",\\"Resource\\":[\\"collection/trove-prod\\"]}],\\"AllowFromPublic\\":true}]",
+        "Type": "network"
+      }
+    },
+    "CollectionGroup": {
+      "Type": "AWS::OpenSearchServerless::CollectionGroup",
+      "Properties": {
+        "CapacityLimits": {
+          "MaxIndexingCapacityInOcu": 8,
+          "MaxSearchCapacityInOcu": 8,
+          "MinIndexingCapacityInOcu": 0,
+          "MinSearchCapacityInOcu": 0
+        },
+        "Generation": "NEXTGEN",
+        "Name": "trove-prod",
+        "StandbyReplicas": "ENABLED",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "Collection": {
+      "Type": "AWS::OpenSearchServerless::Collection",
+      "Properties": {
+        "CollectionGroupName": "trove-prod",
+        "DeletionProtection": "ENABLED",
+        "Name": "trove-prod",
+        "StandbyReplicas": "ENABLED",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ],
+        "Type": "VECTORSEARCH"
+      },
+      "DependsOn": [
+        "CollectionGroup",
+        "EncryptionPolicy",
+        "NetworkPolicy"
+      ],
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "EndpointParameter617F6D67": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Description": "Endpoint of the Trove OpenSearch Serverless collection",
+        "Name": "/PROD/content-api/trove/opensearch/endpoint",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "PROD"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "Collection",
+            "CollectionEndpoint"
+          ]
+        }
+      }
+    },
+    "CollectionArnParameterA98CFB16": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Description": "ARN of the Trove OpenSearch Serverless collection",
+        "Name": "/PROD/content-api/trove/opensearch/collection-arn",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "PROD"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "Collection",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "OpenSearchUi": {
+      "Type": "AWS::OpenSearchService::Application",
+      "Properties": {
+        "AppConfigs": [
+          {
+            "Key": "opensearchDashboards.dashboardAdmin.groups",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "[\\"arn:aws:iam::",
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":role/federation/janus-access-role-",
+                  {
+                    "Ref": "AWS::Region"
+                  },
+                  "\\"]"
+                ]
+              ]
+            }
+          }
+        ],
+        "DataSources": [
+          {
+            "DataSourceArn": {
+              "Fn::GetAtt": [
+                "Collection",
+                "Arn"
+              ]
+            },
+            "DataSourceDescription": "Trove PROD collection"
+          }
+        ],
+        "Name": "trove-prod",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ]
+      }
+    },
+    "EngineerDataAccessPolicy": {
+      "Type": "AWS::OpenSearchServerless::AccessPolicy",
+      "Properties": {
+        "Name": "trove-engineers-prod",
+        "Policy": {
+          "Fn::Join": [
+            "",
+            [
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-prod\\"],\\"Permission\\":[\\"aoss:DescribeCollectionItems\\"]},{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-prod/articles-*\\"],\\"Permission\\":[\\"aoss:CreateIndex\\",\\"aoss:DeleteIndex\\",\\"aoss:DescribeIndex\\",\\"aoss:UpdateIndex\\",\\"aoss:ReadDocument\\",\\"aoss:WriteDocument\\"]}],\\"Principal\\":[\\"arn:aws:iam::",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":role/federation/janus-access-role-",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\\"]}]"
+            ]
+          ]
+        },
+        "Type": "data"
+      }
     },
     "DemoReaderRoleD6B77CF0": {
       "Type": "AWS::IAM::Role",
@@ -3460,7 +3675,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
         },
         "Description": "Read-only access to the Trove collection for the local demo",
         "MaxSessionDuration": 3600,
-        "RoleName": "trove-demo-reader-code",
+        "RoleName": "trove-demo-reader-prod",
         "Tags": [
           {
             "Key": "gu:cdk:version",
@@ -3476,7 +3691,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           },
           {
             "Key": "Stage",
-            "Value": "CODE"
+            "Value": "PROD"
           }
         ]
       }
@@ -3567,12 +3782,12 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
     "DemoReaderDataAccessPolicy": {
       "Type": "AWS::OpenSearchServerless::AccessPolicy",
       "Properties": {
-        "Name": "trove-demo-reader-code",
+        "Name": "trove-demo-reader-prod",
         "Policy": {
           "Fn::Join": [
             "",
             [
-              "[{\\"Rules\\":[{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-code/articles-*\\"],\\"Permission\\":[\\"aoss:ReadDocument\\",\\"aoss:DescribeIndex\\"]}],\\"Principal\\":[\\"",
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-prod/articles-*\\"],\\"Permission\\":[\\"aoss:ReadDocument\\",\\"aoss:DescribeIndex\\"]}],\\"Principal\\":[\\"",
               {
                 "Fn::GetAtt": [
                   "DemoReaderRoleD6B77CF0",
@@ -3590,7 +3805,7 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
       "Type": "AWS::IAM::ManagedPolicy",
       "Properties": {
         "Description": "Run the Trove demo (read-only)",
-        "Path": "/developer-policy/guardian/trove/content-api-trove/CODE/newsroom-ai-trove-demo/",
+        "Path": "/developer-policy/guardian/trove/content-api-trove/PROD/newsroom-ai-trove-demo/",
         "PolicyDocument": {
           "Statement": [
             {

@@ -70,14 +70,16 @@ void describe('The Trove stack', () => {
 });
 
 void describe('The TroveOpenSearch stack', () => {
-	void it('matches the snapshot', (context) => {
-		const app = new App();
-		const stack = new TroveOpenSearch(app, 'TroveOpenSearch', {
-			stack: 'content-api-trove',
-			stage: 'CODE',
-		});
-		const template = Template.fromStack(stack);
+	for (const stage of ['CODE', 'PROD'] as const) {
+		void it(`matches the ${stage} snapshot`, (context) => {
+			const app = new App();
+			const stack = new TroveOpenSearch(app, 'TroveOpenSearch', {
+				stack: 'content-api-trove',
+				stage,
+			});
+			const template = Template.fromStack(stack);
 
-		context.assert.snapshot(template.toJSON());
-	});
+			context.assert.snapshot(template.toJSON());
+		});
+	}
 });
