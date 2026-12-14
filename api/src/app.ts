@@ -10,7 +10,6 @@ import express, {
 } from 'express';
 import type { ParamsDictionary } from 'express-serve-static-core';
 import { isInputTooLong } from 'shared/marengo';
-import { createLogger } from 'shared/logger';
 import {
 	ArticleNotFoundError,
 	findSimilarArticles,
@@ -123,45 +122,44 @@ export function createExpressApp(
 		},
 	);
 
-	// Falls back to a fresh id and logger so the error handler cannot itself throw
-	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
-		const id = res.locals.requestId ?? randomUUID();
-		const logger =
-			res.locals.logger ??
-			createLogger({ requestId: id, method: req.method, path: req.path });
-		logger.error({ message: 'Unhandled error', error });
-		/** A response is already in flight, so let Express abort the connection
-		 * @see https://expressjs.com/en/5x/guide/error-handling/#the-default-error-handler
-		 */
-		if (res.headersSent) {
-			next(error);
-			return;
-		}
-		// Raised by express.json() for malformed request bodies
-		if (error instanceof SyntaxError && 'body' in error) {
-			res.status(400).json({ error: 'Invalid JSON body' });
-			return;
-		}
-		if (
-			error instanceof Error &&
-			'type' in error &&
-			error.type === 'entity.too.large'
-		) {
-			res.status(413).json({ error: 'Request body too large' });
-			return;
-		}
-		if (error instanceof errors.TimeoutError) {
-			res
-				.status(504)
-				.json({ error: `Request to datastore timed out. Id: ${id}` });
-			return;
-		}
-		// OpenSearch Serverless rejects requests with a 503 while it scales up from zero, so clients can retry
-		if (error instanceof errors.ResponseError && error.statusCode === 503) {
-			res.status(503).json({ error: `Datastore is warming up. Id: ${id}` });
-			return;
-		}
-		res.status(500).json({ error: `Internal server error. Id: ${id}` });
-	});
+	app.use(
+		(error: unknown, _req: Request, res: Response, next: NextFunction) => {
+			const id = res.locals.requestId ?? randomUUID();
+			getLogger().error({ message: 'Unhandled error', error });
+			/** A response is already in flight, so let Express abort the connection
+			 * @see https://expressjs.com/en/5x/guide/error-handling/#the-default-error-handler
+			 */
+			if (res.headersSent) {
+				next(error);
+				return;
+			}
+			// Raised by express.json() for malformed request bodies
+			if (error instanceof SyntaxError && 'body' in error) {
+				res.status(400).json({ error: 'Invalid JSON body' });
+				return;
+			}
+			if (
+				error instanceof Error &&
+				'type' in error &&
+				error.type === 'entity.too.large'
+			) {
+				res.status(413).json({ error: 'Request body too large' });
+				return;
+			}
+			if (error instanceof errors.TimeoutError) {
+				res
+					.status(504)
+					.json({ error: `Request to datastore timed out. Id: ${id}` });
+				return;
+			}
+			// OpenSearch Serverless rejects requests with a 503 while it scales up from zero, so clients can retry
+			if (error instanceof errors.ResponseError && error.statusCode === 503) {
+				res.status(503).json({ error: `Datastore is warming up. Id: ${id}` });
+				return;
+			}
+			res.status(500).json({ error: `Internal server error. Id: ${id}` });
+		},
+	);
+
 	return app;
 }
