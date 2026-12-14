@@ -347,6 +347,7 @@ export class Trove extends GuStack {
 			});
 		}
 		grantOpenSearch(this, troveApi, 'read');
+		troveApi.addToRolePolicy(marengoInvokeStatement);
 	}
 }
 
