@@ -11,6 +11,18 @@ const maxBatchSize = 10;
 // surrogates, leaving only the U+FFFE and U+FFFF noncharacters, which occasionally appear in CAPI body text.
 const sqsInvalidChars = /[\uFFFE\uFFFF]/g;
 
+const checkAndIgnoreInvalidChars = (message: string): string => {
+	const invalidChars = message.match(sqsInvalidChars);
+	const cleanedMessage = message.replace(sqsInvalidChars, '');
+	if (invalidChars) {
+		console.warn(
+			`Message contains ${invalidChars.length} invalid characters, which will be removed before sending to SQS`,
+			cleanedMessage
+		);
+	}
+	return cleanedMessage;
+}
+
 /** Sends embedding events to the queue in batches, throwing if any message fails to send. */
 export async function sendEmbeddingEvents(
 	queueUrl: string,
@@ -23,7 +35,7 @@ export async function sendEmbeddingEvents(
 				QueueUrl: queueUrl,
 				Entries: batch.map((e) => ({
 					Id: e.embeddingEventId,
-					MessageBody: JSON.stringify(e).replace(sqsInvalidChars, ''),
+					MessageBody: checkAndIgnoreInvalidChars(JSON.stringify(e)),
 				})),
 			}),
 		);
