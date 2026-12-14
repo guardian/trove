@@ -39,7 +39,27 @@ import {
 import { suggest } from './suggest.ts';
 import { summarise } from './vec.ts';
 
+const host = '127.0.0.1';
+const allowedHosts = new Set([
+	`localhost:${config.port}`,
+	`${host}:${config.port}`,
+]);
+
 const app = express();
+// Every route acts with the developer's AWS credentials, so reject anything
+// that isn't from this machine's own UI (guards against DNS rebinding and CSRF).
+app.use((req: Request, res: Response, next: NextFunction) => {
+	const origin = req.get('origin');
+	const originHost = origin ? URL.parse(origin)?.host : undefined;
+	if (
+		!allowedHosts.has(req.get('host') ?? '') ||
+		(origin !== undefined && !allowedHosts.has(originHost ?? ''))
+	) {
+		res.status(403).json({ error: 'Forbidden host or origin' });
+		return;
+	}
+	next();
+});
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(import.meta.dirname, '..', 'public')));
 
@@ -175,7 +195,7 @@ route('post', '/api/cache', (body) => {
 	return { cacheEnabled, cacheSize: cacheSize() };
 });
 
-app.listen(config.port, () => {
+app.listen(config.port, host, () => {
 	console.log(
 		`Trove demo on http://localhost:${config.port} (stage ${config.stage}, index ${config.index})`,
 	);
