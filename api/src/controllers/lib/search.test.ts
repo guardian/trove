@@ -119,16 +119,12 @@ void describe('buildKnnSearchRequest', () => {
 		);
 	});
 
-	void it('adds the boost clauses to the score of a wider candidate pool', () => {
-		const boostClauses = [
-			{
-				constant_score: {
-					filter: { term: { sectionId: 'world' } },
-					boost: 0.1,
-				},
-			},
-		];
-		assert.deepEqual(buildKnnSearchRequest(request, vector, { boostClauses }), {
+	void it('adds the boosts to the score of a wider candidate pool', () => {
+		const boostsRequest = BaseSimilarArticlesRequest.parse({
+			...request,
+			boosts: { sectionId: { value: 'world', weight: 0.1 } },
+		});
+		assert.deepEqual(buildKnnSearchRequest(boostsRequest, vector), {
 			index: articleIndices.v1.name,
 			body: {
 				size: 5,
@@ -146,18 +142,18 @@ void describe('buildKnnSearchRequest', () => {
 								},
 							},
 						],
-						should: boostClauses,
+						should: [
+							{
+								constant_score: {
+									filter: { term: { sectionId: 'world' } },
+									boost: 0.1,
+								},
+							},
+						],
 					},
 				},
 			},
 		});
-	});
-
-	void it('is unchanged by empty boost clauses', () => {
-		assert.deepEqual(
-			buildKnnSearchRequest(request, vector, { boostClauses: [] }),
-			knnSearchRequest({ filter: [] }),
-		);
 	});
 });
 

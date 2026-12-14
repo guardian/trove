@@ -10,6 +10,10 @@ void describe('BaseSimilarArticlesRequest', () => {
 		assert.deepEqual(BaseSimilarArticlesRequest.parse({}).filters, {});
 	});
 
+	void it('defaults to no boosts', () => {
+		assert.deepEqual(BaseSimilarArticlesRequest.parse({}).boosts, {});
+	});
+
 	void it('trims the byline', () => {
 		assert.deepEqual(parseFilters({ byline: '  A Reporter ' }).data?.filters, {
 			byline: 'A Reporter',

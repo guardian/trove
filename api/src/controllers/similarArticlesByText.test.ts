@@ -18,6 +18,7 @@ void describe('SimilarArticlesByTextRequest', () => {
 				k: 10,
 				searchFields: ['headlineAndStandfirst'],
 				filters: {},
+				boosts: {},
 			},
 		);
 	});
@@ -51,5 +52,22 @@ void describe('buildSimilarArticlesByTextRequest', () => {
 				},
 			},
 		});
+	});
+
+	void it('applies the boosts', () => {
+		const request = SimilarArticlesByTextRequest.parse({
+			text: 'A headline',
+			boosts: { pillarId: { value: 'pillar/news', weight: 0.1 } },
+		});
+		const query = buildSimilarArticlesByTextRequest(request, vector).body
+			?.query;
+		assert.deepEqual(query?.bool?.should, [
+			{
+				constant_score: {
+					filter: { term: { pillarId: 'pillar/news' } },
+					boost: 0.1,
+				},
+			},
+		]);
 	});
 });

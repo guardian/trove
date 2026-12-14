@@ -90,17 +90,12 @@ export const buildBoostClauses = ({
 
 /** Searches the selected field for the articles nearest to the given vector, applying any filters before ranking and adding any boosts to the score. */
 export const buildKnnSearchRequest = (
-	{ k, searchFields, filters }: BaseSimilarArticlesRequest,
+	{ k, searchFields, filters, boosts }: BaseSimilarArticlesRequest,
 	vector: number[],
-	{
-		mustNot,
-		boostClauses = [],
-	}: {
-		mustNot?: AOSSTypes.Common_QueryDsl.QueryContainer[];
-		boostClauses?: AOSSTypes.Common_QueryDsl.QueryContainer[];
-	} = {},
+	{ mustNot }: { mustNot?: AOSSTypes.Common_QueryDsl.QueryContainer[] } = {},
 ): AOSSApi.Search_Request => {
 	const [field] = searchFields;
+	const boostClauses = buildBoostClauses(boosts);
 	const knn: AOSSTypes.Common_QueryDsl.QueryContainer = {
 		knn: {
 			[vectorPath(field)]: {

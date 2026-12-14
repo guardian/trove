@@ -59,6 +59,7 @@ export const BaseSimilarArticlesRequest = z.strictObject({
 		.tuple([SearchField])
 		.default((): [SearchField] => ['headlineAndStandfirst']),
 	filters: SearchFilters.default({}),
+	boosts: SearchBoosts.default({}),
 });
 export type BaseSimilarArticlesRequest = z.infer<
 	typeof BaseSimilarArticlesRequest

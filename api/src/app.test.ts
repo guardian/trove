@@ -259,6 +259,20 @@ void describe('createExpressApp', () => {
 			assert.equal(response.status, 400);
 		});
 
+		void it('returns 400 for invalid boosts', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({
+					text: 'A headline',
+					boosts: { sectionId: { value: 'world', weight: 2 } },
+				}),
+			);
+
+			assert.equal(response.status, 400);
+		});
+
 		void it('returns 400 when the text is too long to embed', async (t) => {
 			const port = await startServer(t, searchClient);
 

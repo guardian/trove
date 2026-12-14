@@ -5,14 +5,9 @@ import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 import { z } from 'zod';
 import type { SearchField } from './lib/request.ts';
-import {
-	BaseSimilarArticlesRequest,
-	NonEmptyString,
-	SearchBoosts,
-} from './lib/request.ts';
+import { BaseSimilarArticlesRequest, NonEmptyString } from './lib/request.ts';
 import type { SimilarArticle } from './lib/search.ts';
 import {
-	buildBoostClauses,
 	buildKnnSearchRequest,
 	embeddingModel,
 	parseSimilarArticleHits,
@@ -22,7 +17,6 @@ import {
 export const SimilarArticlesRequest = z.strictObject({
 	...BaseSimilarArticlesRequest.shape,
 	articleId: NonEmptyString,
-	boosts: SearchBoosts.default({}),
 });
 export type SimilarArticlesRequest = z.infer<typeof SimilarArticlesRequest>;
 
@@ -82,7 +76,6 @@ export const buildSimilarArticlesRequest = (
 ): AOSSApi.Search_Request =>
 	buildKnnSearchRequest(request, vector, {
 		mustNot: [{ ids: { values: [request.articleId] } }],
-		boostClauses: buildBoostClauses(request.boosts),
 	});
 
 export const findSimilarArticles = async (
