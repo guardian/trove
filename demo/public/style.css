@@ -443,7 +443,7 @@ label.check {
 	font-size: 13px;
 }
 .card.hl {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--accent-2);
 }
 @keyframes rise {
 	from {
@@ -839,7 +839,8 @@ svg.chart .axis {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 70px;
 }
-.compare svg.links {
+.compare svg.links,
+.cols svg.links {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
@@ -849,6 +850,13 @@ svg.chart .axis {
 .compare .col h3 {
 	display: flex;
 	justify-content: space-between;
+}
+/* "Like this" columns, with room for the links when they're on */
+.cols {
+	position: relative;
+}
+.cols.linked {
+	column-gap: 70px;
 }
 
 .heat {

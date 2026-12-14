@@ -1,5 +1,6 @@
 import {
 	$,
+	$$,
 	activeFilters,
 	api,
 	busy,
@@ -20,6 +21,7 @@ import { filterPanel, onFiltersChange } from '../filters.js';
 
 let el;
 let current;
+let showLinks = false;
 
 let side = 'headlineAndStandfirst';
 
@@ -40,13 +42,16 @@ const sourceLabels = {
 	none: 'Nothing shown',
 };
 
-const troveList = (r, field) =>
-	r.perField.find((p) => p.field === field)?.results ?? [];
+/** Trove's neighbours for a field, cut to as many as the Guardian shows so the columns compare like for like. */
+const troveList = (r, field, g) => {
+	const list = r.perField.find((p) => p.field === field)?.results ?? [];
+	return g.results?.length ? list.slice(0, g.results.length) : list;
+};
 
 /** The left column: what theguardian.com shows under the article. */
 function guardianColumn(g, field, troveRanks) {
 	if (g.error)
-		return `<div><h4 class="small" style="text-transform:uppercase">On theguardian.com</h4>${errorBox(new Error(g.error))}</div>`;
+		return `<div data-col="guardian"><h4 class="small" style="text-transform:uppercase">On theguardian.com</h4>${errorBox(new Error(g.error))}</div>`;
 	const cards = g.results.map((x) => {
 		const trove = troveRanks.get(x.id);
 		return card(
@@ -65,13 +70,13 @@ function guardianColumn(g, field, troveRanks) {
 			},
 		);
 	});
-	return `<div><h4 class="small" style="text-transform:uppercase">On theguardian.com · <span class="muted">${esc(sourceLabels[g.source] ?? g.source)}</span></h4>
+	return `<div data-col="guardian"><h4 class="small" style="text-transform:uppercase">On theguardian.com · <span class="muted">${esc(sourceLabels[g.source] ?? g.source)}</span></h4>
 		<div class="small muted" style="margin-bottom:6px">${g.heading ? `<b>${esc(g.heading)}</b>: ` : ''}${esc(g.reason)}</div>
 		<div class="results">${cards.join('') || '<div class="empty">No onward container under this article.</div>'}</div></div>`;
 }
 
 /** The right column: Trove's neighbours for the chosen field. */
-function troveColumn(r, field, guardianRanks) {
+function troveColumn(r, field, list, guardianRanks) {
 	const options = r.perField
 		.map((p) => [p.field, `via ${p.field}`])
 		.map(
@@ -79,7 +84,7 @@ function troveColumn(r, field, guardianRanks) {
 				`<option value="${v}" ${v === field ? 'selected' : ''}>${esc(label)}</option>`,
 		)
 		.join('');
-	const cards = troveList(r, field).map((x) => {
+	const cards = list.map((x) => {
 		const g = guardianRanks.get(x.id);
 		return card(x, {
 			compact: true,
@@ -96,7 +101,7 @@ function troveColumn(r, field, guardianRanks) {
 			].join(''),
 		});
 	});
-	return `<div><h4 class="small" style="text-transform:uppercase;color:var(--accent-ink);margin-bottom:0">Trove <select class="side">${options}</select></h4>
+	return `<div data-col="trove"><h4 class="small" style="text-transform:uppercase;color:var(--accent-ink);margin-bottom:0">Trove <select class="side">${options}</select></h4>
 		<div class="small muted" style="margin-bottom:6px">k-NN on the article's stored ${esc(field)} vector</div>
 		<div class="results">${cards.join('')}</div></div>`;
 }
@@ -104,7 +109,7 @@ function troveColumn(r, field, guardianRanks) {
 function renderColumns(r, g) {
 	const fields = r.perField.map((p) => p.field);
 	if (!fields.includes(side)) side = fields[0];
-	const list = troveList(r, side);
+	const list = troveList(r, side, g);
 	const troveIds = list.map((x) => x.id);
 	const guardianIds = g.results?.map((x) => x.id) ?? [];
 	const troveRanks = new Map(troveIds.map((id, i) => [id, i + 1]));
@@ -124,7 +129,7 @@ function renderColumns(r, g) {
 			${guardianCos !== undefined ? ` · mean ${esc(side)} cosine to this article: Guardian ${fmt(guardianCos)}, Trove ${fmt(troveCos)}` : ''}
 		</div>
 		${guardianColumn(g, side, troveRanks)}
-		${troveColumn(r, side, guardianRanks)}`;
+		${troveColumn(r, side, list, guardianRanks)}`;
 	$('select.side', cols).onchange = (e) => {
 		side = e.target.value;
 		renderColumns(r, g);
@@ -138,25 +143,79 @@ function renderColumns(r, g) {
 		});
 	});
 	hydrateThumbs(cols);
+	links();
+}
+
+/** Like Compare: curves between the same article in both columns, and hover highlights it in both. */
+function links() {
+	const cols = $('.cols', el);
+	if (!cols) return;
+	cols.classList.toggle('linked', showLinks);
+	$('svg.links', cols)?.remove();
+	const cards = $$('.card', cols);
+	cards.forEach((c) => {
+		c.onmouseenter = showLinks
+			? () =>
+					$$(`.card[data-id="${CSS.escape(c.dataset.id)}"]`, cols).forEach(
+						(x) => x.classList.add('hl'),
+					)
+			: null;
+		c.onmouseleave = showLinks
+			? () => $$('.card.hl', cols).forEach((x) => x.classList.remove('hl'))
+			: null;
+	});
+	if (!showLinks) return;
+	const box = cols.getBoundingClientRect();
+	const pos = (col) =>
+		new Map(
+			$$(`[data-col="${col}"] .card`, cols).map((c) => {
+				const r = c.getBoundingClientRect();
+				return [
+					c.dataset.id,
+					{
+						l: r.left - box.left,
+						r: r.right - box.left,
+						y: r.top - box.top + r.height / 2,
+					},
+				];
+			}),
+		);
+	const trove = pos('trove');
+	const paths = [...pos('guardian').entries()]
+		.filter(([id]) => trove.has(id))
+		.map(([id, p]) => {
+			const q = trove.get(id);
+			const mx = (p.r + q.l) / 2;
+			return `<path d="M${p.r},${p.y} C${mx},${p.y} ${mx},${q.y} ${q.l},${q.y}" stroke="#0077b6" stroke-width="1.5" fill="none" opacity="0.65"><title>${esc(id)}</title></path>`;
+		})
+		.join('');
+	cols.insertAdjacentHTML('beforeend', `<svg class="links">${paths}</svg>`);
 }
 
 async function run(id) {
 	current = id;
 	$('input.sid', el).value = id;
 	const out = $('.out', el);
+	const similar = (size) =>
+		api('similar', {
+			id,
+			settings: { ...store.settings, size },
+			filters: activeFilters(),
+			excludeSameSection: $('.xsec', el).checked,
+		});
 	await busy($('button.go', el), out, async () => {
-		const [r, g] = await Promise.all([
-			api('similar', {
-				id,
-				settings: store.settings,
-				filters: activeFilters(),
-				excludeSameSection: $('.xsec', el).checked,
-			}),
+		const [first, g] = await Promise.all([
+			similar(store.settings.size),
 			// The Guardian's picks come from public endpoints, so a failure there shouldn't hide Trove's
 			api(`guardian-related?id=${encodeURIComponent(id)}`).catch((e) => ({
 				error: e.message,
 			})),
 		]);
+		// Story packages are uncapped, so the Guardian can show more than Trove fetched
+		const r =
+			(g.results?.length ?? 0) > store.settings.size
+				? await similar(g.results.length)
+				: first;
 		const src = r.source;
 		out.innerHTML = `<div>${card({ ...src, rank: '★' })}</div>
 		<div class="grid mt cols" style="grid-template-columns:repeat(2, minmax(0,1fr));align-items:start"></div>
@@ -179,6 +238,7 @@ function mount(root) {
 		<input class="q sid" placeholder="Article id or theguardian.com URL"/>
 		<button class="go primary">More like this</button><button class="rnd">🎲 Random</button></div>
 		<div class="row small"><label class="check"><input type="checkbox" class="xsec"/> Exclude the article's own section (find cross-section connections)</label>
+		<label class="check"><input type="checkbox" class="links-toggle"/> Show links between shared articles</label>
 		<span class="muted">Click any neighbour to hop to it.</span></div>
 		<div class="filter-slot"></div></div>
 		<div class="out"><div class="empty">Pick an article: what theguardian.com shows under it, next to Trove&#39;s neighbours by headline, standfirst, both or body preview.</div></div>`;
@@ -194,6 +254,11 @@ function mount(root) {
 	});
 	onFiltersChange(() => state.current === 'similar' && current && run(current));
 	$('.xsec', el).onchange = () => current && run(current);
+	$('.links-toggle', el).onchange = (e) => {
+		showLinks = e.target.checked;
+		links();
+	};
+	window.addEventListener('resize', () => showLinks && links());
 }
 
 function show(params) {
