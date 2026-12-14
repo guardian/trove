@@ -27,7 +27,6 @@ const toId = (s) =>
 		.replace(/^https?:\/\/(www\.)?theguardian\.com\//, '')
 		.replace(/[?#].*$/, '');
 
-const fusedKey = 'fused';
 let side = 'headlineAndStandfirst';
 
 const jaccard = (a, b) => {
@@ -48,9 +47,7 @@ const sourceLabels = {
 };
 
 const troveList = (r, field) =>
-	field === fusedKey
-		? r.fused
-		: (r.perField.find((p) => p.field === field)?.results ?? []);
+	r.perField.find((p) => p.field === field)?.results ?? [];
 
 /** The left column: what theguardian.com shows under the article. */
 function guardianColumn(g, field, troveRanks) {
@@ -59,7 +56,7 @@ function guardianColumn(g, field, troveRanks) {
 	const cards = g.results.map((x) => {
 		const trove = troveRanks.get(x.id);
 		return card(
-			{ ...x, cosine: field === fusedKey ? undefined : x.cosines[field] },
+			{ ...x, cosine: x.cosines[field] },
 			{
 				compact: true,
 				actions: false,
@@ -79,12 +76,10 @@ function guardianColumn(g, field, troveRanks) {
 		<div class="results">${cards.join('') || '<div class="empty">No onward container under this article.</div>'}</div></div>`;
 }
 
-/** The right column: Trove's neighbours for the chosen field, or the RRF fusion of all of them. */
+/** The right column: Trove's neighbours for the chosen field. */
 function troveColumn(r, field, guardianRanks) {
-	const options = [
-		...r.perField.map((p) => [p.field, `via ${p.field}`]),
-		[fusedKey, 'Fused (RRF of all fields)'],
-	]
+	const options = r.perField
+		.map((p) => [p.field, `via ${p.field}`])
 		.map(
 			([v, label]) =>
 				`<option value="${v}" ${v === field ? 'selected' : ''}>${esc(label)}</option>`,
@@ -108,13 +103,13 @@ function troveColumn(r, field, guardianRanks) {
 		});
 	});
 	return `<div><h4 class="small" style="text-transform:uppercase;color:var(--accent);margin-bottom:0">Trove <select class="side">${options}</select></h4>
-		<div class="small muted" style="margin-bottom:6px">${field === fusedKey ? 'Reciprocal rank fusion of the k-NN lists for every field' : `k-NN on the article's stored ${esc(field)} vector`}</div>
+		<div class="small muted" style="margin-bottom:6px">k-NN on the article's stored ${esc(field)} vector</div>
 		<div class="results">${cards.join('')}</div></div>`;
 }
 
 function renderColumns(r, g) {
 	const fields = r.perField.map((p) => p.field);
-	if (side !== fusedKey && !fields.includes(side)) side = fields[0] ?? fusedKey;
+	if (!fields.includes(side)) side = fields[0];
 	const list = troveList(r, side);
 	const troveIds = list.map((x) => x.id);
 	const guardianIds = g.results?.map((x) => x.id) ?? [];
@@ -132,7 +127,7 @@ function renderColumns(r, g) {
 	const cols = $('.cols', el);
 	cols.innerHTML = `<div class="small muted" style="grid-column:1/-1">
 			${guardianIds.length ? `${shared} of ${guardianIds.length} Guardian picks are in Trove's top ${list.length} · Jaccard ${fmt(jaccard(guardianIds, troveIds), 2)}` : 'No Guardian picks to compare'}
-			${side !== fusedKey && guardianCos !== undefined ? ` · mean ${esc(side)} cosine to this article: Guardian ${fmt(guardianCos)}, Trove ${fmt(troveCos)}` : ''}
+			${guardianCos !== undefined ? ` · mean ${esc(side)} cosine to this article: Guardian ${fmt(guardianCos)}, Trove ${fmt(troveCos)}` : ''}
 		</div>
 		${guardianColumn(g, side, troveRanks)}
 		${troveColumn(r, side, guardianRanks)}`;
@@ -202,7 +197,7 @@ function mount(root) {
 		<div class="row small"><label class="check"><input type="checkbox" class="xsec"/> Exclude the article's own section (find cross-section connections)</label>
 		<span class="muted">Click any neighbour to hop to it.</span></div>
 		<div class="filter-slot"></div></div>
-		<div class="out"><div class="empty">Pick an article: what theguardian.com shows under it, next to Trove&#39;s neighbours by headline, standfirst, both, body preview or an RRF fusion of all four.</div></div>`;
+		<div class="out"><div class="empty">Pick an article: what theguardian.com shows under it, next to Trove&#39;s neighbours by headline, standfirst, both or body preview.</div></div>`;
 	$('button.go', el).onclick = () => run(toId($('input.sid', el).value));
 	$('input.sid', el).addEventListener(
 		'keydown',

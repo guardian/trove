@@ -225,16 +225,6 @@ export const thumbnailOf = (id) => capiCache.get(id)?.thumbnail;
 const signalChips = (r) => {
 	const s = r.signals ?? {};
 	const out = [];
-	if (s.semantic)
-		out.push(
-			`<span class="sig sem" title="k-NN rank and cosine">k-NN #${s.semantic.rank} · cos ${fmt(s.semantic.cosine)}</span>`,
-		);
-	if (s.fields)
-		Object.entries(s.fields).forEach(([f, v]) =>
-			out.push(
-				`<span class="sig sem" title="${esc(f)}">${esc(shortField(f))} #${v.rank} · ${fmt(v.cosine, 2)}</span>`,
-			),
-		);
 	if (s.lexical)
 		out.push(
 			`<span class="sig lex" title="BM25 rank and score">BM25 #${s.lexical.rank} · ${fmt(s.lexical.score, 2)}</span>`,
@@ -267,7 +257,6 @@ export const shortField = (f) =>
 /** A result card. `opts.compact` for dense columns. */
 export function card(r, opts = {}) {
 	const pillar = pillarColour(r.pillarId);
-	const cos = r.cosine;
 	const highlight = r.highlight?.['headline.value']?.[0];
 	return `<div class="card ${opts.compact ? 'compact' : ''}" data-id="${esc(r.id)}" style="--pillar:${pillar}">
 		<div class="rank">${r.rank ?? ''}</div>
@@ -278,8 +267,6 @@ export function card(r, opts = {}) {
 			<div class="meta">
 				<span class="section">${esc(r.sectionId)}</span>
 				<span>${ago(r.webPublicationDate)}</span>
-				${opts.compact ? '' : `<span>${int(r.wordCount)} words</span>`}
-				${cos !== undefined ? `<span class="mono" title="Cosine similarity to the query">cos ${fmt(cos)}</span><div class="scorebar"><div style="width:${Math.max(0, cos) * 100}%"></div></div>` : ''}
 				${opts.extra ?? ''}
 			</div>
 			${opts.compact ? '' : `<div class="meta signals">${signalChips(r)}</div>`}

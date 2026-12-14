@@ -482,17 +482,6 @@ label.check {
 .sig.down {
 	color: var(--bad);
 }
-.scorebar {
-	height: 4px;
-	background: var(--panel-2);
-	border-radius: 2px;
-	overflow: hidden;
-	width: 120px;
-}
-.scorebar > div {
-	height: 100%;
-	background: linear-gradient(90deg, var(--accent-2), var(--accent));
-}
 .actions {
 	display: flex;
 	gap: 4px;
