@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { API } from '@opensearch-project/opensearch';
 import { articleIndices } from 'datastore/indices';
+import { similarArticleSourceFields } from './lib/search.ts';
 import {
 	buildArticleLookupRequest,
 	buildSimilarArticlesRequest,
@@ -109,7 +110,7 @@ void describe('buildSimilarArticlesRequest', () => {
 			index: articleIndices.v1.name,
 			body: {
 				size: 5,
-				_source: false,
+				_source: similarArticleSourceFields,
 				query: {
 					knn: {
 						'headline.embeddings.marengo_3_0': {
