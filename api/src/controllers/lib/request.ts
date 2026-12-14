@@ -30,7 +30,7 @@ export const SearchBoosts = z.strictObject({
 			origin: z.iso.datetime(),
 			weight: BoostWeight,
 			/** Days from the origin at which the boost halves. */
-			scaleDays: z.number().int().min(1).max(3650),
+			scaleDays: z.number().int().min(1),
 		})
 		.optional(),
 	sectionId: z
