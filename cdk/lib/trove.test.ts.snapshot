@@ -3216,7 +3216,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
 }
 `;
 
-exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
+exports[`The TroveOpenSearch stack > matches the CODE snapshot 1`] = `
 {
   "Metadata": {
     "gu:cdk:constructs": [],
@@ -3425,6 +3425,402 @@ exports[`The TroveOpenSearch stack > matches the snapshot 1`] = `
           ]
         },
         "Type": "data"
+      }
+    }
+  }
+}
+`;
+
+exports[`The TroveOpenSearch stack > matches the PROD snapshot 1`] = `
+{
+  "Metadata": {
+    "gu:cdk:constructs": [
+      "GuDeveloperPolicy"
+    ],
+    "gu:cdk:version": "TEST"
+  },
+  "Resources": {
+    "EncryptionPolicy": {
+      "Type": "AWS::OpenSearchServerless::SecurityPolicy",
+      "Properties": {
+        "Name": "trove-encryption-prod",
+        "Policy": "{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-prod\\"]}],\\"AWSOwnedKey\\":true}",
+        "Type": "encryption"
+      }
+    },
+    "NetworkPolicy": {
+      "Type": "AWS::OpenSearchServerless::SecurityPolicy",
+      "Properties": {
+        "Name": "trove-network-prod",
+        "Policy": "[{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-prod\\"]},{\\"ResourceType\\":\\"dashboard\\",\\"Resource\\":[\\"collection/trove-prod\\"]}],\\"AllowFromPublic\\":true}]",
+        "Type": "network"
+      }
+    },
+    "CollectionGroup": {
+      "Type": "AWS::OpenSearchServerless::CollectionGroup",
+      "Properties": {
+        "CapacityLimits": {
+          "MaxIndexingCapacityInOcu": 8,
+          "MaxSearchCapacityInOcu": 8,
+          "MinIndexingCapacityInOcu": 0,
+          "MinSearchCapacityInOcu": 0
+        },
+        "Generation": "NEXTGEN",
+        "Name": "trove-prod",
+        "StandbyReplicas": "ENABLED",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "Collection": {
+      "Type": "AWS::OpenSearchServerless::Collection",
+      "Properties": {
+        "CollectionGroupName": "trove-prod",
+        "DeletionProtection": "ENABLED",
+        "Name": "trove-prod",
+        "StandbyReplicas": "ENABLED",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ],
+        "Type": "VECTORSEARCH"
+      },
+      "DependsOn": [
+        "CollectionGroup",
+        "EncryptionPolicy",
+        "NetworkPolicy"
+      ],
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "EndpointParameter617F6D67": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Description": "Endpoint of the Trove OpenSearch Serverless collection",
+        "Name": "/PROD/content-api/trove/opensearch/endpoint",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "PROD"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "Collection",
+            "CollectionEndpoint"
+          ]
+        }
+      }
+    },
+    "CollectionArnParameterA98CFB16": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Description": "ARN of the Trove OpenSearch Serverless collection",
+        "Name": "/PROD/content-api/trove/opensearch/collection-arn",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "PROD"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::GetAtt": [
+            "Collection",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "OpenSearchUi": {
+      "Type": "AWS::OpenSearchService::Application",
+      "Properties": {
+        "AppConfigs": [
+          {
+            "Key": "opensearchDashboards.dashboardAdmin.groups",
+            "Value": {
+              "Fn::Join": [
+                "",
+                [
+                  "[\\"arn:aws:iam::",
+                  {
+                    "Ref": "AWS::AccountId"
+                  },
+                  ":role/federation/janus-access-role-",
+                  {
+                    "Ref": "AWS::Region"
+                  },
+                  "\\"]"
+                ]
+              ]
+            }
+          }
+        ],
+        "DataSources": [
+          {
+            "DataSourceArn": {
+              "Fn::GetAtt": [
+                "Collection",
+                "Arn"
+              ]
+            },
+            "DataSourceDescription": "Trove PROD collection"
+          }
+        ],
+        "Name": "trove-prod",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ]
+      }
+    },
+    "EngineerDataAccessPolicy": {
+      "Type": "AWS::OpenSearchServerless::AccessPolicy",
+      "Properties": {
+        "Name": "trove-engineers-prod",
+        "Policy": {
+          "Fn::Join": [
+            "",
+            [
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"collection\\",\\"Resource\\":[\\"collection/trove-prod\\"],\\"Permission\\":[\\"aoss:DescribeCollectionItems\\"]},{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-prod/articles-*\\"],\\"Permission\\":[\\"aoss:CreateIndex\\",\\"aoss:DeleteIndex\\",\\"aoss:DescribeIndex\\",\\"aoss:UpdateIndex\\",\\"aoss:ReadDocument\\",\\"aoss:WriteDocument\\"]}],\\"Principal\\":[\\"arn:aws:iam::",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              ":role/federation/janus-access-role-",
+              {
+                "Ref": "AWS::Region"
+              },
+              "\\"]}]"
+            ]
+          ]
+        },
+        "Type": "data"
+      }
+    },
+    "DemoReaderRoleD6B77CF0": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:aws:iam::",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":role/federation/janus-access-role-",
+                      {
+                        "Ref": "AWS::Region"
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "Description": "Read-only access to the Trove collection for the local demo",
+        "MaxSessionDuration": 3600,
+        "RoleName": "trove-demo-reader-prod",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "PROD"
+          }
+        ]
+      }
+    },
+    "DemoReaderRoleDefaultPolicy0D68677F": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "bedrock:InvokeModel",
+              "Effect": "Allow",
+              "Resource": [
+                "arn:aws:bedrock:eu-west-1:308506855511:inference-profile/eu.twelvelabs.marengo-embed-3-0-v1:0",
+                "arn:aws:bedrock:*::foundation-model/twelvelabs.marengo-embed-3-0-v1:0"
+              ]
+            },
+            {
+              "Action": "aoss:APIAccessAll",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Collection",
+                  "Arn"
+                ]
+              }
+            },
+            {
+              "Action": "ssm:GetParameter",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":ssm:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":parameter",
+                      {
+                        "Ref": "EndpointParameter617F6D67"
+                      }
+                    ]
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      "arn:",
+                      {
+                        "Ref": "AWS::Partition"
+                      },
+                      ":ssm:",
+                      {
+                        "Ref": "AWS::Region"
+                      },
+                      ":",
+                      {
+                        "Ref": "AWS::AccountId"
+                      },
+                      ":parameter/LOCAL/content-api-trove/trove/capi-key"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "DemoReaderRoleDefaultPolicy0D68677F",
+        "Roles": [
+          {
+            "Ref": "DemoReaderRoleD6B77CF0"
+          }
+        ]
+      }
+    },
+    "DemoReaderDataAccessPolicy": {
+      "Type": "AWS::OpenSearchServerless::AccessPolicy",
+      "Properties": {
+        "Name": "trove-demo-reader-prod",
+        "Policy": {
+          "Fn::Join": [
+            "",
+            [
+              "[{\\"Rules\\":[{\\"ResourceType\\":\\"index\\",\\"Resource\\":[\\"index/trove-prod/articles-*\\"],\\"Permission\\":[\\"aoss:ReadDocument\\",\\"aoss:DescribeIndex\\"]}],\\"Principal\\":[\\"",
+              {
+                "Fn::GetAtt": [
+                  "DemoReaderRoleD6B77CF0",
+                  "Arn"
+                ]
+              },
+              "\\"]}]"
+            ]
+          ]
+        },
+        "Type": "data"
+      }
+    },
+    "DemoPolicyDB31CC80": {
+      "Type": "AWS::IAM::ManagedPolicy",
+      "Properties": {
+        "Description": "Run the Trove demo (read-only)",
+        "Path": "/developer-policy/guardian/trove/content-api-trove/PROD/newsroom-ai-trove-demo/",
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::GetAtt": [
+                  "DemoReaderRoleD6B77CF0",
+                  "Arn"
+                ]
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        }
       }
     }
   }
