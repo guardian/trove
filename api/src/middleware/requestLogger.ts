@@ -3,6 +3,16 @@ import { createLogger } from 'shared/logger';
 import { runWithLogger } from '../logger.ts';
 import { getRequestId } from './requestId.ts';
 
+declare global {
+	// eslint-disable-next-line @typescript-eslint/no-namespace -- augmenting Express's global types
+	namespace Express {
+		interface Request {
+			/** Set from the Lambda context by serverless-http; absent when running locally. */
+			awsRequestId?: string;
+		}
+	}
+}
+
 const MONTHS = [
 	'Jan',
 	'Feb',
@@ -85,7 +95,6 @@ export function requestLogger(
 	const { method, path, originalUrl: url, httpVersion, ip } = req;
 	const logger = createLogger({
 		requestId: getRequestId(res),
-		// @ts-expect-error -- we know that awsRequestId should be added by API Gateway
 		...(req.awsRequestId && { awsRequestId: req.awsRequestId }),
 		method,
 		path,

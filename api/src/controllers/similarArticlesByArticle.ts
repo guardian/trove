@@ -4,6 +4,7 @@ import { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
 import { z } from 'zod';
+import { getLogger } from '../logger.ts';
 import type { SearchField } from './lib/request.ts';
 import { BaseSimilarArticlesRequest, NonEmptyString } from './lib/request.ts';
 import type { SimilarArticle } from './lib/search.ts';
@@ -13,7 +14,6 @@ import {
 	parseSimilarArticleHits,
 	vectorPath,
 } from './lib/search.ts';
-import { getLogger } from '../logger.ts';
 
 export const SimilarArticlesRequest = z.strictObject({
 	...BaseSimilarArticlesRequest.shape,
@@ -83,6 +83,15 @@ export const findSimilarArticles = async (
 	client: AOSSClient,
 	request: SimilarArticlesRequest,
 ): Promise<SimilarArticle[]> => {
+	const { articleId, k, searchFields } = request;
+	const logger = getLogger();
+
+	logger.log({
+		message: 'Finding similar articles',
+		articleId,
+		k,
+		searchFields,
+	});
 	const articleLookupResponse = await client
 		.get(buildArticleLookupRequest(request))
 		.catch((error: unknown) => {
@@ -98,7 +107,7 @@ export const findSimilarArticles = async (
 	);
 	const results = parseSimilarArticleHits(similarArticleResponse.body);
 
-	getLogger().log({
+	logger.log({
 		message: 'Found similar articles',
 		articleId: request.articleId,
 		searchFields: request.searchFields,
