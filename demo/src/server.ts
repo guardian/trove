@@ -34,6 +34,7 @@ import {
 	sourceFilter,
 	toDoc,
 } from './search.ts';
+import { guardianRelated } from './onwards.ts';
 import { summarise } from './vec.ts';
 
 const app = express();
@@ -93,6 +94,9 @@ route('post', '/api/search', async (body) =>
 );
 route('post', '/api/compare', async (body) => compare(await withImage(body)));
 route('post', '/api/similar', async (body) => similar(body as never));
+route('get', '/api/guardian-related', async (q) =>
+	guardianRelated(String(q.id)),
+);
 route('post', '/api/algebra', async (body) => algebra(body as never));
 route('post', '/api/interpolate', async (body) => interpolate(body as never));
 route('post', '/api/atlas', async (body) => atlas(body));

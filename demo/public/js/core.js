@@ -247,7 +247,7 @@ export function card(r, opts = {}) {
 	const highlight = r.highlight?.['headline.value']?.[0];
 	return `<div class="card ${opts.compact ? 'compact' : ''}" data-id="${esc(r.id)}" style="--pillar:${pillar}">
 		<div class="rank">${r.rank ?? ''}</div>
-		<div class="thumb" data-thumb="${esc(r.id)}"></div>
+		<div class="thumb" data-thumb="${esc(r.id)}"${r.thumbnail ? ` data-done="1" style="background-image:url('${esc(r.thumbnail)}')"` : ''}></div>
 		<div>
 			<a class="headline" href="https://www.theguardian.com/${esc(r.id)}" target="_blank" rel="noreferrer">${highlight ? sanitiseHighlight(highlight) : esc(r.headline)}</a>
 			${opts.compact ? '' : `<div class="standfirst">${esc(stripHtml(r.standfirst))}</div>`}
