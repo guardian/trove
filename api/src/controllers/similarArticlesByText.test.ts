@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { articleIndices } from 'datastore/indices';
+import { similarArticleSourceFields } from './lib/search.ts';
 import {
 	buildSimilarArticlesByTextRequest,
 	SimilarArticlesByTextRequest,
@@ -34,7 +35,7 @@ void describe('buildSimilarArticlesByTextRequest', () => {
 			index: articleIndices.v1.name,
 			body: {
 				size: 5,
-				_source: false,
+				_source: similarArticleSourceFields,
 				query: {
 					knn: {
 						'headline.embeddings.marengo_3_0': {

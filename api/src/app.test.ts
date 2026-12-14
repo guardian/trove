@@ -45,6 +45,26 @@ const article: ArticleV1 = {
 	firstPublicationDate: '2026-01-01T00:00:00Z',
 };
 
+const similarHit = {
+	_id: 'world/2026/jan/02/similar',
+	_score: 0.9,
+	_source: {
+		headline: { value: 'A similar headline' },
+		firstPublicationDate: '2026-01-02T00:00:00Z',
+		toneTagIds: ['tone/news'],
+		keywordTagIds: ['world/world'],
+	},
+};
+
+const similarResult = {
+	id: 'world/2026/jan/02/similar',
+	similarityScore: 0.9,
+	headline: 'A similar headline',
+	firstPublicationDate: '2026-01-02T00:00:00Z',
+	toneTagIds: ['tone/news'],
+	keywordTagIds: ['world/world'],
+};
+
 void describe('createExpressApp', () => {
 	void it('responds OK to /healthcheck', async (t) => {
 		const port = await startServer(t);
@@ -81,12 +101,7 @@ void describe('createExpressApp', () => {
 				Promise.resolve({
 					body: {
 						hits: {
-							hits: [
-								{
-									_id: 'world/2026/jan/02/similar',
-									_score: 0.9,
-								},
-							],
+							hits: [similarHit],
 						},
 					},
 				});
@@ -100,7 +115,7 @@ void describe('createExpressApp', () => {
 
 			assert.equal(response.status, 200);
 			assert.deepEqual(await response.json(), {
-				results: [{ id: 'world/2026/jan/02/similar', similarityScore: 0.9 }],
+				results: [similarResult],
 			});
 		});
 
@@ -150,7 +165,7 @@ void describe('createExpressApp', () => {
 				Promise.resolve({
 					body: {
 						hits: {
-							hits: [{ _id: 'world/2026/jan/02/similar', _score: 0.9 }],
+							hits: [similarHit],
 						},
 					},
 				}),
@@ -190,7 +205,7 @@ void describe('createExpressApp', () => {
 
 			assert.equal(response.status, 200);
 			assert.deepEqual(await response.json(), {
-				results: [{ id: 'world/2026/jan/02/similar', similarityScore: 0.9 }],
+				results: [similarResult],
 			});
 		});
 

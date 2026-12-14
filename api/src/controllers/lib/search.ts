@@ -50,7 +50,7 @@ export const buildKnnSearchRequest = (
 		index: articleIndices.v1.name,
 		body: {
 			size: k,
-			_source: false,
+			_source: similarArticleSourceFields,
 			query: {
 				knn: {
 					[vectorPath(field)]: {
@@ -69,17 +69,49 @@ export const buildKnnSearchRequest = (
 	};
 };
 
+/** The `_source` fields returned with each similar article, so callers can display them without calling CAPI. */
+export const similarArticleSourceFields = [
+	'headline.value',
+	'standfirst.value',
+	'firstPublicationDate',
+	'toneTagIds',
+	'keywordTagIds',
+];
+
 const similarArticleHit = z.object({
 	_id: z.string(),
 	_score: z.number(),
+	_source: z.object({
+		headline: z.object({ value: z.string() }),
+		standfirst: z.object({ value: z.string() }).optional(),
+		firstPublicationDate: z.iso.datetime(),
+		toneTagIds: z.array(z.string()),
+		keywordTagIds: z.array(z.string()),
+	}),
 });
 
-export type SimilarArticle = { id: string; similarityScore: number };
+export type SimilarArticle = {
+	id: string;
+	similarityScore: number;
+	headline: string;
+	standfirst?: string;
+	firstPublicationDate: string;
+	toneTagIds: string[];
+	keywordTagIds: string[];
+};
 
 export const parseSimilarArticleHits = (
 	response: AOSSApi.Search_ResponseBody,
 ): SimilarArticle[] =>
 	response.hits.hits.map((hit) => {
-		const { _id, _score } = similarArticleHit.parse(hit);
-		return { id: _id, similarityScore: _score };
+		const { _id, _score, _source } = similarArticleHit.parse(hit);
+		return {
+			id: _id,
+			similarityScore: _score,
+			headline: _source.headline.value,
+			standfirst: _source.standfirst?.value,
+			firstPublicationDate: _source.firstPublicationDate,
+			toneTagIds: _source.toneTagIds,
+			keywordTagIds: _source.keywordTagIds,
+		};
 	});

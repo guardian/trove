@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { API as AOSSApi } from '@opensearch-project/opensearch';
 import { articleIndices } from 'datastore/indices';
 import { BaseSimilarArticlesRequest, SearchFilters } from './request.ts';
-import { buildFilterClauses, buildKnnSearchRequest } from './search.ts';
+import {
+	buildFilterClauses,
+	buildKnnSearchRequest,
+	parseSimilarArticleHits,
+	similarArticleSourceFields,
+} from './search.ts';
 
 const request = BaseSimilarArticlesRequest.parse({
 	k: 5,
@@ -71,7 +77,7 @@ void describe('buildKnnSearchRequest', () => {
 		index: articleIndices.v1.name,
 		body: {
 			size: 5,
-			_source: false,
+			_source: similarArticleSourceFields,
 			query: {
 				knn: {
 					'headline.embeddings.marengo_3_0': {
@@ -109,6 +115,38 @@ void describe('buildKnnSearchRequest', () => {
 		assert.deepEqual(
 			buildKnnSearchRequest(request, vector, { mustNot }),
 			knnSearchRequest({ filter: [], must_not: mustNot }),
+		);
+	});
+});
+
+void describe('parseSimilarArticleHits', () => {
+	void it('flattens each hit and its display fields', () => {
+		const hit = {
+			_id: 'world/2026/jan/01/a-headline',
+			_score: 0.9,
+			_source: {
+				headline: { value: 'A headline' },
+				firstPublicationDate: '2026-01-01T09:00:00.000Z',
+				toneTagIds: ['tone/news'],
+				keywordTagIds: ['world/world'],
+			},
+		};
+
+		assert.deepEqual(
+			parseSimilarArticleHits({
+				hits: { hits: [hit] },
+			} as AOSSApi.Search_ResponseBody),
+			[
+				{
+					id: 'world/2026/jan/01/a-headline',
+					similarityScore: 0.9,
+					headline: 'A headline',
+					standfirst: undefined,
+					firstPublicationDate: '2026-01-01T09:00:00.000Z',
+					toneTagIds: ['tone/news'],
+					keywordTagIds: ['world/world'],
+				},
+			],
 		);
 	});
 });
