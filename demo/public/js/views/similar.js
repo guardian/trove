@@ -14,18 +14,12 @@ import {
 	state,
 	store,
 	toast,
+	toId,
 } from '../core.js';
 import { filterPanel, onFiltersChange } from '../filters.js';
-import { matrix } from '../charts.js';
 
 let el;
 let current;
-
-const toId = (s) =>
-	s
-		.trim()
-		.replace(/^https?:\/\/(www\.)?theguardian\.com\//, '')
-		.replace(/[?#].*$/, '');
 
 let side = 'headlineAndStandfirst';
 
@@ -164,19 +158,9 @@ async function run(id) {
 			})),
 		]);
 		const src = r.source;
-		out.innerHTML = `<div class="grid" style="grid-template-columns:minmax(0,1fr) 420px;align-items:start">
-			<div>${card({ ...src, rank: '★' })}</div>
-			<div class="panel"><h4>Field-to-field cosine (this article)</h4>${matrix(src.fieldCosine.fields.map(shortField), src.fieldCosine.matrix, { lo: 0.3, hi: 1 })}
-			<div class="small muted mono" style="margin-top:6px">‖v‖: ${Object.entries(
-				src.norms,
-			)
-				.map(([f, n]) => `${shortField(f)} ${fmt(n, 4)}`)
-				.join(' · ')}</div></div>
-		</div>
+		out.innerHTML = `<div>${card({ ...src, rank: '★' })}</div>
 		<div class="grid mt cols" style="grid-template-columns:repeat(2, minmax(0,1fr));align-items:start"></div>
-		<div class="panel mt"><h4>Do the fields agree?</h4><table><tr><th>Field A</th><th>Field B</th><th class="num">Jaccard@${store.settings.size}</th><th class="num">RBO</th></tr>
-		${r.agreement.map((a) => `<tr><td>${a.a}</td><td>${a.b}</td><td class="num">${fmt(a.jaccard, 2)}</td><td class="num">${fmt(a.rbo, 2)}</td></tr>`).join('')}</table>
-		<p class="small muted">Trove's lists are k-NN queries using one of the article's <i>stored</i> vectors, so no Bedrock call is needed. The Guardian's picks replay dotcom-rendering's onward logic (story package, then series, then popular in tag, then CAPI related) for a UK reader who isn't ad-free. Total ${ms(Math.max(r.timings.total, g.timings?.total ?? 0))}.</p></div>`;
+		<p class="small muted">Trove's lists are k-NN queries using one of the article's <i>stored</i> vectors, so no Bedrock call is needed. The Guardian's picks replay dotcom-rendering's onward logic (story package, then series, then popular in tag, then CAPI related) for a UK reader who isn't ad-free. Total ${ms(Math.max(r.timings.total, g.timings?.total ?? 0))}.</p>`;
 		renderColumns(r, g);
 		hydrateThumbs(out);
 		inspect([...r.traces, ...(g.traces ?? [])], { total: r.timings.total });

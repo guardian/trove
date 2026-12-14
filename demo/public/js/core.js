@@ -82,6 +82,13 @@ export const stripHtml = (s) => {
 };
 export const fmt = (n, d = 3) =>
 	n === undefined || n === null || Number.isNaN(n) ? '–' : Number(n).toFixed(d);
+/** An article id from an id or a theguardian.com URL. */
+export const toId = (s) =>
+	s
+		.trim()
+		.replace(/^https?:\/\/(www\.)?theguardian\.com\//, '')
+		.replace(/[?#].*$/, '');
+
 export const ms = (n) =>
 	n === undefined || n === null || Number.isNaN(n)
 		? '–'
