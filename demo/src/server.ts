@@ -15,6 +15,7 @@ import {
 	embedStats,
 	setCacheEnabled,
 } from './embed.ts';
+import { guardianRelated } from './onwards.ts';
 import {
 	endpoint,
 	getClient,
@@ -34,7 +35,6 @@ import {
 	sourceFilter,
 	toDoc,
 } from './search.ts';
-import { guardianRelated } from './onwards.ts';
 import { summarise } from './vec.ts';
 
 const app = express();

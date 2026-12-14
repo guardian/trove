@@ -163,7 +163,7 @@ export async function guardianRelated(id: string) {
 			(error: unknown) => {
 				// Frontend answers 404 when there's nothing to show
 				if (error instanceof Error && error.message.startsWith('404')) {
-					return {} as OnwardsResponse;
+					return {};
 				}
 				throw error;
 			},
