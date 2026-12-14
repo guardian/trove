@@ -73,7 +73,7 @@ async function load() {
 					})),
 					{ colour: '#c792ea' },
 				)}</div>
-				<div class="panel"><h4>Word count</h4>${hist(wcHist, { digits: 0, colour: '#3ddc97', markers: wc['50.0'] ? [{ x: wc['50.0'], label: 'p50', colour: '#ffe500' }] : [] })}</div>
+				<div class="panel"><h4>Word count</h4>${hist(wcHist, { digits: 0, colour: '#3ddc97', markers: wc['50.0'] ? [{ x: wc['50.0'], label: 'p50', colour: '#e6a800' }] : [] })}</div>
 			</div>
 			<div class="panel"><h4>Top keyword tags</h4>${bars(
 				o.keywords

@@ -102,7 +102,7 @@ function troveColumn(r, field, guardianRanks) {
 			].join(''),
 		});
 	});
-	return `<div><h4 class="small" style="text-transform:uppercase;color:var(--accent);margin-bottom:0">Trove <select class="side">${options}</select></h4>
+	return `<div><h4 class="small" style="text-transform:uppercase;color:var(--accent-ink);margin-bottom:0">Trove <select class="side">${options}</select></h4>
 		<div class="small muted" style="margin-bottom:6px">k-NN on the article's stored ${esc(field)} vector</div>
 		<div class="results">${cards.join('')}</div></div>`;
 }

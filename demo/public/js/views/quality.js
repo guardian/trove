@@ -83,7 +83,7 @@ async function efSweep() {
 			[
 				{
 					values: rows.map((r) => r.recall),
-					colour: '#ffe500',
+					colour: '#e6a800',
 					label: `recall@${$('.rk', el).value}`,
 					dots: true,
 					width: 2,
@@ -141,7 +141,7 @@ async function bench() {
 				digits: 1,
 				colour: '#4fc3f7',
 				markers: [
-					{ x: r.rtt.p50, label: 'p50', colour: '#ffe500' },
+					{ x: r.rtt.p50, label: 'p50', colour: '#e6a800' },
 					{ x: r.rtt.p95, label: 'p95', colour: '#ff6b6b' },
 				],
 			},

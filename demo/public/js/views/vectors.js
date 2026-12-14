@@ -42,7 +42,7 @@ async function stats() {
 			${kpi('Participation ratio', fmt(sp.participationRatio, 1), 'effective dimensionality (top 64 PCs)')}
 		</div>
 		<div class="grid cols-2 mt">
-			<div class="panel"><h4>Pairwise cosine: raw <span style="color:#4fc3f7">■</span> vs mean-centred <span style="color:#ffe500">■</span></h4>
+			<div class="panel"><h4>Pairwise cosine: raw <span style="color:#4fc3f7">■</span> vs mean-centred <span style="color:#e6a800">■</span></h4>
 				${hist(r.pairwise.hist, {
 					overlay:
 						r.centredPairwise.hist.min === r.pairwise.hist.min
@@ -58,13 +58,13 @@ async function stats() {
 					],
 				})}
 				<p class="small muted">Random pairs aren't orthogonal: a shared mean direction lifts every cosine. Removing it (yellow) recovers an isotropic-looking distribution, which matters for thresholds like radial search.</p></div>
-			<div class="panel"><h4>Nearest-neighbour cosine</h4>${hist(r.nearestNeighbour.hist, { colour: '#3ddc97', markers: [{ x: r.nearestNeighbour.p50, label: 'p50', colour: '#ffe500' }] })}
+			<div class="panel"><h4>Nearest-neighbour cosine</h4>${hist(r.nearestNeighbour.hist, { colour: '#3ddc97', markers: [{ x: r.nearestNeighbour.p50, label: 'p50', colour: '#e6a800' }] })}
 				<p class="small muted">Cosine to each sampled doc's closest other doc in the sample: near-duplicates and live-blog updates sit on the right.</p></div>
 			<div class="panel"><h4>PCA spectrum</h4>${line(
 				[
 					{
 						values: sp.cumulative,
-						colour: '#ffe500',
+						colour: '#e6a800',
 						label: 'cumulative',
 						dots: false,
 					},

@@ -153,7 +153,7 @@ function filtersSummary() {
 		s.mmr?.enabled ? `MMR λ=${s.mmr.lambda}` : '',
 		s.decay?.enabled ? `decay ${s.decay.halfLifeDays}d` : '',
 		n
-			? `<b style="color:var(--accent)">${n} filter${n > 1 ? 's' : ''}</b>`
+			? `<b style="color:var(--accent-ink)">${n} filter${n > 1 ? 's' : ''}</b>`
 			: '',
 	].filter(Boolean);
 	$('#filters-summary').innerHTML = bits.join(' · ');

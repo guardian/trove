@@ -130,7 +130,7 @@ function draw() {
 			const [x, y] = toScreen(res.x, res.y, g);
 			return { res, x, y };
 		});
-		ctx.strokeStyle = 'rgba(255,229,0,0.3)';
+		ctx.strokeStyle = 'rgba(5,41,98,0.3)';
 		ctx.lineWidth = 1;
 		resultScreen.slice(0, 10).forEach((s) => {
 			ctx.beginPath();
@@ -152,8 +152,9 @@ function draw() {
 				ctx.font = '700 10px Inter, sans-serif';
 				ctx.textAlign = 'left';
 				ctx.lineWidth = 3;
+				ctx.strokeStyle = '#fff';
 				ctx.strokeText(String(res.rank), x + rr + 2, y - rr);
-				ctx.fillStyle = '#fff';
+				ctx.fillStyle = '#121212';
 				ctx.fillText(String(res.rank), x + rr + 2, y - rr);
 			}
 		});
@@ -164,7 +165,7 @@ function draw() {
 		if (!p) continue;
 		const i = atlas.index.get(p.id);
 		if (i === undefined) continue;
-		ctx.strokeStyle = '#fff';
+		ctx.strokeStyle = '#121212';
 		ctx.lineWidth = 2;
 		ctx.beginPath();
 		ctx.arc(sx[i], sy[i], Math.max(5, r * 2.2), 0, Math.PI * 2);
@@ -200,12 +201,12 @@ function labels(ctx, g) {
 				continue;
 			boxes.push(box);
 			ctx.lineWidth = 4;
-			ctx.strokeStyle = 'rgba(6,8,12,0.85)';
+			ctx.strokeStyle = 'rgba(255,255,255,0.9)';
 			ctx.strokeText(rg.label, x, y);
 			ctx.fillStyle =
 				colourBy === 'region' && tier.regions === atlas.regions
 					? palette[rg.id % palette.length]
-					: '#f2f4f8';
+					: '#121212';
 			ctx.fillText(rg.label, x, y);
 		}
 	}

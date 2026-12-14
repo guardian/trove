@@ -29,7 +29,7 @@ export function bars(
 /** Vertical columns, e.g. a time series. */
 export function columns(
 	items,
-	{ width: W = 600, height = 140, colour = '#ffe500', labelEvery } = {},
+	{ width: W = 600, height = 140, colour = '#e6a800', labelEvery } = {},
 ) {
 	const m = Math.max(1, ...items.map((i) => i.value));
 	const n = items.length || 1;
@@ -54,7 +54,7 @@ export function hist(
 		width: W = 600,
 		colour = '#4fc3f7',
 		overlay,
-		overlayColour = '#ffe500',
+		overlayColour = '#e6a800',
 		height = 140,
 		markers = [],
 		digits = 2,
@@ -83,7 +83,7 @@ export function hist(
 	${markers
 		.map(
 			(mk) =>
-				`<line x1="${x(mk.x)}" x2="${x(mk.x)}" y1="0" y2="${height}" stroke="${mk.colour ?? '#fff'}" stroke-dasharray="3 3"/><text x="${x(mk.x) + 4}" y="10" style="fill:${mk.colour ?? '#fff'}">${esc(mk.label)}</text>`,
+				`<line x1="${x(mk.x)}" x2="${x(mk.x)}" y1="0" y2="${height}" stroke="${mk.colour ?? '#333'}" stroke-dasharray="3 3"/><text x="${x(mk.x) + 4}" y="10" style="fill:${mk.colour ?? '#333'}">${esc(mk.label)}</text>`,
 		)
 		.join('')}
 	<text x="0" y="${height + 13}">${fmt(h.min, digits)}</text>

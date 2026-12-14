@@ -25,7 +25,7 @@ const presets = [
 ];
 const cols = [
 	{ key: 'semantic', title: 'Semantic (k-NN)', colour: '#4fc3f7' },
-	{ key: 'hybrid', title: 'Hybrid', colour: '#ffe500' },
+	{ key: 'hybrid', title: 'Hybrid', colour: '#e6a800' },
 	{ key: 'lexical', title: 'Keyword (BM25)', colour: '#ff9f43' },
 ];
 let el;

@@ -147,7 +147,7 @@ async function interpolate() {
 			.map(
 				(
 					c,
-				) => `<div class="col"><div class="mono small" style="text-align:center;color:${c.t < 0.5 ? 'var(--accent)' : c.t > 0.5 ? 'var(--accent-2)' : 'var(--text)'}">t=${c.t.toFixed(2)}</div>
+				) => `<div class="col"><div class="mono small" style="text-align:center;color:${c.t < 0.5 ? 'var(--accent-ink)' : c.t > 0.5 ? 'var(--accent-2)' : 'var(--text)'}">t=${c.t.toFixed(2)}</div>
 				${c.results
 					.map((x) => {
 						const lean = x.cosA !== undefined ? x.cosA - x.cosB : 0;
