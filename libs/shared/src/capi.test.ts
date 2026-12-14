@@ -16,30 +16,42 @@ void describe('fetchContent', () => {
 			Promise.resolve(new Response(body)),
 		);
 
-		const content = await fetchContent(
-			`${sampleContent.apiUrl}?show-blocks=all`,
-			'my-key',
-		);
+		const content = await fetchContent(sampleContent.id, 'my-key');
 
 		assert.equal(content?.id, sampleContent.id);
 		const url = fetchMock.mock.calls[0]?.arguments[0] as URL;
+		assert.equal(url.href.split('?')[0], sampleContent.apiUrl);
 		assert.equal(url.searchParams.get('format'), 'thrift');
 		assert.equal(url.searchParams.get('api-key'), 'my-key');
-		assert.equal(url.searchParams.has('show-blocks'), false);
+	});
+
+	void it('always requests CAPI, whatever the ID', async (t) => {
+		const fetchMock = t.mock.method(globalThis, 'fetch', () =>
+			Promise.resolve(new Response('gone', { status: 404 })),
+		);
+		for (const id of ['/evil.com/x', '@evil.com', '../../x', 'x?y=1#z']) {
+			await fetchContent(id, 'my-key');
+		}
+		for (const call of fetchMock.mock.calls) {
+			assert.equal(
+				(call.arguments[0] as URL).origin,
+				'https://content.guardianapis.com',
+			);
+		}
 	});
 
 	void it('returns undefined for content that no longer exists', async (t) => {
 		t.mock.method(globalThis, 'fetch', () =>
 			Promise.resolve(new Response('gone', { status: 404 })),
 		);
-		assert.equal(await fetchContent(sampleContent.apiUrl, 'my-key'), undefined);
+		assert.equal(await fetchContent(sampleContent.id, 'my-key'), undefined);
 	});
 
 	void it('throws on a non-2xx response', async (t) => {
 		t.mock.method(globalThis, 'fetch', () =>
 			Promise.resolve(new Response('nope', { status: 500 })),
 		);
-		await assert.rejects(fetchContent(sampleContent.apiUrl, 'my-key'), /500/);
+		await assert.rejects(fetchContent(sampleContent.id, 'my-key'), /500/);
 	});
 });
 
