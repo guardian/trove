@@ -73,6 +73,12 @@ export const buildKnnSearchRequest = (
 export const similarArticleSourceFields = [
 	'headline.value',
 	'standfirst.value',
+	'byline',
+	'articleType',
+	'sectionId',
+	'pillarId',
+	'wordCount',
+	'webPublicationDate',
 	'firstPublicationDate',
 	'toneTagIds',
 	'keywordTagIds',
@@ -84,6 +90,12 @@ const similarArticleHit = z.object({
 	_source: z.object({
 		headline: z.object({ value: z.string() }),
 		standfirst: z.object({ value: z.string() }).optional(),
+		byline: z.string().optional(),
+		articleType: z.enum(['article', 'liveblog']),
+		sectionId: z.string(),
+		pillarId: z.string().optional(),
+		wordCount: z.number(),
+		webPublicationDate: z.iso.datetime(),
 		firstPublicationDate: z.iso.datetime(),
 		toneTagIds: z.array(z.string()),
 		keywordTagIds: z.array(z.string()),
@@ -95,6 +107,12 @@ export type SimilarArticle = {
 	similarityScore: number;
 	headline: string;
 	standfirst?: string;
+	byline?: string;
+	articleType: 'article' | 'liveblog';
+	sectionId: string;
+	pillarId?: string;
+	wordCount: number;
+	webPublicationDate: string;
 	firstPublicationDate: string;
 	toneTagIds: string[];
 	keywordTagIds: string[];
@@ -110,6 +128,12 @@ export const parseSimilarArticleHits = (
 			similarityScore: _score,
 			headline: _source.headline.value,
 			standfirst: _source.standfirst?.value,
+			byline: _source.byline,
+			articleType: _source.articleType,
+			sectionId: _source.sectionId,
+			pillarId: _source.pillarId,
+			wordCount: _source.wordCount,
+			webPublicationDate: _source.webPublicationDate,
 			firstPublicationDate: _source.firstPublicationDate,
 			toneTagIds: _source.toneTagIds,
 			keywordTagIds: _source.keywordTagIds,
