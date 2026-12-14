@@ -10,8 +10,10 @@ import {
 	hydrateThumbs,
 	inspect,
 	pillarColour,
+	state,
 	store,
 } from '../core.js';
+import { filterPanel, onFiltersChange } from '../filters.js';
 import { matrix } from '../charts.js';
 
 const presets = [
@@ -62,6 +64,8 @@ const interpPresets = [
 ];
 
 let el;
+// The last action, run again when the filters change
+let last;
 let terms = structuredClone(presets[0].terms);
 
 const termLabel = (t) =>
@@ -98,6 +102,7 @@ function renderTerms() {
 }
 
 async function run() {
+	last = run;
 	const valid = terms.filter((t) => t.articleId || t.text?.trim());
 	if (!valid.length) return;
 	const out = $('.out', el);
@@ -123,6 +128,7 @@ async function run() {
 }
 
 async function interpolate() {
+	last = interpolate;
 	const a = $('.ia', el).value.trim();
 	const b = $('.ib', el).value.trim();
 	if (!a || !b) return;
@@ -161,7 +167,8 @@ async function interpolate() {
 
 function mount(root) {
 	el = root;
-	el.innerHTML = `<div class="grid cols-2" style="align-items:start">
+	el.innerHTML = `<div class="filter-slot"></div>
+	<div class="grid cols-2" style="align-items:start">
 		<div class="panel"><h3>Vector algebra</h3>
 			<div class="chips" style="margin-bottom:10px">${presets.map((p, i) => `<span class="chip" data-p="${i}">${esc(p.label)}</span>`).join('')}</div>
 			<div class="stack terms"></div>
@@ -200,6 +207,8 @@ function mount(root) {
 	};
 	$('button.go', el).onclick = run;
 	$('button.igo', el).onclick = interpolate;
+	filterPanel($('.filter-slot', el), { id: 'algebra' });
+	onFiltersChange(() => state.current === 'algebra' && last?.());
 	renderTerms();
 }
 

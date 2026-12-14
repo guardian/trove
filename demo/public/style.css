@@ -985,3 +985,228 @@ nav button {
 	padding: 2px;
 	border-radius: 6px;
 }
+
+/* Filter panel (js/filters.js) and typeahead combobox (js/combobox.js) */
+.filter-slot:not(:empty) {
+	margin-bottom: 16px;
+}
+.hero .filter-slot:not(:empty) {
+	margin-bottom: 0;
+}
+.filters {
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	padding: 8px 12px;
+}
+.filters-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.filters-toggle {
+	background: none;
+	border: none;
+	padding: 2px 0;
+	font-weight: 600;
+	color: var(--text);
+}
+.filters-toggle .count {
+	color: var(--accent);
+}
+.filters-pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+}
+.fpill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 12px;
+	padding: 2px 4px 2px 10px;
+	border-radius: 99px;
+	background: rgba(79, 195, 247, 0.12);
+	border: 1px solid var(--accent-2);
+	color: var(--text);
+}
+.fpill button,
+.fchip button {
+	background: none;
+	border: none;
+	padding: 0 4px;
+	color: inherit;
+	font-size: 12px;
+	line-height: 1.4;
+}
+.fpill button:hover,
+.fchip-x:hover {
+	color: var(--bad);
+}
+.filters-body {
+	margin-top: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+.filters-body[hidden] {
+	display: none;
+}
+.fgroup h5 {
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--accent);
+}
+.fgroup h5 .help {
+	text-transform: none;
+	letter-spacing: 0;
+	font-weight: 400;
+	margin-left: 6px;
+}
+.fgrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 10px 16px;
+}
+.ffield {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.ffield-head {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	font-size: 12px;
+}
+.ffield-head .mono {
+	font-size: 10px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	flex: 1;
+}
+.ffield > input,
+.ffield > select {
+	width: 100%;
+}
+.frange {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	gap: 6px;
+	align-items: center;
+}
+.frange input {
+	width: 100%;
+	min-width: 0;
+}
+.chip.neg {
+	color: var(--bad);
+	border-color: var(--bad);
+	text-decoration: line-through;
+}
+.combo {
+	position: relative;
+}
+.combo-box {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 3px 4px;
+	cursor: text;
+}
+.combo-box:focus-within {
+	border-color: var(--accent-2);
+}
+.combo-box input,
+.combo-box input:focus {
+	flex: 1;
+	min-width: 90px;
+	border: none;
+	background: transparent;
+	padding: 3px 4px;
+	outline: none;
+}
+.fchip {
+	display: inline-flex;
+	align-items: center;
+	font-size: 12px;
+	border-radius: 4px;
+	background: var(--accent-2);
+	color: #111;
+	max-width: 100%;
+}
+.fchip-toggle {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.fchip.neg {
+	background: var(--bad);
+}
+.combo-list {
+	position: absolute;
+	z-index: 60;
+	left: 0;
+	right: 0;
+	top: calc(100% + 2px);
+	margin: 0;
+	padding: 4px 0;
+	list-style: none;
+	max-height: 280px;
+	overflow-y: auto;
+	background: var(--panel-2);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.combo-list li {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 5px 10px;
+	font-size: 13px;
+	cursor: pointer;
+}
+.combo-list li.active,
+.combo-list li[data-i]:hover {
+	background: rgba(79, 195, 247, 0.18);
+}
+.combo-list .combo-empty {
+	color: var(--muted);
+	cursor: default;
+	font-size: 12px;
+}
+.combo-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1;
+}
+.combo-sub {
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.combo-count {
+	font-family: var(--mono);
+	font-size: 11px;
+	color: var(--accent);
+}
+.combo-count.zero {
+	color: var(--muted);
+}

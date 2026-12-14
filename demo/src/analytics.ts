@@ -5,6 +5,7 @@ import {
 	vectorPath,
 } from './config.ts';
 import { embedText } from './embed.ts';
+import { buildFilter, type Filters } from './filters.ts';
 import {
 	abbreviateVectors,
 	count,
@@ -14,8 +15,6 @@ import {
 	tryCall,
 } from './os.ts';
 import {
-	buildFilter,
-	type Filters,
 	knnBody,
 	mergeSettings,
 	sourceFilter,

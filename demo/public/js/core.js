@@ -8,7 +8,8 @@ export const state = {
 };
 
 const SETTINGS_KEY = 'trove-demo-settings-v1';
-const FILTERS_KEY = 'trove-demo-filters-v1';
+// v2: filters keyed by OpenSearch field path, see src/filters.ts
+const FILTERS_KEY = 'trove-demo-filters-v2';
 
 export const store = {
 	settings: JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null'),
@@ -23,12 +24,35 @@ const listeners = new Set();
 export const onSettingsChange = (fn) => listeners.add(fn);
 
 /** Only filters with values, so requests stay readable in the inspector. */
-export const activeFilters = () =>
-	Object.fromEntries(
-		Object.entries(store.filters).filter(([, v]) =>
-			Array.isArray(v) ? v.length : v !== '' && v != null,
-		),
+export const activeFilters = () => pruneFilters(store.filters);
+
+const filled = (v) => v !== undefined && v !== null && v !== '';
+
+export function pruneFilters(f = {}) {
+	const fields = {};
+	for (const [path, v] of Object.entries(f.fields ?? {})) {
+		if (typeof v === 'string') {
+			if (v.trim()) fields[path] = v.trim();
+		} else if (typeof v === 'boolean') {
+			fields[path] = v;
+		} else if (v && typeof v === 'object') {
+			const o = {};
+			if (v.include?.length) o.include = v.include;
+			if (v.exclude?.length) o.exclude = v.exclude;
+			if (v.all && v.include?.length > 1) o.all = true;
+			if (filled(v.gte)) o.gte = v.gte;
+			if (filled(v.lte)) o.lte = v.lte;
+			if (Object.keys(o).length) fields[path] = o;
+		}
+	}
+	const exists = Object.fromEntries(
+		Object.entries(f.exists ?? {}).filter(([, v]) => typeof v === 'boolean'),
 	);
+	return {
+		...(Object.keys(fields).length ? { fields } : {}),
+		...(Object.keys(exists).length ? { exists } : {}),
+	};
+}
 
 export async function api(path, body) {
 	const res = await fetch(`/api/${path}`, {

@@ -15,6 +15,7 @@ import {
 	embedStats,
 	setCacheEnabled,
 } from './embed.ts';
+import { filterFields } from './filters.ts';
 import { guardianRelated } from './onwards.ts';
 import {
 	endpoint,
@@ -35,6 +36,7 @@ import {
 	sourceFilter,
 	toDoc,
 } from './search.ts';
+import { suggest } from './suggest.ts';
 import { summarise } from './vec.ts';
 
 const app = express();
@@ -85,6 +87,7 @@ route('get', '/api/config', async () => {
 		model: config.model,
 		fields: embeddedFields,
 		defaults: defaultSettings,
+		filterFields,
 		capi: await capiAvailable(),
 	};
 });
@@ -107,6 +110,7 @@ route('post', '/api/atlas/locate', async (body) =>
 route('post', '/api/recall', async (body) => recall(body));
 route('post', '/api/bench', async (body) => bench(body));
 route('post', '/api/raw', async (body) => raw(body as never));
+route('get', '/api/suggest', async (q) => suggest(q));
 route('get', '/api/overview', async () => overview());
 route('get', '/api/vector-stats', async (q) =>
 	vectorStats({

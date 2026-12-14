@@ -11,9 +11,11 @@ import {
 	inspect,
 	ms,
 	shortField,
+	state,
 	store,
 	toast,
 } from '../core.js';
+import { filterPanel, onFiltersChange } from '../filters.js';
 import { matrix } from '../charts.js';
 
 let el;
@@ -198,7 +200,8 @@ function mount(root) {
 		<input class="q sid" placeholder="Article id or theguardian.com URL"/>
 		<button class="go primary">More like this</button><button class="rnd">🎲 Random</button></div>
 		<div class="row small"><label class="check"><input type="checkbox" class="xsec"/> Exclude the article's own section (find cross-section connections)</label>
-		<span class="muted">Click any neighbour to hop to it.</span></div></div>
+		<span class="muted">Click any neighbour to hop to it.</span></div>
+		<div class="filter-slot"></div></div>
 		<div class="out"><div class="empty">Pick an article: what theguardian.com shows under it, next to Trove&#39;s neighbours by headline, standfirst, both, body preview or an RRF fusion of all four.</div></div>`;
 	$('button.go', el).onclick = () => run(toId($('input.sid', el).value));
 	$('input.sid', el).addEventListener(
@@ -206,6 +209,11 @@ function mount(root) {
 		(e) => e.key === 'Enter' && run(toId(e.target.value)),
 	);
 	$('button.rnd', el).onclick = random;
+	filterPanel($('.filter-slot', el), {
+		id: 'similar',
+		note: 'Filters Trove’s neighbours, not the Guardian’s picks.',
+	});
+	onFiltersChange(() => state.current === 'similar' && current && run(current));
 	$('.xsec', el).onchange = () => current && run(current);
 }
 

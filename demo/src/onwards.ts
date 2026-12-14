@@ -160,7 +160,7 @@ export async function guardianRelated(id: string) {
 		trails = a.storyPackage?.trails ?? [];
 	} else if (decision.url) {
 		const r = await getJson<OnwardsResponse>(decision.url).catch(
-			(error: unknown) => {
+			(error: unknown): OnwardsResponse => {
 				// Frontend answers 404 when there's nothing to show
 				if (error instanceof Error && error.message.startsWith('404')) {
 					return {};

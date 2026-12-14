@@ -5,6 +5,7 @@ import {
 	vectorPath,
 } from './config.ts';
 import { embed, type EmbedInput } from './embed.ts';
+import { buildFilter, type Filters, withExcluded } from './filters.ts';
 import { getDoc, type Hit, search, type SearchBody } from './os.ts';
 import {
 	add,
@@ -17,19 +18,6 @@ import {
 	slerp,
 	type Vec,
 } from './vec.ts';
-
-export type Filters = {
-	sections?: string[];
-	excludeSections?: string[];
-	pillars?: string[];
-	tones?: string[];
-	keywordTag?: string;
-	from?: string;
-	to?: string;
-	minWords?: number;
-	maxWords?: number;
-	excludeIds?: string[];
-};
 
 export type Settings = {
 	field: EmbeddedField;
@@ -187,53 +175,6 @@ export const sourceFilter = (withVectors: EmbeddedField[] = []) => ({
 		.filter((f) => !withVectors.includes(f))
 		.map((f) => vectorPath(f)),
 });
-
-export const buildFilter = (f: Filters = {}): unknown[] => {
-	const clauses: unknown[] = [];
-	if (f.sections?.length) {
-		clauses.push({ terms: { sectionId: f.sections } });
-	}
-	if (f.pillars?.length) {
-		clauses.push({ terms: { pillarId: f.pillars } });
-	}
-	if (f.tones?.length) {
-		clauses.push({ terms: { toneTagIds: f.tones } });
-	}
-	if (f.keywordTag) {
-		clauses.push({ term: { keywordTagIds: f.keywordTag } });
-	}
-	if (f.from || f.to) {
-		clauses.push({
-			range: {
-				webPublicationDate: {
-					...(f.from ? { gte: f.from } : {}),
-					...(f.to ? { lte: f.to } : {}),
-				},
-			},
-		});
-	}
-	if (f.minWords || f.maxWords) {
-		clauses.push({
-			range: {
-				wordCount: {
-					...(f.minWords ? { gte: f.minWords } : {}),
-					...(f.maxWords ? { lte: f.maxWords } : {}),
-				},
-			},
-		});
-	}
-	const mustNot: unknown[] = [];
-	if (f.excludeIds?.length) {
-		mustNot.push({ ids: { values: f.excludeIds } });
-	}
-	if (f.excludeSections?.length) {
-		mustNot.push({ terms: { sectionId: f.excludeSections } });
-	}
-	if (mustNot.length) {
-		clauses.push({ bool: { must_not: mustNot } });
-	}
-	return clauses;
-};
 
 const filterQuery = (clauses: unknown[]) =>
 	clauses.length ? { bool: { filter: clauses } } : undefined;
@@ -768,14 +709,14 @@ export async function similar(params: {
 	const fields = (
 		params.fields?.length ? params.fields : embeddedFields
 	).filter((f) => a.vectors[f]);
-	const filters: Filters = {
+	const withoutSelf: Filters = {
 		...params.filters,
 		excludeIds: [params.id, ...(params.filters?.excludeIds ?? [])],
-		excludeSections:
-			params.excludeSameSection && a.doc.sectionId
-				? [a.doc.sectionId]
-				: params.filters?.excludeSections,
 	};
+	const filters =
+		params.excludeSameSection && a.doc.sectionId
+			? withExcluded(withoutSelf, 'sectionId', [a.doc.sectionId])
+			: withoutSelf;
 	const traces: RequestTrace[] = [];
 	const perField = await Promise.all(
 		fields.map(async (field) => {

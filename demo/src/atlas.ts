@@ -1,14 +1,8 @@
 import { UMAP } from 'umap-js';
 import { type EmbeddedField, isEmbeddedField, vectorPath } from './config.ts';
+import { buildFilter, type Filters } from './filters.ts';
 import { search } from './os.ts';
-import {
-	buildFilter,
-	type Filters,
-	knnBody,
-	mergeSettings,
-	queryVector,
-	vectorOf,
-} from './search.ts';
+import { knnBody, mergeSettings, queryVector, vectorOf } from './search.ts';
 import { dot, normalize, type Vec } from './vec.ts';
 
 /**

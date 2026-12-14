@@ -30,18 +30,18 @@ region = eu-west-1
 
 AWS caps chained role sessions at an hour, but the SDK assumes the role again when they expire, so the demo works for as long as the Janus credentials do. Without `aoss:DescribeCollectionItems`, the `_cat/indices` table on the Index tab shows an error.
 
-| Env var                           | Default                                       | Purpose                                   |
-| --------------------------------- | --------------------------------------------- | ----------------------------------------- |
-| `TROVE_STAGE`                     | `LOCAL`                                       | Picks the OpenSearch endpoint             |
-| `OPENSEARCH_ENDPOINT`             | from stage                                    | Override the endpoint                     |
-| `TROVE_INDEX`                     | `articles-v1`                                 | Index or alias to query                   |
-| `PORT`                            | `4000`                                        |                                           |
-| `CAPI_KEY` / `CAPI_KEY_PARAMETER` | SSM `/LOCAL/content-api-trove/trove/capi-key` | Thumbnails and article metadata from CAPI |
-| `MARENGO_USD_PER_1K_TOKENS`       | `0.00007`                                     | Rough cost estimate on the Telemetry tab  |
+| Env var                           | Default                                       | Purpose                                                       |
+| --------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `TROVE_STAGE`                     | `LOCAL`                                       | Picks the OpenSearch endpoint                                 |
+| `OPENSEARCH_ENDPOINT`             | from stage                                    | Override the endpoint                                         |
+| `TROVE_INDEX`                     | `articles-v1`                                 | Index or alias to query                                       |
+| `PORT`                            | `4000`                                        |                                                               |
+| `CAPI_KEY` / `CAPI_KEY_PARAMETER` | SSM `/LOCAL/content-api-trove/trove/capi-key` | Thumbnails, article metadata and filter suggestions from CAPI |
+| `MARENGO_USD_PER_1K_TOKENS`       | `0.00007`                                     | Rough cost estimate on the Telemetry tab                      |
 
 ### Safety
 
-- **Read-only by construction.** The server only issues `_search`, `_count`, document get, mapping and `_cat` calls. The Console tab only calls `_search`.
+- **Read-only by construction.** The server only issues `_search`, `_count`, document get, mapping and `_cat` calls (filter typeahead uses `_search` aggregations). The Console tab only calls `_search`.
 - **Bedrock quota is shared** with the embedder (1000 rpm, 10 concurrent). Query embeddings are cached in memory (toggle on the Telemetry tab). Bench and recall use stored vectors, so they don't call Bedrock, but keep bench concurrency modest against PROD OpenSearch.
 
 ### OpenSearch Serverless (PROD) caveats
@@ -67,13 +67,24 @@ These have only been tested against local OpenSearch. On AOSS, the following may
 
 The **Tuning** drawer controls everything globally: field, k and candidates, ensemble fields, hybrid fusion (RRF or linear) and BM25 boosts, MMR, recency decay, filter mode (efficient vs post-filter) and filters. The **Inspector** dock shows every OpenSearch request behind the current view, with its DSL and timings.
 
+### Filters
+
+Search, Compare, Like this, Algebra, Map, Quality & perf and the Tuning drawer each have a collapsible **Filters** panel. They all edit the same filters, which are unfiltered by default. The active filters show as removable pills even when the panel is collapsed.
+
+Every field in the `ArticleV1` mapping can be filtered on, because `src/filters.ts` builds the filter list from the datastore mapping and zod schema. A new field gets a filter without any demo changes.
+
+- **Keyword fields** (section, pillar, tone and keyword tags, article type): a typeahead combobox. Values in a field are ORed. Multi-valued fields can match all of them instead. Click a chosen value to exclude it. Sections, tones and keyword tags are suggested from CAPI with the number of indexed articles for each. Without a CAPI key, or before you type, suggestions are the most common values in the index. Press Enter to use a value as typed.
+- **Text fields** (headline, standfirst, body preview, byline): a `simple_query_string`, so `"phrases"`, `-not` and `a | b` work. Byline suggests CAPI contributors.
+- **Dates and numbers**: from and to, inclusive. A date upper bound covers the whole day.
+- **Presence**: whether optional fields such as byline or standfirst must be present or missing.
+
 Keyboard shortcuts: `/` focuses search, `1`–`9` switch tabs, `t` toggles Tuning, `i` toggles the Inspector, and Ctrl/⌘+Enter runs the Console.
 
 ## Suggested demo script
 
 1. **Search**: try the vague chips (_people we lost recently_, _the planet is overheating_), then the French and Spanish ones. Open the Inspector to show the k-NN DSL and timings.
 2. **Image search**: click a card's image button, or paste an `i.guim.co.uk` URL. It is the same embedding space as text.
-3. **Tuning**: turn on MMR and watch results move. Add a section filter, then switch to post-filter to show the recall cliff.
+3. **Tuning**: turn on MMR and watch results move. Open **Filters** and add a section from the typeahead, then switch to post-filter in Tuning to show the recall cliff.
 4. **Compare**: show where semantic and lexical search disagree.
 5. **Like this** → **Algebra** → **Map** for the "wow" factor.
 6. **Vectors** and **Quality & perf** for the experts: anisotropy, hubness, the ef_search/recall trade-off and QPS.

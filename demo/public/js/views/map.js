@@ -19,6 +19,7 @@ import {
 	thumbnailOf,
 	tooltip,
 } from '../core.js';
+import { filterPanel } from '../filters.js';
 
 /**
  * A fixed, zoomable map of the latest N articles: one UMAP layout built and cached on the server. Queries and
@@ -523,6 +524,7 @@ function mount(root) {
 		<button class="build">Build map</button>
 		<button class="rebuild small" title="Fetch and lay out again, e.g. after new articles are indexed">↻ Rebuild</button>
 	</div>
+	<div class="filter-slot"></div>
 	<div class="map-wrap"><div><canvas class="map"></canvas><div class="stats small mt"></div></div>
 	<div class="stack">
 		<div class="panel"><div class="row"><input class="mq" placeholder="Find on the map, e.g. climate protest" style="flex:1"/>
@@ -536,6 +538,10 @@ function mount(root) {
 			<div class="legend mt" style="max-height:30vh;overflow:auto"></div></div>
 		<div class="small muted">Scroll to zoom, drag to pan, double-click to reset. Hover for the thumbnail, click for details, ⌘/Ctrl-click to open the article. The layout is fitted once over the sample and cached on the server; queries are projected onto it with UMAP's transform, so the map doesn't move.</div>
 	</div></div>`;
+	filterPanel($('.filter-slot', el), {
+		id: 'map',
+		note: 'The map is laid out over the filtered articles: build it again to apply changes. Located queries use the filters the map was built with.',
+	});
 	const c = $('canvas.map', el);
 	$('button.build', el).onclick = () => build();
 	$('button.rebuild', el).onclick = () => build(true);

@@ -20,6 +20,7 @@ import {
 	waterfall,
 } from '../core.js';
 import { bars, heatmap } from '../charts.js';
+import { filterPanel } from '../filters.js';
 
 const examples = [
 	{ label: 'feeling poorly this winter', text: 'feeling poorly this winter' },
@@ -226,8 +227,10 @@ function mount(root) {
 			<span class="small muted">Paste an article URL for “more like this”, or a Guardian image URL to search by image</span>
 		</div>
 		<div class="chips">${examples.map((x, i) => `<span class="chip" data-ex="${i}">${esc(x.label)}</span>`).join('')}</div>
+		<div class="filter-slot"></div>
 	</div><div class="out"><div class="empty">Every query is embedded by Marengo 3.0 (Bedrock), then searched with k-NN in OpenSearch.<br>Open <b>⚙ Tuning</b> (t) to change the retrieval pipeline, and the <b>Inspector</b> (i) to see every request.</div></div>`;
 
+	filterPanel($('.filter-slot', el), { id: 'search' });
 	const q = $('input.q', el);
 	const file = $('input[type=file]', el);
 	const dz = $('.dropzone', el);

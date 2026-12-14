@@ -63,6 +63,41 @@ export async function capiInfo(
 	);
 }
 
+const lookups = new Map<string, Promise<unknown[]>>();
+
+/** CAPI `results` for a path such as `/tags`, or none without a key. Cached, as typeahead repeats itself. */
+export async function capiResults(
+	path: string,
+	params: Record<string, string>,
+): Promise<unknown[] | undefined> {
+	const key = await capiKey();
+	if (!key) {
+		return undefined;
+	}
+	const url = new URL(path, 'https://content.guardianapis.com');
+	Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+	const cacheKey = url.toString();
+	url.searchParams.set('api-key', key);
+	let lookup = lookups.get(cacheKey);
+	if (!lookup) {
+		lookup = fetch(url).then(async (response) => {
+			if (!response.ok) {
+				throw new Error(`CAPI ${path} failed: ${response.status}`);
+			}
+			const json = (await response.json()) as {
+				response?: { results?: unknown[] };
+			};
+			return json.response?.results ?? [];
+		});
+		lookups.set(cacheKey, lookup);
+		lookup.catch(() => lookups.delete(cacheKey));
+		if (lookups.size > 2000) {
+			lookups.delete(lookups.keys().next().value!);
+		}
+	}
+	return lookup;
+}
+
 /** Downloads an image for Marengo, only from the Guardian's image hosts or a data URL. */
 export async function fetchImageBase64(url: string): Promise<string> {
 	if (url.startsWith('data:')) {

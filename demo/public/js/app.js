@@ -9,8 +9,8 @@ import {
 	state,
 	store,
 	toast,
-	activeFilters,
 } from './core.js';
+import { describeFilters, filterPanel } from './filters.js';
 import algebra from './views/algebra.js';
 import compare from './views/compare.js';
 import consoleView from './views/console.js';
@@ -45,10 +45,8 @@ const set = (obj, path, value) => {
 
 function drawer() {
 	const s = store.settings;
-	const f = store.filters;
 	const d = state.config.defaults;
 	const fields = state.config.fields;
-	const ov = state.overview;
 	const num = (path, label, help = '', attrs = '') =>
 		`<label class="field">${label}<input type="number" data-path="${path}" data-type="number" value="${get(s, path) ?? ''}" ${attrs}/>${help ? `<span class="help">${help}</span>` : ''}</label>`;
 	const slider = (path, label, min, max, step, help = '') =>
@@ -64,13 +62,6 @@ function drawer() {
 			.join(
 				'',
 			)}</select>${help ? `<span class="help">${help}</span>` : ''}</label>`;
-	const chips = (key, values) =>
-		`<div class="multi">${values
-			.map(
-				(v) =>
-					`<span class="chip ${(f[key] ?? []).includes(v.key) ? 'on' : ''}" data-filter="${key}" data-value="${esc(v.key)}">${esc(String(v.key).replace(/^(pillar|tone)\//, ''))} <span class="muted">${int(v.doc_count)}</span></span>`,
-			)
-			.join('')}</div>`;
 	$('#drawer').innerHTML = `
 	<div class="row" style="margin-bottom:12px"><h3 style="margin:0">Tuning</h3><span class="spacer"></span>
 		<button class="small" id="reset-settings">Reset</button><button class="small" id="close-drawer">✕</button></div>
@@ -116,22 +107,7 @@ function drawer() {
 		${check('decay.enabled', 'Recency decay')}
 		<div class="grid cols-2">${num('decay.halfLifeDays', 'Half-life (days)', '', 'step="0.5"')}${slider('decay.weight', 'Decay weight', 0, 1, 0.05)}</div>
 	</fieldset>
-	<fieldset><legend>Filters</legend>
-		<label class="field">Sections</label>${chips('sections', ov?.sections ?? [])}
-		<label class="field">Pillars</label>${chips(
-			'pillars',
-			(ov?.pillars ?? []).filter((p) => p.key !== '(none)'),
-		)}
-		<label class="field">Tone</label>${chips('tones', ov?.tones ?? [])}
-		<div class="grid cols-2">
-			<label class="field">Published from<input type="date" data-filter-input="from" value="${f.from ?? ''}"/></label>
-			<label class="field">Published to<input type="date" data-filter-input="to" value="${f.to ?? ''}"/></label>
-			<label class="field">Min words<input type="number" data-filter-input="minWords" value="${f.minWords ?? ''}"/></label>
-			<label class="field">Max words<input type="number" data-filter-input="maxWords" value="${f.maxWords ?? ''}"/></label>
-		</div>
-		<label class="field">Keyword tag<input data-filter-input="keywordTag" value="${esc(f.keywordTag ?? '')}" placeholder="e.g. world/ukraine"/></label>
-		<button class="small" id="clear-filters">Clear filters</button>
-	</fieldset>`;
+	<fieldset><legend>Filters</legend><div class="drawer-filters"></div></fieldset>`;
 
 	$$('#drawer [data-path]').forEach((el) =>
 		el.addEventListener('input', () => {
@@ -158,46 +134,18 @@ function drawer() {
 			store.save();
 		}),
 	);
-	$$('#drawer [data-filter]').forEach((el) =>
-		el.addEventListener('click', () => {
-			const key = el.dataset.filter;
-			const list = new Set(store.filters[key] ?? []);
-			list.has(el.dataset.value)
-				? list.delete(el.dataset.value)
-				: list.add(el.dataset.value);
-			store.filters[key] = [...list];
-			el.classList.toggle('on');
-			store.save();
-		}),
-	);
-	$$('#drawer [data-filter-input]').forEach((el) =>
-		el.addEventListener('change', () => {
-			const key = el.dataset.filterInput;
-			store.filters[key] =
-				el.type === 'number'
-					? el.value
-						? Number(el.value)
-						: undefined
-					: el.value || undefined;
-			store.save();
-		}),
-	);
 	$('#reset-settings').onclick = () => {
 		store.settings = structuredClone(state.config.defaults);
 		store.save();
 		drawer();
 		toast('Settings reset');
 	};
-	$('#clear-filters').onclick = () => {
-		store.filters = {};
-		store.save();
-		drawer();
-	};
 	$('#close-drawer').onclick = () => $('#drawer').classList.remove('open');
+	filterPanel($('#drawer .drawer-filters'), { id: 'drawer' });
 }
 
 function filtersSummary() {
-	const n = Object.keys(activeFilters()).length;
+	const n = describeFilters().length;
 	const s = store.settings;
 	const bits = [
 		s.ensemble?.length > 1 ? `ensemble ×${s.ensemble.length}` : s.field,

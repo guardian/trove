@@ -13,6 +13,7 @@ import {
 	pct,
 	spinner,
 } from '../core.js';
+import { filterPanel } from '../filters.js';
 import { hist, line, scatter } from '../charts.js';
 
 let el;
@@ -206,7 +207,8 @@ async function concurrencySweep() {
 
 function mount(root) {
 	el = root;
-	el.innerHTML = `<div class="grid cols-2" style="align-items:start">
+	el.innerHTML = `<div class="filter-slot"></div>
+	<div class="grid cols-2" style="align-items:start">
 	<div class="panel"><h3>ANN recall vs exact k-NN</h3>
 		<div class="grid cols-3"><label class="field">Field<select class="rfield">${fieldOptions('headlineAndStandfirst')}</select></label>
 		<label class="field">k<input type="number" class="rk" value="10" min="1" max="100"/></label>
@@ -228,6 +230,10 @@ function mount(root) {
 		<button class="cgo">Concurrency sweep</button><button class="primary bgo">Run</button></div>
 		<div class="bout mt"></div><div class="csweep mt"></div></div>
 	</div>`;
+	filterPanel($('.filter-slot', el), {
+		id: 'quality',
+		note: 'Used by recall (with “use global filters”) and the filtered k-NN load test.',
+	});
 	$('button.rgo', el).onclick = recall;
 	$('button.efgo', el).onclick = efSweep;
 	$('button.bgo', el).onclick = bench;

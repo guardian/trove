@@ -13,6 +13,7 @@ import {
 	state,
 	store,
 } from '../core.js';
+import { filterPanel, onFiltersChange } from '../filters.js';
 
 const presets = [
 	'kids glued to their phones',
@@ -28,10 +29,13 @@ const cols = [
 	{ key: 'lexical', title: 'Keyword (BM25)', colour: '#ff9f43' },
 ];
 let el;
+let ran = false;
+let debounce;
 
 async function run() {
 	const text = $('input.cq', el).value.trim();
 	if (!text) return;
+	ran = true;
 	state.lastQuery = text;
 	const out = $('.out', el);
 	await busy($('button.go', el), out, async () => {
@@ -109,8 +113,15 @@ function mount(root) {
 	el.innerHTML = `<div class="hero"><div class="searchbar">
 		<input class="q cq" placeholder="Compare semantic, hybrid and keyword retrieval for the same query"/>
 		<button class="primary go">Compare</button></div>
-		<div class="chips">${presets.map((p) => `<span class="chip">${esc(p)}</span>`).join('')}</div></div>
+		<div class="chips">${presets.map((p) => `<span class="chip">${esc(p)}</span>`).join('')}</div>
+		<div class="filter-slot"></div></div>
 		<div class="out"><div class="empty">Same query, same filters, three retrieval strategies. Hybrid uses the fusion settings in ⚙ Tuning.</div></div>`;
+	filterPanel($('.filter-slot', el), { id: 'compare' });
+	onFiltersChange(() => {
+		if (state.current !== 'compare' || !ran) return;
+		clearTimeout(debounce);
+		debounce = setTimeout(run, 350);
+	});
 	$('button.go', el).onclick = run;
 	$('input.cq', el).addEventListener(
 		'keydown',
