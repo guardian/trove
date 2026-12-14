@@ -1,16 +1,5 @@
-import {
-	$,
-	$$,
-	api,
-	esc,
-	go,
-	int,
-	onSettingsChange,
-	state,
-	store,
-	toast,
-} from './core.js';
-import { describeFilters, filterPanel } from './filters.js';
+import { $, $$, api, esc, go, int, state, store, toast } from './core.js';
+import { filterPanel } from './filters.js';
 import algebra from './views/algebra.js';
 import compare from './views/compare.js';
 import consoleView from './views/console.js';
@@ -143,21 +132,6 @@ function drawer() {
 	filterPanel($('#drawer .drawer-filters'), { id: 'drawer' });
 }
 
-function filtersSummary() {
-	const n = describeFilters().length;
-	const s = store.settings;
-	const bits = [
-		s.ensemble?.length > 1 ? `ensemble ×${s.ensemble.length}` : s.field,
-		s.retrieval === 'radial' ? `radial ≥${s.minCosine}` : `k=${s.k}`,
-		s.mmr?.enabled ? `MMR λ=${s.mmr.lambda}` : '',
-		s.decay?.enabled ? `decay ${s.decay.halfLifeDays}d` : '',
-		n
-			? `<b style="color:var(--accent-ink)">${n} filter${n > 1 ? 's' : ''}</b>`
-			: '',
-	].filter(Boolean);
-	$('#filters-summary').innerHTML = bits.join(' · ');
-}
-
 async function boot() {
 	try {
 		state.config = await api('config');
@@ -206,8 +180,6 @@ async function boot() {
 		console.warn('Overview failed', e);
 	}
 	drawer();
-	filtersSummary();
-	onSettingsChange(filtersSummary);
 	$('#open-drawer').onclick = () => $('#drawer').classList.toggle('open');
 	$('#dock-head').onclick = () => $('#dock').classList.toggle('open');
 	document.addEventListener('keydown', (e) => {

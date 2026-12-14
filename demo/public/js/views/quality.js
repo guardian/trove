@@ -90,7 +90,7 @@ async function efSweep() {
 				},
 				{
 					values: rows.map((r) => r.p50 / Math.max(...rows.map((x) => x.p50))),
-					colour: '#4fc3f7',
+					colour: '#0077b6',
 					label: 'ANN p50 (relative)',
 					dots: true,
 				},
@@ -139,10 +139,10 @@ async function bench() {
 				width: 360,
 				height: 120,
 				digits: 1,
-				colour: '#4fc3f7',
+				colour: '#0077b6',
 				markers: [
 					{ x: r.rtt.p50, label: 'p50', colour: '#e6a800' },
-					{ x: r.rtt.p95, label: 'p95', colour: '#ff6b6b' },
+					{ x: r.rtt.p95, label: 'p95', colour: '#c70000' },
 				],
 			},
 		)}</div>
@@ -173,20 +173,20 @@ async function concurrencySweep() {
 			[
 				{
 					values: rows.map((r) => r.qps / maxQ),
-					colour: '#3ddc97',
+					colour: '#22874d',
 					label: `QPS (max ${fmt(maxQ, 0)})`,
 					dots: true,
 					width: 2,
 				},
 				{
 					values: rows.map((r) => r.p95 / maxL),
-					colour: '#ff6b6b',
+					colour: '#c70000',
 					label: `p95 (max ${ms(maxL)})`,
 					dots: true,
 				},
 				{
 					values: rows.map((r) => r.p50 / maxL),
-					colour: '#4fc3f7',
+					colour: '#0077b6',
 					label: 'p50',
 					dots: true,
 				},

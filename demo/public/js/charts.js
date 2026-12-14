@@ -6,7 +6,7 @@ export function bars(
 	items,
 	{
 		width: W = 600,
-		colour = '#4fc3f7',
+		colour = '#0077b6',
 		max,
 		format = (v) => v.toLocaleString(),
 		labelWidth = 170,
@@ -52,7 +52,7 @@ export function hist(
 	h,
 	{
 		width: W = 600,
-		colour = '#4fc3f7',
+		colour = '#0077b6',
 		overlay,
 		overlayColour = '#e6a800',
 		height = 140,
@@ -132,7 +132,7 @@ export function scatter(
 	{
 		width: W = 600,
 		height = 160,
-		colour = '#4fc3f7',
+		colour = '#0077b6',
 		xLabel = '',
 		yLabel = '',
 	} = {},
@@ -143,7 +143,7 @@ export function scatter(
 	const yMax = Math.max(1, ...ys);
 	return `<svg class="chart" viewBox="0 0 ${W} ${height + 18}">
 	<line class="axis" x1="0" x2="${W}" y1="${height}" y2="${height}"/>
-	${points.map((p) => `<circle cx="${(p[0] / xMax) * W}" cy="${height - (p[1] / yMax) * height}" r="2" fill="${p[2] === 0 ? '#ff6b6b' : colour}" opacity="0.7"/>`).join('')}
+	${points.map((p) => `<circle cx="${(p[0] / xMax) * W}" cy="${height - (p[1] / yMax) * height}" r="2" fill="${p[2] === 0 ? '#c70000' : colour}" opacity="0.7"/>`).join('')}
 	<text x="0" y="10">${fmt(yMax, 0)} ${esc(yLabel)}</text>
 	<text x="${W}" y="${height + 13}" text-anchor="end">${fmt(xMax, 0)} ${esc(xLabel)}</text></svg>`;
 }

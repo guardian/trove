@@ -28,9 +28,9 @@ const presets = [
 	'AI',
 ];
 const cols = [
-	{ key: 'semantic', title: 'Semantic (k-NN)', colour: '#4fc3f7' },
+	{ key: 'semantic', title: 'Semantic (k-NN)', colour: '#0077b6' },
 	{ key: 'hybrid', title: 'Hybrid', colour: '#e6a800' },
-	{ key: 'lexical', title: 'Keyword (BM25)', colour: '#ff9f43' },
+	{ key: 'lexical', title: 'Keyword (BM25)', colour: '#ff7f0f' },
 ];
 let el;
 let ran = false;
@@ -138,7 +138,7 @@ function drawLinks(out) {
 				return `<path d="M${p.r},${p.y} C${mx},${p.y} ${mx},${q.y} ${q.l},${q.y}" stroke="${colour}" stroke-width="1.5" fill="none" opacity="0.65"><title>${esc(id)}</title></path>`;
 			})
 			.join('');
-	svg.innerHTML = link(a, b, '#4fc3f7') + link(b, c, '#ff9f43');
+	svg.innerHTML = link(a, b, '#0077b6') + link(b, c, '#ff7f0f');
 	$$('.card', wrap).forEach((cardEl) => {
 		cardEl.onmouseenter = () =>
 			$$(`.card[data-id="${CSS.escape(cardEl.dataset.id)}"]`, wrap).forEach(

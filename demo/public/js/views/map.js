@@ -141,7 +141,7 @@ function draw() {
 		const rr = Math.max(3.5, r * 1.8);
 		[...resultScreen].reverse().forEach(({ res, x, y }) => {
 			const on = highlight === res.id;
-			ctx.fillStyle = res.inMap ? '#ffe500' : '#ff9f43';
+			ctx.fillStyle = res.inMap ? '#ffe500' : '#ff7f0f';
 			ctx.strokeStyle = '#06080c';
 			ctx.lineWidth = 1.5;
 			ctx.beginPath();
@@ -367,7 +367,7 @@ function resultsPanel() {
 		<div class="mlist mt">${located.results
 			.map(
 				(res) =>
-					`<div class="mres" data-rid="${esc(res.id)}"><span class="mono muted">${res.rank}</span><span class="dot" style="background:${res.inMap ? '#ffe500' : '#ff9f43'}"></span><span class="hl">${esc(res.headline)}</span><span class="mono muted">${fmt(res.cosine, 2)}</span></div>`,
+					`<div class="mres" data-rid="${esc(res.id)}"><span class="mono muted">${res.rank}</span><span class="dot" style="background:${res.inMap ? '#ffe500' : '#ff7f0f'}"></span><span class="hl">${esc(res.headline)}</span><span class="mono muted">${fmt(res.cosine, 2)}</span></div>`,
 			)
 			.join('')}</div>`;
 	$('.fit', box).onclick = () => flyToFit(located.results, located.query);

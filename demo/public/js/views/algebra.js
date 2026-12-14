@@ -154,7 +154,7 @@ async function interpolate() {
 						const bg =
 							lean > 0
 								? `rgba(255,229,0,${Math.min(0.35, lean * 1.5)})`
-								: `rgba(79,195,247,${Math.min(0.35, -lean * 1.5)})`;
+								: `rgba(0,119,182,${Math.min(0.35, -lean * 1.5)})`;
 						return `<div class="mini" data-id="${esc(x.id)}" style="--pillar:${pillarColour(x.pillarId)};background-image:linear-gradient(${bg},${bg})" title="cos A ${fmt(x.cosA, 3)} · cos B ${fmt(x.cosB, 3)} · cos query ${fmt(x.cosine, 3)}">
 							<a href="https://www.theguardian.com/${esc(x.id)}" target="_blank" rel="noreferrer">${esc(x.headline)}</a>
 							<div class="muted mono" style="font-size:10px">${esc(x.sectionId)} · A ${fmt(x.cosA, 2)} · B ${fmt(x.cosB, 2)}</div></div>`;

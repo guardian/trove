@@ -61,7 +61,7 @@ async function load() {
 			<div class="panel"><h4>Published per day</h4>${columns(o.published.map((b) => ({ label: day(b), value: b.doc_count })))}</div>
 			<div class="panel"><h4>Indexed per hour (storedAt)</h4>${columns(
 				o.stored.map((b) => ({ label: hour(b), value: b.doc_count })),
-				{ colour: '#4fc3f7' },
+				{ colour: '#0077b6' },
 			)}</div>
 			<div class="panel"><h4>Sections</h4>${bars(o.sections.slice(0, 25).map((b) => ({ label: b.key, value: b.doc_count })))}</div>
 			<div class="stack">
@@ -71,15 +71,15 @@ async function load() {
 						label: b.key.replace('tone/', ''),
 						value: b.doc_count,
 					})),
-					{ colour: '#c792ea' },
+					{ colour: '#bb3b80' },
 				)}</div>
-				<div class="panel"><h4>Word count</h4>${hist(wcHist, { digits: 0, colour: '#3ddc97', markers: wc['50.0'] ? [{ x: wc['50.0'], label: 'p50', colour: '#e6a800' }] : [] })}</div>
+				<div class="panel"><h4>Word count</h4>${hist(wcHist, { digits: 0, colour: '#22874d', markers: wc['50.0'] ? [{ x: wc['50.0'], label: 'p50', colour: '#e6a800' }] : [] })}</div>
 			</div>
 			<div class="panel"><h4>Top keyword tags</h4>${bars(
 				o.keywords
 					.slice(0, 25)
 					.map((b) => ({ label: b.key, value: b.doc_count })),
-				{ colour: '#ff9f43', labelWidth: 230 },
+				{ colour: '#ff7f0f', labelWidth: 230 },
 			)}</div>
 			<div class="panel"><h4>Latest indexed</h4><div class="results">${o.latest
 				.slice(0, 10)

@@ -386,17 +386,31 @@ async function attachVectors(
 	for (const m of missing) {
 		const v = byId.get(m.hit._id);
 		if (v) {
-			m.hit._source = {
-				...m.hit._source,
-				...setPath(vectorPath(field), v),
-			};
+			m.hit._source = setPath(m.hit._source ?? {}, vectorPath(field), v);
 		}
 	}
 }
 
-const setPath = (path: string, value: unknown): Record<string, unknown> => {
+/** Sets a dotted path immutably, keeping siblings, so e.g. `headline.value` survives adding `headline.embeddings.…`. */
+export const setPath = (
+	obj: Record<string, unknown>,
+	path: string,
+	value: unknown,
+): Record<string, unknown> => {
 	const [head, ...rest] = path.split('.');
-	return { [head!]: rest.length ? setPath(rest.join('.'), value) : value };
+	const child = obj[head!];
+	return {
+		...obj,
+		[head!]: rest.length
+			? setPath(
+					child && typeof child === 'object'
+						? (child as Record<string, unknown>)
+						: {},
+					rest.join('.'),
+					value,
+				)
+			: value,
+	};
 };
 
 const daysSince = (iso?: string) =>

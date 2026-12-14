@@ -42,7 +42,7 @@ async function stats() {
 			${kpi('Participation ratio', fmt(sp.participationRatio, 1), 'effective dimensionality (top 64 PCs)')}
 		</div>
 		<div class="grid cols-2 mt">
-			<div class="panel"><h4>Pairwise cosine: raw <span style="color:#4fc3f7">■</span> vs mean-centred <span style="color:#e6a800">■</span></h4>
+			<div class="panel"><h4>Pairwise cosine: raw <span style="color:#0077b6">■</span> vs mean-centred <span style="color:#e6a800">■</span></h4>
 				${hist(r.pairwise.hist, {
 					overlay:
 						r.centredPairwise.hist.min === r.pairwise.hist.min
@@ -52,13 +52,13 @@ async function stats() {
 						{
 							x: r.pairwise.mean,
 							label: `μ ${fmt(r.pairwise.mean, 2)}`,
-							colour: '#4fc3f7',
+							colour: '#0077b6',
 						},
 						{ x: 0, label: '0', colour: '#888' },
 					],
 				})}
 				<p class="small muted">Random pairs aren't orthogonal: a shared mean direction lifts every cosine. Removing it (yellow) recovers an isotropic-looking distribution, which matters for thresholds like radial search.</p></div>
-			<div class="panel"><h4>Nearest-neighbour cosine</h4>${hist(r.nearestNeighbour.hist, { colour: '#3ddc97', markers: [{ x: r.nearestNeighbour.p50, label: 'p50', colour: '#e6a800' }] })}
+			<div class="panel"><h4>Nearest-neighbour cosine</h4>${hist(r.nearestNeighbour.hist, { colour: '#22874d', markers: [{ x: r.nearestNeighbour.p50, label: 'p50', colour: '#e6a800' }] })}
 				<p class="small muted">Cosine to each sampled doc's closest other doc in the sample: near-duplicates and live-blog updates sit on the right.</p></div>
 			<div class="panel"><h4>PCA spectrum</h4>${line(
 				[
@@ -70,7 +70,7 @@ async function stats() {
 					},
 					{
 						values: sp.explained.map((e) => e / sp.explained[0]),
-						colour: '#4fc3f7',
+						colour: '#0077b6',
 						label: 'explained (scaled to PC1)',
 						dots: true,
 					},
@@ -83,7 +83,7 @@ async function stats() {
 						.map((i) => ({ i, label: `PC${i + 1}` })),
 				},
 			)}<p class="small muted">PC1 explains ${pct(sp.explained[0])} of variance; top 64 PCs explain ${pct(sp.cumulative.at(-1))}.</p></div>
-			<div class="panel"><h4>Hubness: k-occurrence N<sub>${hb.k}</sub></h4>${hist(hb.hist, { colour: '#ff9f43', digits: 0 })}
+			<div class="panel"><h4>Hubness: k-occurrence N<sub>${hb.k}</sub></h4>${hist(hb.hist, { colour: '#ff7f0f', digits: 0 })}
 				<table class="mt">${hb.topHubs
 					.slice(0, 6)
 					.map(
@@ -102,7 +102,7 @@ async function stats() {
 					(
 						a,
 					) => `<tr><td>${a.a}</td><td>${a.b}</td><td class="num">${fmt(a.same.p50, 3)}</td><td class="num">${fmt(a.same.mean, 3)}</td><td class="num">${fmt(a.random.mean, 3)}</td><td class="num">${fmt(a.same.mean - a.random.mean, 3)}</td>
-				<td><div style="position:relative;height:10px;background:var(--panel-2);border-radius:3px"><div style="position:absolute;left:${a.random.mean * 100}%;width:${(a.same.mean - a.random.mean) * 100}%;height:100%;background:linear-gradient(90deg,#4fc3f7,#ffe500);border-radius:3px"></div></div></td></tr>`,
+				<td><div style="position:relative;height:10px;background:var(--panel-2);border-radius:3px"><div style="position:absolute;left:${a.random.mean * 100}%;width:${(a.same.mean - a.random.mean) * 100}%;height:100%;background:linear-gradient(90deg,#0077b6,#ffe500);border-radius:3px"></div></div></td></tr>`,
 				)
 				.join('')}</table></div>
 		<p class="small muted">Computed in this process over ${int(r.n)} sampled vectors (${int((r.n * (r.n - 1)) / 2)} pairs) in ${ms(r.timings.total)}.</p>`;

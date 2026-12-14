@@ -123,33 +123,34 @@ export const pillarColour = (pillarId) =>
 		'pillar/sport': 'var(--sport)',
 		'pillar/arts': 'var(--culture)',
 		'pillar/lifestyle': 'var(--lifestyle)',
-	})[pillarId] ?? 'var(--border)';
+	})[pillarId] ?? 'var(--muted)';
 export const pillarHex = (pillarId) =>
 	({
-		'pillar/news': '#ff5b5b',
-		'pillar/opinion': '#ff8a3d',
-		'pillar/sport': '#4fb3ff',
-		'pillar/arts': '#d6b37f',
-		'pillar/lifestyle': '#ff6fb5',
-	})[pillarId] ?? '#8b95a7';
+		'pillar/news': '#c70000',
+		'pillar/opinion': '#c74600',
+		'pillar/sport': '#0077b6',
+		'pillar/arts': '#a1845c',
+		'pillar/lifestyle': '#bb3b80',
+	})[pillarId] ?? '#999999';
 
+/** Categorical colours, from the Source design system palette */
 export const palette = [
-	'#ffe500',
-	'#4fc3f7',
-	'#ff6b6b',
-	'#3ddc97',
-	'#c792ea',
-	'#ff9f43',
-	'#00d2d3',
-	'#f368e0',
-	'#a3cb38',
-	'#ff7979',
-	'#7ed6df',
-	'#e056fd',
-	'#badc58',
-	'#f9ca24',
-	'#686de0',
-	'#95afc0',
+	'#052962',
+	'#c70000',
+	'#0077b6',
+	'#c74600',
+	'#22874d',
+	'#bb3b80',
+	'#a1845c',
+	'#ffbb00',
+	'#69d1ca',
+	'#ff5943',
+	'#00b2ff',
+	'#ff7f0f',
+	'#ffabdb',
+	'#6b5840',
+	'#3f464a',
+	'#90dcff',
 ];
 
 export function toast(msg, ms_ = 2200) {
