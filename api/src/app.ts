@@ -6,8 +6,8 @@ import express, {
 	type Request,
 	type Response,
 } from 'express';
+import type { ParamsDictionary } from 'express-serve-static-core';
 import { isInputTooLong } from 'shared/marengo';
-import { z } from 'zod';
 import {
 	ArticleNotFoundError,
 	findSimilarArticles,
@@ -19,6 +19,7 @@ import {
 	SimilarArticlesByTextRequest,
 } from './controllers/similarArticlesByText.ts';
 import { requestId } from './middleware/requestId.ts';
+import { validateRequestBody } from './middleware/validateRequestBody.ts';
 
 export function createExpressApp(openSearchClient: AOSSClient): Express {
 	const app = express();
@@ -30,19 +31,14 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 
 	app.post(
 		'/similar-articles-by-article',
-		async (req: Request, res: Response) => {
+		validateRequestBody(SimilarArticlesRequest),
+		async (
+			req: Request<ParamsDictionary, unknown, SimilarArticlesRequest>,
+			res: Response,
+		) => {
 			console.log("Received '/similar-articles-by-article' request");
-			const request = SimilarArticlesRequest.safeParse(req.body);
-			if (!request.success) {
-				res.status(400).json({ error: z.prettifyError(request.error) });
-				return;
-			}
-
 			try {
-				const results = await findSimilarArticles(
-					openSearchClient,
-					request.data,
-				);
+				const results = await findSimilarArticles(openSearchClient, req.body);
 				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
@@ -59,29 +55,31 @@ export function createExpressApp(openSearchClient: AOSSClient): Express {
 		},
 	);
 
-	app.post('/similar-articles-by-text', async (req: Request, res: Response) => {
-		console.log("Received '/similar-articles-by-text' request");
-		const request = SimilarArticlesByTextRequest.safeParse(req.body);
-		if (!request.success) {
-			res.status(400).json({ error: z.prettifyError(request.error) });
-			return;
-		}
+	app.post(
+		'/similar-articles-by-text',
+		validateRequestBody(SimilarArticlesByTextRequest),
+		async (
+			req: Request<ParamsDictionary, unknown, SimilarArticlesByTextRequest>,
+			res: Response,
+		) => {
+			console.log("Received '/similar-articles-by-text' request");
 
-		try {
-			const results = await findSimilarArticlesByText(
-				openSearchClient,
-				request.data,
-			);
-			console.log('Found similar articles');
-			res.json({ results });
-		} catch (error) {
-			if (isInputTooLong(error)) {
-				res.status(400).json({ error: 'Text is too long to embed' });
-				return;
+			try {
+				const results = await findSimilarArticlesByText(
+					openSearchClient,
+					req.body,
+				);
+				console.log('Found similar articles');
+				res.json({ results });
+			} catch (error) {
+				if (isInputTooLong(error)) {
+					res.status(400).json({ error: 'Text is too long to embed' });
+					return;
+				}
+				throw error;
 			}
-			throw error;
-		}
-	});
+		},
+	);
 
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
 		const errorId = crypto.randomUUID();
