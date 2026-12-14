@@ -174,6 +174,46 @@ nav button.active {
 	background: var(--panel-2);
 	box-shadow: inset 0 -2px 0 var(--accent-ink);
 }
+.advanced {
+	position: relative;
+}
+.advanced > summary {
+	list-style: none;
+	cursor: pointer;
+	color: var(--muted);
+	padding: 6px 10px;
+	border-radius: 6px;
+	white-space: nowrap;
+}
+.advanced > summary::-webkit-details-marker {
+	display: none;
+}
+.advanced > summary:hover,
+.advanced[open] > summary {
+	color: var(--text);
+}
+.advanced:has(button.active) > summary {
+	color: var(--text);
+	background: var(--panel-2);
+	box-shadow: inset 0 -2px 0 var(--accent-ink);
+}
+.advanced-menu {
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	min-width: 160px;
+	padding: 4px;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+.advanced-menu button {
+	text-align: left;
+}
 .spacer {
 	flex: 1;
 }
@@ -944,7 +984,8 @@ nav {
 	margin-left: 4px;
 	flex-wrap: nowrap;
 }
-nav button {
+nav button,
+.advanced > summary {
 	padding: 6px 8px;
 	font-size: 13px;
 	white-space: nowrap;

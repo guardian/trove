@@ -22,18 +22,17 @@ import similar from './views/similar.js';
 import telemetry from './views/telemetry.js';
 import vectors from './views/vectors.js';
 
-const views = [
-	search,
-	compare,
-	similar,
+const mainViews = [search, similar, mapView];
+const advancedViews = [
 	algebra,
-	mapView,
+	compare,
 	indexView,
 	vectors,
 	quality,
 	consoleView,
 	telemetry,
 ];
+const views = [...mainViews, ...advancedViews];
 
 const get = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
 const set = (obj, path, value) => {
@@ -178,17 +177,27 @@ async function boot() {
 		`${c.serverless ? 'AOSS' : 'OpenSearch'} · ${c.index} · Marengo ${c.model.dimension}d`;
 	$('#conn').title = `${c.endpoint}\n${c.model.modelId} · ${c.model.spaceType}`;
 
-	$('#tabs').innerHTML = views
-		.map(
-			(v) =>
-				`<button data-view="${v.id}" title="${esc(v.hint ?? '')}">${v.title}</button>`,
-		)
-		.join('');
+	const tab = (v) =>
+		`<button data-view="${v.id}" title="${esc(v.hint ?? '')}">${v.title}</button>`;
+	$('#tabs').innerHTML = `${mainViews.map(tab).join('')}
+		<details class="advanced"><summary>Advanced ▾</summary>
+			<div class="advanced-menu">${advancedViews.map(tab).join('')}</div>
+		</details>`;
 	$('#views').innerHTML = views
 		.map((v) => `<section class="view" id="view-${v.id}"></section>`)
 		.join('');
 	views.forEach((v) => state.views.set(v.id, v));
-	$$('#tabs button').forEach((b) => (b.onclick = () => go(b.dataset.view)));
+	const advanced = $('#tabs .advanced');
+	$$('#tabs button').forEach(
+		(b) =>
+			(b.onclick = () => {
+				advanced.open = false;
+				go(b.dataset.view);
+			}),
+	);
+	document.addEventListener('click', (e) => {
+		if (!advanced.contains(e.target)) advanced.open = false;
+	});
 
 	try {
 		state.overview = await api('overview');

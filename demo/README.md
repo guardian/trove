@@ -54,11 +54,16 @@ These have only been tested against local OpenSearch. On AOSS, the following may
 
 ## Tabs
 
-1. **Search**: semantic, hybrid or BM25 search, with search-as-you-type. Search by image (drop, paste or click a card's image button), or paste a Guardian URL to find similar articles. Side panel shows the latency waterfall, query vector heatmap and cosine by rank.
-2. **Compare**: semantic vs hybrid vs lexical side by side, with links between shared results, plus Jaccard and RBO.
-3. **Like this**: two columns. On the left is what theguardian.com shows under the article. It replays dotcom-rendering's onward logic (story package, then series, then popular in tag, then CAPI related) against the public `theguardian.com/<id>.json?dcr` and `api.nextgen.guardianapps.co.uk` endpoints, so it needs no credentials. On the right are Trove's nearest neighbours: `headlineAndStandfirst` by default, or another embedded field or an RRF fusion of all of them. Picks that appear in both columns are flagged. Also shows the field-to-field cosine matrix and how much the fields agree.
+The header shows the main tabs. The rest are under **Advanced ▾**.
+
+1. **Search**: semantic, hybrid or BM25 search. Search by image (drop, paste or click a card's image button), or paste a Guardian URL to find similar articles.
+2. **Like this**: two columns. On the left is what theguardian.com shows under the article. It replays dotcom-rendering's onward logic (story package, then series, then popular in tag, then CAPI related) against the public `theguardian.com/<id>.json?dcr` and `api.nextgen.guardianapps.co.uk` endpoints, so it needs no credentials. On the right are Trove's nearest neighbours: `headlineAndStandfirst` by default, or another embedded field. Picks that appear in both columns are flagged. Also shows the field-to-field cosine matrix and how much the fields agree.
+3. **Map**: a zoomable map of the latest articles (10k by default): one UMAP layout, built on first use and cached in memory until restart, with named regions that get finer as you zoom in. Hover for thumbnails. Locate a query to see where it lands and where its k-NN results are; results outside the sample are placed with UMAP's transform. Colour by region, pillar, section, age or similarity to the query.
+
+Advanced:
+
 4. **Algebra**: weighted vector arithmetic (e.g. _football − men + women_) and slerp interpolation between two queries.
-5. **Map**: a zoomable map of the latest articles (10k by default): one UMAP layout, built on first use and cached in memory until restart, with named regions that get finer as you zoom in. Hover for thumbnails. Locate a query to see where it lands and where its k-NN results are; results outside the sample are placed with UMAP's transform. Colour by region, pillar, section, age or similarity to the query.
+5. **Compare**: semantic vs hybrid vs lexical side by side, with links between shared results, plus Jaccard and RBO.
 6. **Index**: coverage, freshness, distributions of sections, pillars and word counts, `_cat/indices` and the mapping.
 7. **Vectors**: anisotropy, centred cosine distribution, PCA spectrum, hubness, per-dimension stats, cross-field alignment, and a per-article vector inspector.
 8. **Quality & perf**: recall@k against exact search, an ef_search sweep, a QPS benchmark and a concurrency sweep.
@@ -82,10 +87,10 @@ Keyboard shortcuts: `/` focuses search, `1`–`9` switch tabs, `t` toggles Tunin
 
 ## Suggested demo script
 
-1. **Search**: try the vague chips (_people we lost recently_, _the planet is overheating_), then the French and Spanish ones. Open the Inspector to show the k-NN DSL and timings.
+1. **Search**: try vague queries (_people we lost recently_, _the planet is overheating_), then French or Spanish ones. Open the Inspector to show the k-NN DSL and timings.
 2. **Image search**: click a card's image button, or paste an `i.guim.co.uk` URL. It is the same embedding space as text.
 3. **Tuning**: turn on MMR and watch results move. Open **Filters** and add a section from the typeahead, then switch to post-filter in Tuning to show the recall cliff.
-4. **Compare**: show where semantic and lexical search disagree.
+4. **Compare** (Advanced): show where semantic and lexical search disagree.
 5. **Like this** → **Algebra** → **Map** for the "wow" factor.
 6. **Vectors** and **Quality & perf** for the experts: anisotropy, hubness, the ef_search/recall trade-off and QPS.
 7. Finish in the **Console**: edit live DSL with `$embed`.
