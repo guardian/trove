@@ -4,6 +4,7 @@ import type { API as AOSSApi } from '@opensearch-project/opensearch';
 import { articleIndices } from 'datastore/indices';
 import { BaseSimilarArticlesRequest, SearchFilters } from './request.ts';
 import {
+	buildBoostClauses,
 	buildFilterClauses,
 	buildKnnSearchRequest,
 	parseSimilarArticleHits,
@@ -116,6 +117,98 @@ void describe('buildKnnSearchRequest', () => {
 			buildKnnSearchRequest(request, vector, { mustNot }),
 			knnSearchRequest({ filter: [], must_not: mustNot }),
 		);
+	});
+
+	void it('adds the boost clauses to the score of a wider candidate pool', () => {
+		const boostClauses = [
+			{
+				constant_score: {
+					filter: { term: { sectionId: 'world' } },
+					boost: 0.1,
+				},
+			},
+		];
+		assert.deepEqual(buildKnnSearchRequest(request, vector, { boostClauses }), {
+			index: articleIndices.v1.name,
+			body: {
+				size: 5,
+				_source: similarArticleSourceFields,
+				query: {
+					bool: {
+						must: [
+							{
+								knn: {
+									'headline.embeddings.marengo_3_0': {
+										vector,
+										k: 100,
+										filter: { bool: { filter: [] } },
+									},
+								},
+							},
+						],
+						should: boostClauses,
+					},
+				},
+			},
+		});
+	});
+
+	void it('is unchanged by empty boost clauses', () => {
+		assert.deepEqual(
+			buildKnnSearchRequest(request, vector, { boostClauses: [] }),
+			knnSearchRequest({ filter: [] }),
+		);
+	});
+});
+
+void describe('buildBoostClauses', () => {
+	void it('builds a clause for each boost', () => {
+		assert.deepEqual(
+			buildBoostClauses({
+				webPublicationDate: {
+					origin: '2026-01-01T00:00:00Z',
+					weight: 0.2,
+					scaleDays: 14,
+				},
+				sectionId: { value: 'world', weight: 0.1 },
+				pillarId: { value: 'pillar/news', weight: 0.05 },
+			}),
+			[
+				{
+					function_score: {
+						functions: [
+							{
+								gauss: {
+									webPublicationDate: {
+										origin: '2026-01-01T00:00:00Z',
+										scale: '14d',
+										decay: 0.5,
+									},
+								},
+								weight: 0.2,
+							},
+						],
+						boost_mode: 'replace',
+					},
+				},
+				{
+					constant_score: {
+						filter: { term: { sectionId: 'world' } },
+						boost: 0.1,
+					},
+				},
+				{
+					constant_score: {
+						filter: { term: { pillarId: 'pillar/news' } },
+						boost: 0.05,
+					},
+				},
+			],
+		);
+	});
+
+	void it('builds no clauses without boosts', () => {
+		assert.deepEqual(buildBoostClauses({}), []);
 	});
 });
 

@@ -155,6 +155,20 @@ void describe('createExpressApp', () => {
 			assert.equal(response.status, 400);
 		});
 
+		void it('returns 400 for invalid boosts', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({
+					articleId,
+					boosts: { sectionId: { value: 'world', weight: 2 } },
+				}),
+			);
+
+			assert.equal(response.status, 400);
+		});
+
 		void it('returns 400 for malformed JSON', async (t) => {
 			const port = await startServer(t);
 
