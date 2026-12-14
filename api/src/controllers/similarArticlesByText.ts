@@ -2,6 +2,7 @@ import type { API as AOSSApi } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
 import { embedText } from 'shared/marengo';
 import { z } from 'zod';
+import { getLogger } from '../logger.ts';
 import { BaseSimilarArticlesRequest, NonEmptyString } from './lib/request.ts';
 import type { SimilarArticle } from './lib/search.ts';
 import {
@@ -27,10 +28,29 @@ export const findSimilarArticlesByText = async (
 	client: AOSSClient,
 	request: SimilarArticlesByTextRequest,
 ): Promise<SimilarArticle[]> => {
+	const logger = getLogger();
+	const { text, k, searchFields } = request;
+	logger.log({
+		message: 'Finding similar articles by text',
+		textLength: text.length,
+		k,
+		searchFields,
+	});
 	const vector = await embedText(request.text);
 
 	const similarArticleResponse = await client.search(
 		buildSimilarArticlesByTextRequest(request, vector),
 	);
-	return parseSimilarArticleHits(similarArticleResponse.body);
+	const results = parseSimilarArticleHits(similarArticleResponse.body);
+
+	logger.log({
+		message: 'Found similar articles by text',
+		textLength: request.text.length,
+		searchFields: request.searchFields,
+		k: request.k,
+		resultCount: results.length,
+		searchTookMs: similarArticleResponse.body.took,
+	});
+
+	return results;
 };

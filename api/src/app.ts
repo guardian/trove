@@ -20,11 +20,10 @@ import {
 	findSimilarArticlesByText,
 	SimilarArticlesByTextRequest,
 } from './controllers/similarArticlesByText.ts';
-import { validateRequestBody } from './middleware/validateRequestBody.ts';
 import { getLogger } from './logger.ts';
 import { requestId } from './middleware/requestId.ts';
 import { requestLogger } from './middleware/requestLogger.ts';
-import { z } from 'zod';
+import { validateRequestBody } from './middleware/validateRequestBody.ts';
 
 export function createExpressApp(
 	openSearchClient: AOSSClient,
@@ -64,23 +63,12 @@ export function createExpressApp(
 			res: Response,
 		) => {
 			const logger = getLogger();
-			const request = SimilarArticlesRequest.safeParse(req.body);
-			if (!request.success) {
-				res.status(400).json({ error: z.prettifyError(request.error) });
-				return;
-			}
-			const { articleId, k, searchFields } = request.data;
-			logger.log({
-				message: 'Finding similar articles',
-				articleId,
-				k,
-				searchFields,
-			});
 			try {
 				const results = await findSimilarArticles(openSearchClient, req.body);
-				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
+				const { articleId, searchFields } = req.body;
+
 				if (error instanceof ArticleNotFoundError) {
 					logger.warn({ message: error.message, articleId });
 					res.status(404).json({ error: error.message });
@@ -103,17 +91,22 @@ export function createExpressApp(
 			req: Request<ParamsDictionary, unknown, SimilarArticlesByTextRequest>,
 			res: Response,
 		) => {
-			console.log("Received '/similar-articles-by-text' request");
+			const logger = getLogger();
 
 			try {
 				const results = await findSimilarArticlesByText(
 					openSearchClient,
 					req.body,
 				);
-				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
 				if (isInputTooLong(error)) {
+					const { text } = req.body;
+
+					logger.warn({
+						message: 'Text is too long to embed',
+						textLength: text.length,
+					});
 					res.status(400).json({ error: 'Text is too long to embed' });
 					return;
 				}
