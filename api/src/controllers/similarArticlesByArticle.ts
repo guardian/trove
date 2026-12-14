@@ -1,4 +1,4 @@
-import type { API } from '@opensearch-project/opensearch';
+import type { API, Types } from '@opensearch-project/opensearch';
 import { errors } from '@opensearch-project/opensearch';
 import { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
@@ -16,6 +16,25 @@ export const SearchField = z.enum([
 ]);
 export type SearchField = z.infer<typeof SearchField>;
 
+/** Inclusive bounds, matching the `date` type of the article's timestamp fields. */
+const DateTimeRange = z
+	.strictObject({
+		gte: z.iso.datetime().optional(),
+		lte: z.iso.datetime().optional(),
+	})
+	.refine(
+		({ gte, lte }) => !gte || !lte || Date.parse(gte) <= Date.parse(lte),
+		'Date range start must not be after its end',
+	);
+
+export const SearchFilters = z.strictObject({
+	webPublicationDate: DateTimeRange.optional(),
+	byline: z.string().trim().min(1).optional(),
+	sectionId: z.array(z.string().trim().min(1)).optional(),
+	pillarId: z.array(z.string().trim().min(1)).optional(),
+});
+export type SearchFilters = z.infer<typeof SearchFilters>;
+
 export const SimilarArticlesRequest = z.strictObject({
 	articleId: z.string().trim().min(1),
 	k: z.number().int().min(1).max(100).default(10),
@@ -25,6 +44,7 @@ export const SimilarArticlesRequest = z.strictObject({
 	searchFields: z
 		.tuple([SearchField])
 		.default((): [SearchField] => ['headlineAndStandfirst']),
+	filters: SearchFilters.default({}),
 });
 export type SimilarArticlesRequest = z.infer<typeof SimilarArticlesRequest>;
 
@@ -80,9 +100,31 @@ export const extractArticleVector = (
 	return embeddings[embeddingModel];
 };
 
-/** Searches the selected field, excluding the source article before ranking. */
+const buildFilterClauses = ({
+	webPublicationDate,
+	byline,
+	sectionId,
+	pillarId,
+}: SearchFilters): Types.Common_QueryDsl.QueryContainer[] => {
+	const clauses: Types.Common_QueryDsl.QueryContainer[] = [];
+	if (webPublicationDate?.gte || webPublicationDate?.lte) {
+		clauses.push({ range: { webPublicationDate } });
+	}
+	if (byline) {
+		clauses.push({ match_phrase: { byline } });
+	}
+	if (sectionId?.length) {
+		clauses.push({ terms: { sectionId } });
+	}
+	if (pillarId?.length) {
+		clauses.push({ terms: { pillarId } });
+	}
+	return clauses;
+};
+
+/** Searches the selected field, applying any filters and excluding the source article before ranking. */
 export const buildSimilarArticlesRequest = (
-	{ articleId, k, searchFields }: SimilarArticlesRequest,
+	{ articleId, k, searchFields, filters }: SimilarArticlesRequest,
 	vector: number[],
 ): API.Search_Request => {
 	const [field] = searchFields;
@@ -97,7 +139,10 @@ export const buildSimilarArticlesRequest = (
 						vector,
 						k,
 						filter: {
-							bool: { must_not: [{ ids: { values: [articleId] } }] },
+							bool: {
+								filter: buildFilterClauses(filters),
+								must_not: [{ ids: { values: [articleId] } }],
+							},
 						},
 					},
 				},

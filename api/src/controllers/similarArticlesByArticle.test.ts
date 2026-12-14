@@ -26,6 +26,55 @@ const getResponse = (
 	...body,
 });
 
+void describe('SimilarArticlesRequest', () => {
+	const parseFilters = (filters: unknown) =>
+		SimilarArticlesRequest.safeParse({ articleId: request.articleId, filters });
+
+	void it('defaults to no filters', () => {
+		assert.deepEqual(
+			SimilarArticlesRequest.parse({ articleId: request.articleId }).filters,
+			{},
+		);
+	});
+
+	void it('trims the byline', () => {
+		assert.deepEqual(parseFilters({ byline: '  A Reporter ' }).data?.filters, {
+			byline: 'A Reporter',
+		});
+	});
+
+	for (const [name, filters] of [
+		['an unknown filter', { section: ['world'] }],
+		[
+			'a reversed date range',
+			{
+				webPublicationDate: {
+					gte: '2026-01-31T00:00:00Z',
+					lte: '2026-01-01T00:00:00Z',
+				},
+			},
+		],
+		['a date without a time', { webPublicationDate: { gte: '2026-01-01' } }],
+		['a blank byline', { byline: '  ' }],
+		['a blank section ID', { sectionId: ['  '] }],
+		['a blank pillar ID', { pillarId: ['  '] }],
+	] as const) {
+		void it(`rejects ${name}`, () => {
+			assert.equal(parseFilters(filters).success, false);
+		});
+	}
+
+	void it('trims section and pillar IDs', () => {
+		assert.deepEqual(
+			parseFilters({
+				sectionId: [' environment '],
+				pillarId: [' pillar/news '],
+			}).data?.filters,
+			{ sectionId: ['environment'], pillarId: ['pillar/news'] },
+		);
+	});
+});
+
 void describe('buildArticleLookupRequest', () => {
 	void it('fetches only the selected field vector by id', () => {
 		assert.deepEqual(buildArticleLookupRequest(request), {
@@ -86,6 +135,73 @@ void describe('extractArticleVector', () => {
 });
 
 void describe('buildSimilarArticlesRequest', () => {
+	const knnFilter = (filtersRequest: SimilarArticlesRequest) =>
+		(
+			buildSimilarArticlesRequest(filtersRequest, vector).body?.query?.knn?.[
+				'headline.embeddings.marengo_3_0'
+			] as { filter: unknown }
+		).filter;
+
+	const withFilters = (filters: unknown) =>
+		SimilarArticlesRequest.parse({ ...request, filters });
+
+	const mustNot = [{ ids: { values: [request.articleId] } }];
+
+	for (const [name, filters, filter] of [
+		[
+			'a gte-only date range',
+			{ webPublicationDate: { gte: '2026-01-01T00:00:00Z' } },
+			[{ range: { webPublicationDate: { gte: '2026-01-01T00:00:00Z' } } }],
+		],
+		[
+			'an lte-only date range',
+			{ webPublicationDate: { lte: '2026-01-31T23:59:59Z' } },
+			[{ range: { webPublicationDate: { lte: '2026-01-31T23:59:59Z' } } }],
+		],
+		[
+			'a byline',
+			{ byline: 'A Reporter' },
+			[{ match_phrase: { byline: 'A Reporter' } }],
+		],
+		[
+			'section IDs',
+			{ sectionId: ['environment', 'film'] },
+			[{ terms: { sectionId: ['environment', 'film'] } }],
+		],
+		[
+			'pillar IDs',
+			{ pillarId: ['pillar/news', 'pillar/arts'] },
+			[{ terms: { pillarId: ['pillar/news', 'pillar/arts'] } }],
+		],
+		[
+			'all filters',
+			{
+				webPublicationDate: { gte: '2026-01-01T00:00:00Z' },
+				byline: 'A Reporter',
+				sectionId: ['environment'],
+				pillarId: ['pillar/news'],
+			},
+			[
+				{ range: { webPublicationDate: { gte: '2026-01-01T00:00:00Z' } } },
+				{ match_phrase: { byline: 'A Reporter' } },
+				{ terms: { sectionId: ['environment'] } },
+				{ terms: { pillarId: ['pillar/news'] } },
+			],
+		],
+	] as const) {
+		void it(`filters by ${name}`, () => {
+			assert.deepEqual(knnFilter(withFilters(filters)), {
+				bool: { filter, must_not: mustNot },
+			});
+		});
+	}
+
+	void it('adds no filter clauses for an empty date range', () => {
+		assert.deepEqual(knnFilter(withFilters({ webPublicationDate: {} })), {
+			bool: { filter: [], must_not: mustNot },
+		});
+	});
+
 	void it('searches the selected field, excluding the source article', () => {
 		assert.deepEqual(buildSimilarArticlesRequest(request, vector), {
 			index: articleIndices.v1.name,
@@ -99,6 +215,7 @@ void describe('buildSimilarArticlesRequest', () => {
 							k: 5,
 							filter: {
 								bool: {
+									filter: [],
 									must_not: [{ ids: { values: [request.articleId] } }],
 								},
 							},
