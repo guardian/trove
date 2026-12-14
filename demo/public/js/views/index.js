@@ -67,12 +67,10 @@ async function load() {
 			<div class="stack">
 				<div class="panel"><h4>Pillars</h4>${bars(o.pillars.map((b) => ({ label: b.key, value: b.doc_count, colour: pillarHex(b.key) })))}</div>
 				<div class="panel"><h4>Tone</h4>${bars(
-					o.tones
-						.slice(0, 10)
-						.map((b) => ({
-							label: b.key.replace('tone/', ''),
-							value: b.doc_count,
-						})),
+					o.tones.slice(0, 10).map((b) => ({
+						label: b.key.replace('tone/', ''),
+						value: b.doc_count,
+					})),
 					{ colour: '#c792ea' },
 				)}</div>
 				<div class="panel"><h4>Word count</h4>${hist(wcHist, { digits: 0, colour: '#3ddc97', markers: wc['50.0'] ? [{ x: wc['50.0'], label: 'p50', colour: '#ffe500' }] : [] })}</div>
