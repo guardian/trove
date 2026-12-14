@@ -17,11 +17,11 @@ const checkAndIgnoreInvalidChars = (message: string): string => {
 	if (invalidChars) {
 		console.warn(
 			`Message contains ${invalidChars.length} invalid characters, which will be removed before sending to SQS`,
-			cleanedMessage
+			cleanedMessage,
 		);
 	}
 	return cleanedMessage;
-}
+};
 
 /** Sends embedding events to the queue in batches, throwing if any message fails to send. */
 export async function sendEmbeddingEvents(
