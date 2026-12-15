@@ -17,15 +17,37 @@ const capiKey = () => {
 
 export const capiAvailable = async () => Boolean(await capiKey());
 
-/** Thumbnails aren't in the index, so they're fetched from CAPI for display only, in batches of 50. */
+/** Up to 50 ids per CAPI search, fewer if they're long, as CAPI refuses long URLs. */
+function batchIds(ids: string[], maxLength = 2_000): string[][] {
+	const batches: string[][] = [];
+	let batch: string[] = [];
+	let length = 0;
+	for (const id of ids) {
+		if (
+			batch.length &&
+			(batch.length === 50 || length + id.length > maxLength)
+		) {
+			batches.push(batch);
+			batch = [];
+			length = 0;
+		}
+		batch.push(id);
+		length += id.length + 1;
+	}
+	if (batch.length) {
+		batches.push(batch);
+	}
+	return batches;
+}
+
+/** Thumbnails aren't in the index, so they're fetched from CAPI for display only, in batches. */
 export async function capiInfo(
 	ids: string[],
 ): Promise<Record<string, CapiInfo>> {
 	const key = await capiKey();
 	const missing = [...new Set(ids)].filter((id) => !cache.has(id));
 	if (key) {
-		for (let i = 0; i < missing.length; i += 50) {
-			const batch = missing.slice(i, i + 50);
+		for (const batch of batchIds(missing)) {
 			const url = new URL('https://content.guardianapis.com/search');
 			url.searchParams.set('ids', batch.join(','));
 			url.searchParams.set('show-fields', 'thumbnail');

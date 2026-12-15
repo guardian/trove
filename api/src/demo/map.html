@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Trove map (snapshot)</title>
+		<!-- Same look as index.html -->
+		<style>
+			:root {
+				--accent: #118bee;
+				--accent-soft: #118bee15;
+				--bg: #fff;
+				--bg-secondary: #f5f7fa;
+				--border: #e4e7eb;
+				--text: #1a1d21;
+				--text-secondary: #5f6b7a;
+				--warning: #8a5a00;
+				--warning-soft: #ffbb0026;
+				--error: #c70000;
+				--radius: 10px;
+				--shadow: 0 1px 3px #0000000f, 0 8px 24px #00000010;
+				color-scheme: light dark;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--accent: #4fa8f5;
+					--accent-soft: #4fa8f522;
+					--bg: #15181c;
+					--bg-secondary: #1e2227;
+					--border: #2e343b;
+					--text: #e8eaed;
+					--text-secondary: #9aa4b0;
+					--warning: #ffcf66;
+					--warning-soft: #ffbb0022;
+					--shadow: 0 1px 3px #0000004d, 0 8px 24px #00000040;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--text);
+				font-family:
+					-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+				line-height: 1.5;
+			}
+			header,
+			main {
+				max-width: 90rem;
+				margin: 0 auto;
+				padding: 0 1.25rem;
+			}
+			header {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: baseline;
+				gap: 0.5rem 1.5rem;
+				padding-top: 1.5rem;
+				padding-bottom: 1rem;
+			}
+			h1 {
+				margin: 0;
+				font-size: 2rem;
+				letter-spacing: -0.03em;
+			}
+			h1 span {
+				color: var(--accent);
+			}
+			header a {
+				color: var(--accent);
+			}
+			.snapshot {
+				margin: 0 0 1rem;
+				padding: 0.75rem 1rem;
+				border-radius: var(--radius);
+				background: var(--warning-soft);
+				color: var(--warning);
+			}
+			.snapshot strong {
+				font-size: 1.05rem;
+			}
+			input,
+			select,
+			button {
+				font: inherit;
+				border-radius: var(--radius);
+				padding: 0.5rem 0.75rem;
+			}
+			input,
+			select {
+				border: 1px solid var(--border);
+				background: var(--bg-secondary);
+				color: var(--text);
+			}
+			button {
+				border: 0;
+				background: var(--accent);
+				color: #fff;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			button.secondary {
+				background: var(--accent-soft);
+				color: var(--accent);
+			}
+			button:disabled {
+				opacity: 0.6;
+				cursor: progress;
+			}
+			.layout {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 22rem;
+				gap: 1rem;
+				margin-bottom: 2rem;
+			}
+			@media (max-width: 60rem) {
+				.layout {
+					grid-template-columns: 1fr;
+				}
+			}
+			canvas {
+				display: block;
+				width: 100%;
+				height: 78vh;
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				background: var(--bg-secondary);
+				cursor: grab;
+			}
+			aside {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				align-content: start;
+				gap: 1rem;
+			}
+			.panel {
+				padding: 1rem;
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				box-shadow: var(--shadow);
+			}
+			.row {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem;
+			}
+			.row input {
+				flex: 1 1 8rem;
+				min-width: 0;
+			}
+			.muted {
+				color: var(--text-secondary);
+			}
+			.small {
+				font-size: 0.85rem;
+			}
+			.error {
+				color: var(--error);
+			}
+			.legend,
+			.results {
+				max-height: 30vh;
+				overflow: auto;
+				margin-top: 0.5rem;
+			}
+			.item {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				padding: 0.15rem 0.25rem;
+				border-radius: 6px;
+				font-size: 0.85rem;
+			}
+			.item[data-region],
+			.item[data-result] {
+				cursor: pointer;
+			}
+			.item[data-region]:hover,
+			.item[data-result]:hover {
+				background: var(--accent-soft);
+			}
+			.item .label {
+				flex: 1;
+				min-width: 0;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.dot {
+				flex: none;
+				width: 0.7rem;
+				height: 0.7rem;
+				border-radius: 50%;
+			}
+			.num {
+				font-variant-numeric: tabular-nums;
+			}
+			#selected img,
+			#tooltip img {
+				width: 100%;
+				border-radius: 6px;
+			}
+			#selected a {
+				display: block;
+				margin: 0.25rem 0;
+				color: var(--text);
+				font-weight: 600;
+			}
+			#tooltip {
+				position: fixed;
+				z-index: 10;
+				display: none;
+				max-width: 22rem;
+				padding: 0.5rem;
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				background: var(--bg);
+				box-shadow: var(--shadow);
+				font-size: 0.85rem;
+				pointer-events: none;
+			}
+			details summary {
+				cursor: pointer;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<h1>Trove<span>.</span> map</h1>
+			<a href="./">← Search</a>
+		</header>
+
+		<main>
+			<p class="snapshot" id="snapshot" aria-live="polite">
+				<strong>A static snapshot.</strong> Enter the API key to load it.
+			</p>
+
+			<div class="layout">
+				<div>
+					<canvas id="map" aria-label="Map of articles"></canvas>
+					<p class="small muted" id="about"></p>
+				</div>
+				<aside>
+					<details class="panel" id="api-key-details" open>
+						<summary id="api-key-summary">API key</summary>
+						<form class="row" id="api-key-form" style="margin-top: 0.5rem">
+							<input
+								id="api-key"
+								type="password"
+								autocomplete="off"
+								aria-label="API key"
+								placeholder="Paste your API key"
+							/>
+							<button>Load</button>
+						</form>
+					</details>
+
+					<div class="panel">
+						<form class="row" id="locate">
+							<input
+								id="query"
+								type="search"
+								aria-label="Text, article URL or article ID"
+								placeholder="Find on the map, e.g. climate protest"
+							/>
+							<button id="locate-button">Find</button>
+						</form>
+						<div id="results" class="small"></div>
+					</div>
+
+					<div class="panel" id="selected" hidden></div>
+
+					<div class="panel">
+						<div class="row small">
+							<label for="colour" class="muted">Colour by</label>
+							<select id="colour">
+								<option value="region">region</option>
+								<option value="pillar">pillar</option>
+								<option value="section">section</option>
+								<option value="age">age</option>
+							</select>
+							<label
+								><input type="checkbox" id="labels" checked /> labels</label
+							>
+						</div>
+						<div class="legend" id="legend"></div>
+					</div>
+
+					<p class="small muted">
+						Scroll to zoom, drag to pan, double-click to reset. Hover for the
+						thumbnail, click for details, ⌘/Ctrl-click to open the article.
+					</p>
+				</aside>
+			</div>
+		</main>
+		<div id="tooltip"></div>
+
+		<script type="module">
+			const THUMBNAIL_HOST = 'https://media.guim.co.uk/';
+			const K = 100;
+			const PAD = 24;
+			// e.g. technology/2026/dec/14/some-headline, or sport/blog/2026/dec/14/some-headline
+			const articleIdPattern =
+				/^[\w-]+(\/[\w-]+)?\/\d{4}\/[a-z]{3}\/\d{2}\/[\w-]+$/;
+			// Categorical colours, from the Source design system palette, as in the local demo
+			const palette = [
+				'#052962',
+				'#c70000',
+				'#0077b6',
+				'#c74600',
+				'#22874d',
+				'#bb3b80',
+				'#a1845c',
+				'#ffbb00',
+				'#69d1ca',
+				'#ff5943',
+				'#00b2ff',
+				'#ff7f0f',
+				'#ffabdb',
+				'#6b5840',
+				'#3f464a',
+				'#90dcff',
+			];
+			const pillarColours = {
+				'pillar/news': '#c70000',
+				'pillar/opinion': '#c74600',
+				'pillar/sport': '#0077b6',
+				'pillar/arts': '#a1845c',
+				'pillar/lifestyle': '#bb3b80',
+			};
+
+			const $ = (id) => document.getElementById(id);
+			const canvas = $('map');
+			const apiKey = $('api-key');
+			const tooltip = $('tooltip');
+
+			const esc = (s) =>
+				String(s ?? '').replace(
+					/[&<>"']/g,
+					(c) =>
+						({
+							'&': '&amp;',
+							'<': '&lt;',
+							'>': '&gt;',
+							'"': '&quot;',
+							"'": '&#39;',
+						})[c],
+				);
+			const day = (iso, time = false) =>
+				iso
+					? new Date(iso).toLocaleString('en-GB', {
+							day: 'numeric',
+							month: 'short',
+							year: 'numeric',
+							...(time ? { hour: '2-digit', minute: '2-digit' } : {}),
+						})
+					: '';
+			const articleUrl = (id) => `https://www.theguardian.com/${id}`;
+
+			/** The article ID if the query is an article URL or ID, otherwise undefined (a text search). */
+			const toArticleId = (value) => {
+				let path = value.trim();
+				try {
+					path = new URL(path).pathname;
+				} catch {
+					// Not a URL
+				}
+				path = path.replace(/^\/+|\/+$/g, '');
+				return articleIdPattern.test(path) ? path : undefined;
+			};
+
+			let atlas;
+			let located;
+			let colourBy = 'region';
+			let view = { scale: 1, x: 0, y: 0 };
+			let hover;
+			let selected;
+			let highlight;
+			let screen = { x: new Float32Array(0), y: new Float32Array(0) };
+			let resultScreen = [];
+			let raf;
+
+			// Shared with the search page, for this tab only. Removed from the address bar so it doesn't stay in history
+			const url = new URL(location.href);
+			apiKey.value =
+				url.searchParams.get('apiKey') ??
+				sessionStorage.getItem('troveApiKey') ??
+				'';
+			url.searchParams.delete('apiKey');
+			history.replaceState(null, '', url);
+
+			const foldApiKey = () => {
+				const isSet = apiKey.value.trim() !== '';
+				$('api-key-summary').textContent = isSet
+					? 'API key ✓'
+					: 'API key (required)';
+				$('api-key-details').open = !isSet || !atlas;
+			};
+
+			async function call(path, options = {}) {
+				const response = await fetch(`../${path}`, {
+					...options,
+					headers: {
+						...options.headers,
+						'x-api-key': apiKey.value.trim(),
+					},
+				});
+				const json = await response.json().catch(() => ({}));
+				if (!response.ok) {
+					throw new Error(
+						response.status === 403
+							? 'The API key is missing or wrong'
+							: `${response.status}: ${json.error ?? json.message ?? response.statusText}`,
+					);
+				}
+				return json;
+			}
+
+			/** Expands the snapshot's compact rows into point objects. */
+			function unpack(snapshot) {
+				const col = Object.fromEntries(
+					snapshot.columns.map((name, i) => [name, i]),
+				);
+				const points = snapshot.points.map((row) => {
+					const thumbnail = row[col.thumbnail];
+					return {
+						id: row[col.id],
+						headline: row[col.headline],
+						sectionId: snapshot.sections[row[col.section]] || undefined,
+						pillarId: snapshot.pillars[row[col.pillar]] || undefined,
+						webPublicationDate: row[col.webPublicationDate] || undefined,
+						x: row[col.x],
+						y: row[col.y],
+						region: row[col.region],
+						subregion: row[col.subregion],
+						thumbnail:
+							thumbnail && !thumbnail.startsWith('http')
+								? THUMBNAIL_HOST + thumbnail
+								: thumbnail || undefined,
+					};
+				});
+				const byAge = points
+					.map((p, i) => [p.webPublicationDate ?? '', i])
+					.sort((a, b) => b[0].localeCompare(a[0]));
+				const age = new Float32Array(points.length);
+				byAge.forEach(([, i], rank) => {
+					age[i] = rank / Math.max(1, points.length - 1);
+				});
+				return {
+					...snapshot,
+					points,
+					age,
+					index: new Map(points.map((p, i) => [p.id, i])),
+				};
+			}
+
+			async function load() {
+				const key = apiKey.value.trim();
+				sessionStorage.setItem('troveApiKey', key);
+				foldApiKey();
+				if (!key) return;
+				const banner = $('snapshot');
+				banner.textContent = 'Loading the snapshot…';
+				try {
+					atlas = unpack(await call('snapshots/map.json'));
+				} catch (error) {
+					banner.innerHTML = `<strong>A static snapshot.</strong> <span class="error">${esc(error.message)}</span>`;
+					return;
+				}
+				const { published, builtAt, points, params } = atlas;
+				banner.innerHTML = `<strong>Snapshot taken ${esc(day(builtAt, true))}</strong>.
+					The ${points.length.toLocaleString()} latest articles at the time, published ${esc(day(published.oldest))} to ${esc(day(published.newest))}.
+					It isn't live: newer articles aren't on the map.`;
+				$('about').textContent =
+					`UMAP of the ${params.field} embeddings (nNeighbors ${params.nNeighbors}, minDist ${params.minDist}) from ${atlas.stage}, with ${atlas.regions.length} regions and ${atlas.subregions.length} subregions named by their most distinctive keyword tags. Searches are live and use the API key, but only articles in the snapshot can be placed on the map.`;
+				screen = {
+					x: new Float32Array(points.length),
+					y: new Float32Array(points.length),
+				};
+				foldApiKey();
+				legend();
+				requestDraw();
+			}
+
+			const geometry = () => {
+				const r = canvas.getBoundingClientRect();
+				return {
+					w: r.width,
+					h: r.height,
+					base: Math.min(r.width, r.height) - 2 * PAD,
+				};
+			};
+			const toScreen = (x, y, g) => [
+				g.w / 2 + (x - 0.5) * g.base * view.scale + view.x,
+				g.h / 2 + (y - 0.5) * g.base * view.scale + view.y,
+			];
+
+			const sectionColours = new Map();
+			function colourOf(p, i) {
+				if (colourBy === 'pillar')
+					return pillarColours[p.pillarId] ?? '#999999';
+				if (colourBy === 'section') {
+					if (!sectionColours.has(p.sectionId)) {
+						sectionColours.set(
+							p.sectionId,
+							palette[sectionColours.size % palette.length],
+						);
+					}
+					return sectionColours.get(p.sectionId);
+				}
+				if (colourBy === 'age') {
+					const t = atlas.age[i];
+					return `hsl(${50 + t * 170}, 85%, ${60 - t * 15}%)`;
+				}
+				return palette[p.region % palette.length];
+			}
+
+			const css = (name) =>
+				getComputedStyle(document.documentElement)
+					.getPropertyValue(name)
+					.trim();
+
+			const requestDraw = () => {
+				cancelAnimationFrame(raf);
+				raf = requestAnimationFrame(draw);
+			};
+
+			function draw() {
+				if (!atlas) return;
+				const g = geometry();
+				const dpr = window.devicePixelRatio || 1;
+				if (canvas.width !== Math.round(g.w * dpr)) {
+					canvas.width = Math.round(g.w * dpr);
+					canvas.height = Math.round(g.h * dpr);
+				}
+				const ctx = canvas.getContext('2d');
+				ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				ctx.clearRect(0, 0, g.w, g.h);
+
+				const pts = atlas.points;
+				const r0 = Math.max(1.3, Math.min(4, 3 * (1000 / pts.length) ** 0.25));
+				const r = r0 * view.scale ** 0.3;
+				const resultIds = new Set(located?.placed.map((x) => x.id));
+				ctx.globalAlpha = located ? 0.22 : 0.85;
+				for (let i = 0; i < pts.length; i++) {
+					const [x, y] = toScreen(pts[i].x, pts[i].y, g);
+					screen.x[i] = x;
+					screen.y[i] = y;
+					if (x < -r || y < -r || x > g.w + r || y > g.h + r) continue;
+					if (resultIds.has(pts[i].id)) continue;
+					ctx.fillStyle = colourOf(pts[i], i);
+					ctx.beginPath();
+					ctx.arc(x, y, r, 0, Math.PI * 2);
+					ctx.fill();
+				}
+				ctx.globalAlpha = 1;
+
+				labels(ctx, g);
+
+				resultScreen = [];
+				if (located) {
+					const [qx, qy] = toScreen(located.centre.x, located.centre.y, g);
+					resultScreen = located.placed.map((p) => {
+						const [x, y] = toScreen(p.x, p.y, g);
+						return { p, x, y };
+					});
+					ctx.strokeStyle = css('--text-secondary');
+					ctx.globalAlpha = 0.4;
+					ctx.lineWidth = 1;
+					resultScreen.slice(0, 10).forEach((s) => {
+						ctx.beginPath();
+						ctx.moveTo(qx, qy);
+						ctx.lineTo(s.x, s.y);
+						ctx.stroke();
+					});
+					ctx.globalAlpha = 1;
+					const rr = Math.max(3.5, r * 1.8);
+					[...resultScreen].reverse().forEach(({ p, x, y }) => {
+						const on = highlight === p.id;
+						ctx.fillStyle = '#ffe500';
+						ctx.strokeStyle = '#06080c';
+						ctx.lineWidth = 1.5;
+						ctx.beginPath();
+						ctx.arc(x, y, on ? rr * 1.8 : rr, 0, Math.PI * 2);
+						ctx.fill();
+						ctx.stroke();
+						if (on || p.rank <= 10) {
+							ctx.font = '700 10px sans-serif';
+							ctx.textAlign = 'left';
+							ctx.lineWidth = 3;
+							ctx.strokeStyle = css('--bg');
+							ctx.strokeText(String(p.rank), x + rr + 2, y - rr);
+							ctx.fillStyle = css('--text');
+							ctx.fillText(String(p.rank), x + rr + 2, y - rr);
+						}
+					});
+					star(ctx, qx, qy, 12);
+				}
+
+				for (const p of [hover, selected]) {
+					const i = p && atlas.index.get(p.id);
+					if (i === undefined) continue;
+					ctx.strokeStyle = css('--text');
+					ctx.lineWidth = 2;
+					ctx.beginPath();
+					ctx.arc(
+						screen.x[i],
+						screen.y[i],
+						Math.max(5, r * 2.2),
+						0,
+						Math.PI * 2,
+					);
+					ctx.stroke();
+				}
+			}
+
+			/** Region names, big ones first, skipping any that would overlap one already drawn. Finer ones appear on zoom. */
+			function labels(ctx, g) {
+				if (!$('labels').checked) return;
+				const boxes = [];
+				const tiers = [
+					{
+						regions: atlas.regions,
+						weight: 700,
+						size: 14,
+						show: view.scale < 4,
+					},
+					{
+						regions: atlas.subregions,
+						weight: 600,
+						size: 11,
+						show: view.scale >= 1.8,
+					},
+				];
+				ctx.textAlign = 'center';
+				ctx.textBaseline = 'middle';
+				for (const tier of tiers) {
+					if (!tier.show) continue;
+					ctx.font = `${tier.weight} ${tier.size}px sans-serif`;
+					for (const rg of [...tier.regions].sort((a, b) => b.size - a.size)) {
+						if (!rg.label) continue;
+						const [x, y] = toScreen(rg.x, rg.y, g);
+						if (x < 0 || y < 0 || x > g.w || y > g.h) continue;
+						const w = ctx.measureText(rg.label).width + 8;
+						const box = [x - w / 2, y - tier.size, x + w / 2, y + tier.size];
+						const overlaps = boxes.some(
+							(b) =>
+								b[0] < box[2] &&
+								box[0] < b[2] &&
+								b[1] < box[3] &&
+								box[1] < b[3],
+						);
+						if (overlaps) continue;
+						boxes.push(box);
+						ctx.lineWidth = 4;
+						ctx.strokeStyle = css('--bg');
+						ctx.strokeText(rg.label, x, y);
+						ctx.fillStyle =
+							colourBy === 'region' && tier.regions === atlas.regions
+								? palette[rg.id % palette.length]
+								: css('--text');
+						ctx.fillText(rg.label, x, y);
+					}
+				}
+				ctx.textBaseline = 'alphabetic';
+			}
+
+			function star(ctx, x, y, r) {
+				ctx.save();
+				ctx.shadowColor = '#ffe500';
+				ctx.shadowBlur = 18;
+				ctx.fillStyle = '#ffe500';
+				ctx.strokeStyle = '#06080c';
+				ctx.lineWidth = 1.5;
+				ctx.beginPath();
+				for (let i = 0; i < 10; i++) {
+					const a = (Math.PI / 5) * i - Math.PI / 2;
+					const rr = i % 2 ? r / 2.4 : r;
+					ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+				}
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+				ctx.restore();
+			}
+
+			/** The nearest article to the cursor, preferring search results as they're drawn on top. */
+			function nearest(mx, my) {
+				let best;
+				let bd = 100;
+				for (const s of resultScreen) {
+					const d = (s.x - mx) ** 2 + (s.y - my) ** 2;
+					if (d < bd) {
+						bd = d;
+						best = s.p;
+					}
+				}
+				if (best) return best;
+				for (let i = 0; i < screen.x.length; i++) {
+					const d = (screen.x[i] - mx) ** 2 + (screen.y[i] - my) ** 2;
+					if (d < bd) {
+						bd = d;
+						best = atlas.points[i];
+					}
+				}
+				return best;
+			}
+
+			const resultOf = (p) => located?.results.find((x) => x.id === p.id);
+			const meta = (p) => {
+				const result = resultOf(p);
+				return [
+					p.sectionId,
+					day(p.webPublicationDate),
+					result &&
+						`result #${result.rank}, score ${result.similarityScore.toFixed(3)}`,
+				]
+					.filter(Boolean)
+					.map(esc)
+					.join(' · ');
+			};
+
+			function showTooltip(p, cx, cy) {
+				tooltip.innerHTML = `${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="">` : ''}<strong>${esc(p.headline)}</strong><div class="muted">${meta(p)}</div>`;
+				tooltip.style.display = 'block';
+				tooltip.style.left = `${Math.min(window.innerWidth - 370, cx + 14)}px`;
+				tooltip.style.top = `${Math.min(window.innerHeight - tooltip.offsetHeight - 8, cy + 14)}px`;
+			}
+
+			function details(p) {
+				const box = $('selected');
+				box.hidden = !p;
+				if (!p) return;
+				box.innerHTML = `${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="">` : ''}
+					<a href="${esc(articleUrl(p.id))}" target="_blank" rel="noopener">${esc(p.headline)}</a>
+					<div class="small muted">${meta(p)}</div>
+					<button class="secondary small" id="similar" style="margin-top:0.5rem">Find similar articles</button>`;
+				$('similar').onclick = () => {
+					$('query').value = articleUrl(p.id);
+					locate();
+				};
+			}
+
+			function legend() {
+				const box = $('legend');
+				if (colourBy === 'region') {
+					box.innerHTML = [...atlas.regions]
+						.sort((a, b) => b.size - a.size)
+						.map(
+							(rg) =>
+								`<div class="item" data-region="${rg.id}" title="Zoom to this region"><span class="dot" style="background:${palette[rg.id % palette.length]}"></span><span class="label">${esc(rg.label || '(unlabelled)')}</span><span class="muted num">${rg.size}</span></div>`,
+						)
+						.join('');
+					box.querySelectorAll('[data-region]').forEach((item) => {
+						item.onclick = () => {
+							const id = Number(item.dataset.region);
+							flyToFit(atlas.points.filter((p) => p.region === id));
+						};
+					});
+				} else if (colourBy === 'age') {
+					box.innerHTML = `<div class="small muted">Newest (yellow) to oldest (blue): ${esc(day(atlas.published.newest))} to ${esc(day(atlas.published.oldest))}</div>`;
+				} else {
+					const key = colourBy === 'pillar' ? 'pillarId' : 'sectionId';
+					const counts = new Map();
+					atlas.points.forEach((p, i) => {
+						const c = counts.get(p[key]) ?? { n: 0, i };
+						c.n++;
+						counts.set(p[key], c);
+					});
+					box.innerHTML = [...counts.entries()]
+						.sort((a, b) => b[1].n - a[1].n)
+						.slice(0, 30)
+						.map(
+							([k, c]) =>
+								`<div class="item"><span class="dot" style="background:${colourOf(atlas.points[c.i], c.i)}"></span><span class="label">${esc(k ?? '(none)')}</span><span class="muted num">${c.n}</span></div>`,
+						)
+						.join('');
+				}
+			}
+
+			/** Animates the view so that unit-square point (x, y) is centred at the given scale. */
+			function flyTo(x, y, scale) {
+				const g = geometry();
+				const from = { ...view };
+				const to = {
+					scale,
+					x: -(x - 0.5) * g.base * scale,
+					y: -(y - 0.5) * g.base * scale,
+				};
+				const t0 = performance.now();
+				const step = (t) => {
+					const k = Math.min(1, (t - t0) / 500);
+					const e = 1 - (1 - k) ** 3;
+					// Interpolate scale geometrically, so zooming feels even
+					view.scale = from.scale * (to.scale / from.scale) ** e;
+					view.x = from.x + (to.x - from.x) * e;
+					view.y = from.y + (to.y - from.y) * e;
+					draw();
+					if (k < 1) requestAnimationFrame(step);
+				};
+				requestAnimationFrame(step);
+			}
+
+			function flyToFit(items) {
+				if (!items.length) return;
+				const xs = items.map((p) => p.x);
+				const ys = items.map((p) => p.y);
+				const [x0, x1, y0, y1] = [
+					Math.min(...xs),
+					Math.max(...xs),
+					Math.min(...ys),
+					Math.max(...ys),
+				];
+				const span = Math.max(x1 - x0, y1 - y0, 0.02) * 1.25;
+				flyTo(
+					(x0 + x1) / 2,
+					(y0 + y1) / 2,
+					Math.min(40, Math.max(1, 1 / span)),
+				);
+			}
+
+			/**
+			 * Searches the live API, restricted to the snapshot's dates, and places the results that are on the map.
+			 * The map has no vectors, so the star is the score-weighted centre of the top 5 placed results, or the
+			 * article itself when finding articles like one on the map.
+			 */
+			async function locate() {
+				const value = $('query').value.trim();
+				if (!value || !atlas) return;
+				const articleId = toArticleId(value);
+				const out = $('results');
+				$('locate-button').disabled = true;
+				out.textContent = 'Searching…';
+				try {
+					const filters = {
+						webPublicationDate: {
+							gte: atlas.published.oldest,
+							lte: atlas.published.newest,
+						},
+					};
+					const [path, body] = articleId
+						? ['similar-articles-by-article', { articleId }]
+						: ['similar-articles-by-text', { text: value }];
+					const { results } = await call(path, {
+						method: 'POST',
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify({
+							...body,
+							k: K,
+							searchFields: [atlas.field],
+							filters,
+						}),
+					});
+					results.forEach((r, i) => (r.rank = i + 1));
+					const placed = results.flatMap((r) => {
+						const i = atlas.index.get(r.id);
+						return i === undefined
+							? []
+							: [{ ...atlas.points[i], rank: r.rank }];
+					});
+					const source = articleId && atlas.points[atlas.index.get(articleId)];
+					const top = placed.slice(0, 5);
+					const weights = top.map((p) => results[p.rank - 1].similarityScore);
+					const total = weights.reduce((a, b) => a + b, 0) || 1;
+					const centre = source ?? {
+						x: top.reduce((s, p, i) => s + p.x * weights[i], 0) / total,
+						y: top.reduce((s, p, i) => s + p.y * weights[i], 0) / total,
+					};
+					located =
+						placed.length || source ? { results, placed, centre } : undefined;
+					resultsPanel(results, placed.length);
+					if (located) flyToFit([...placed.slice(0, 15), centre]);
+				} catch (error) {
+					out.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+				} finally {
+					$('locate-button').disabled = false;
+					requestDraw();
+				}
+			}
+
+			function resultsPanel(results, placed) {
+				const out = $('results');
+				if (!results) {
+					out.replaceChildren();
+					return;
+				}
+				out.innerHTML = `<p class="muted">${results.length} results from the live index, published in the snapshot's dates. ${placed} are on the map${placed < results.length ? ', the rest arrived after the snapshot or are missing from it' : ''}.</p>
+					<div class="row"><button class="secondary small" id="fit">Zoom to results</button><button class="secondary small" id="clear">Clear</button></div>
+					<div class="results">${results
+						.map((r) => {
+							const on = atlas.index.has(r.id);
+							return `<div class="item" data-result="${esc(r.id)}" title="${on ? 'Show on the map' : 'Not on the map: open the article'}"><span class="muted num">${r.rank}</span><span class="dot" style="background:${on ? '#ffe500' : 'transparent'};border:1px solid var(--text-secondary)"></span><span class="label">${esc(r.headline)}</span><span class="muted num">${r.similarityScore.toFixed(2)}</span></div>`;
+						})
+						.join('')}</div>`;
+				$('fit').onclick = () => flyToFit([...located.placed, located.centre]);
+				$('clear').onclick = () => {
+					located = undefined;
+					resultsPanel();
+					requestDraw();
+				};
+				out.querySelectorAll('[data-result]').forEach((row) => {
+					const i = atlas.index.get(row.dataset.result);
+					row.onmouseenter = () => {
+						highlight = row.dataset.result;
+						requestDraw();
+					};
+					row.onmouseleave = () => {
+						highlight = undefined;
+						requestDraw();
+					};
+					row.onclick = () => {
+						if (i === undefined) {
+							window.open(articleUrl(row.dataset.result), '_blank', 'noopener');
+							return;
+						}
+						selected = atlas.points[i];
+						details(selected);
+						flyTo(selected.x, selected.y, Math.max(view.scale, 6));
+					};
+				});
+			}
+
+			$('api-key-form').addEventListener('submit', (event) => {
+				event.preventDefault();
+				load();
+			});
+			$('locate').addEventListener('submit', (event) => {
+				event.preventDefault();
+				locate();
+			});
+			$('colour').onchange = (event) => {
+				colourBy = event.target.value;
+				legend();
+				requestDraw();
+			};
+			$('labels').onchange = requestDraw;
+
+			canvas.addEventListener(
+				'wheel',
+				(event) => {
+					event.preventDefault();
+					const r = canvas.getBoundingClientRect();
+					const mx = event.clientX - r.left - r.width / 2;
+					const my = event.clientY - r.top - r.height / 2;
+					const f = Math.min(
+						200 / view.scale,
+						Math.max(0.5 / view.scale, Math.exp(-event.deltaY * 0.0015)),
+					);
+					view.x = mx - (mx - view.x) * f;
+					view.y = my - (my - view.y) * f;
+					view.scale *= f;
+					tooltip.style.display = 'none';
+					requestDraw();
+				},
+				{ passive: false },
+			);
+			let drag;
+			canvas.addEventListener('mousedown', (event) => {
+				drag = {
+					x: event.clientX,
+					y: event.clientY,
+					vx: view.x,
+					vy: view.y,
+					moved: false,
+				};
+			});
+			window.addEventListener('mouseup', (event) => {
+				if (drag && !drag.moved && event.target === canvas && atlas) {
+					const r = canvas.getBoundingClientRect();
+					const p = nearest(event.clientX - r.left, event.clientY - r.top);
+					if (p && (event.metaKey || event.ctrlKey)) {
+						window.open(articleUrl(p.id), '_blank', 'noopener');
+					} else {
+						selected = p;
+						details(p);
+						requestDraw();
+					}
+				}
+				drag = undefined;
+			});
+			canvas.addEventListener('mousemove', (event) => {
+				if (!atlas) return;
+				if (drag) {
+					if (
+						Math.abs(event.clientX - drag.x) +
+							Math.abs(event.clientY - drag.y) >
+						3
+					) {
+						drag.moved = true;
+					}
+					view.x = drag.vx + event.clientX - drag.x;
+					view.y = drag.vy + event.clientY - drag.y;
+					tooltip.style.display = 'none';
+					requestDraw();
+					return;
+				}
+				const r = canvas.getBoundingClientRect();
+				const p = nearest(event.clientX - r.left, event.clientY - r.top);
+				if (p?.id !== hover?.id) {
+					hover = p;
+					requestDraw();
+				}
+				if (p) showTooltip(p, event.clientX, event.clientY);
+				else tooltip.style.display = 'none';
+			});
+			canvas.addEventListener('mouseleave', () => {
+				tooltip.style.display = 'none';
+				hover = undefined;
+				requestDraw();
+			});
+			canvas.addEventListener('dblclick', () => flyTo(0.5, 0.5, 1));
+			window.addEventListener('resize', requestDraw);
+			matchMedia('(prefers-color-scheme: dark)').addEventListener(
+				'change',
+				requestDraw,
+			);
+
+			foldApiKey();
+			load();
+		</script>
+	</body>
+</html>

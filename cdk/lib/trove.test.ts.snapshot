@@ -16,6 +16,7 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "GuApiGateway5xxPercentageAlarm",
       "GuCertificate",
       "GuCname",
+      "GuS3Bucket",
       "GuDeveloperPolicy"
     ],
     "gu:cdk:version": "TEST"
@@ -2053,6 +2054,36 @@ exports[`The Trove stack > matches the snapshot 1`] = `
               }
             },
             {
+              "Action": [
+                "s3:GetObject*",
+                "s3:GetBucket*",
+                "s3:List*"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "TroveDemoSnapshotsTroveapiF339084B",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "TroveDemoSnapshotsTroveapiF339084B",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
               "Action": "aoss:APIAccessAll",
               "Effect": "Allow",
               "Resource": {
@@ -2095,6 +2126,9 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "STACK": "content-api-trove",
             "STAGE": "TEST",
             "APP": "trove-api",
+            "DEMO_SNAPSHOTS_BUCKET": {
+              "Ref": "TroveDemoSnapshotsTroveapiF339084B"
+            },
             "OPENSEARCH_ENDPOINT": {
               "Ref": "SsmParameterValueTESTcontentapitroveopensearchendpointC96584B6F00A464EAD1953AFF4B05118Parameter"
             }
@@ -3190,6 +3224,113 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "RecordType": "CNAME",
         "TTL": 300,
         "Stage": "TEST"
+      }
+    },
+    "TroveDemoSnapshotsTroveapiF339084B": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "Tags": [
+          {
+            "Key": "App",
+            "Value": "trove-api"
+          },
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain"
+    },
+    "TroveDemoSnapshotsTroveapiPolicy777DE9EB": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "TroveDemoSnapshotsTroveapiF339084B"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:*",
+              "Condition": {
+                "Bool": {
+                  "aws:SecureTransport": "false"
+                }
+              },
+              "Effect": "Deny",
+              "Principal": {
+                "AWS": "*"
+              },
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "TroveDemoSnapshotsTroveapiF339084B",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "TroveDemoSnapshotsTroveapiF339084B",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      }
+    },
+    "TroveDemoSnapshotsBucketParameter18F7DFF9": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Name": "/TEST/content-api/trove/demo-snapshots-bucket",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "TEST"
+        },
+        "Type": "String",
+        "Value": {
+          "Ref": "TroveDemoSnapshotsTroveapiF339084B"
+        }
       }
     },
     "TroveApiKeySecret7C584D0B": {

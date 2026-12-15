@@ -71,6 +71,9 @@
 				margin: 0.25rem 0 0;
 				color: var(--text-secondary);
 			}
+			header a {
+				color: var(--accent);
+			}
 			form {
 				display: grid;
 				gap: 0.75rem;
@@ -212,7 +215,10 @@
 	<body>
 		<header>
 			<h1>Trove<span>.</span></h1>
-			<p>Find articles like this one. A temporary demo.</p>
+			<p>
+				Find articles like this one. A temporary demo.
+				<a href="map.html">See them on a map →</a>
+			</p>
 		</header>
 
 		<main>
@@ -295,16 +301,23 @@
 				apiKeyDetails.open = !isSet;
 			};
 
-			// Removed from the address bar so the key doesn't stay in browser history
+			// Shared with the map page, for this tab only. Removed from the address bar so it doesn't stay in history
 			const url = new URL(location.href);
-			apiKey.value = url.searchParams.get('apiKey') ?? '';
+			apiKey.value =
+				url.searchParams.get('apiKey') ??
+				sessionStorage.getItem('troveApiKey') ??
+				'';
+			sessionStorage.setItem('troveApiKey', apiKey.value);
 			url.searchParams.delete('apiKey');
 			history.replaceState(null, '', url);
 
 			foldApiKey();
 			showMode();
 			query.addEventListener('input', showMode);
-			apiKey.addEventListener('change', foldApiKey);
+			apiKey.addEventListener('change', () => {
+				sessionStorage.setItem('troveApiKey', apiKey.value.trim());
+				foldApiKey();
+			});
 
 			const plainText = (html) =>
 				new DOMParser().parseFromString(html, 'text/html').body.textContent;
