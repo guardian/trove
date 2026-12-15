@@ -88,15 +88,18 @@ await check('OpenSearch: _mapping', 'allowed', async () => {
 	return 'read';
 });
 
-// Harmless if wrongly allowed: they target things that don't exist, so would 404
+// Needs only aoss:DescribeIndex, and lists only the indices the role can describe
+await check('OpenSearch: _cat/indices', 'allowed', async () =>
+	(await os.cat.indices({ format: 'json' })).body.map((i) => i.index),
+);
+
+// Harmless if wrongly allowed: the document doesn't exist (so would 404), and the mapping update adds nothing.
+// DeleteIndex can't be checked safely: deleting a missing index 404s before the permission check.
 await check('OpenSearch: delete document', 'refused', () =>
 	os.delete({ index: config.index, id: 'check-access-does-not-exist' }),
 );
-await check('OpenSearch: delete index', 'refused', () =>
-	os.indices.delete({ index: 'articles-check-access' }),
-);
-await check('OpenSearch: _cat/indices', 'refused', () =>
-	os.cat.indices({ format: 'json' }),
+await check('OpenSearch: update mapping', 'refused', () =>
+	os.indices.putMapping({ index: config.index, body: { properties: {} } }),
 );
 await check('SSM: another parameter', 'refused', () =>
 	getSsmParameter('/PROD/content-api-trove/trove/capi-key'),

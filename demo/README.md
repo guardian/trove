@@ -21,9 +21,9 @@ The "Run the Trove demo (read-only)" Janus developer policy (`newsroom-ai-trove-
 
 Paste the developer policy's credentials from Janus into the `capi` profile as usual. `start:prod` sets `TROVE_ASSUME_ROLE_ARN`, so the demo uses them to assume the role itself; the `capi` credentials can't do anything else, so plain AWS CLI commands with them will be refused.
 
-AWS caps chained role sessions at an hour, but the SDK assumes the role again when they expire, so the demo works for as long as the Janus credentials do. Without `aoss:DescribeCollectionItems`, the `_cat/indices` table on the Index tab shows an error.
+AWS caps chained role sessions at an hour, but the SDK assumes the role again when they expire, so the demo works for as long as the Janus credentials do.
 
-`npm run check-access -w demo` checks those credentials: that everything the demo needs is allowed, and that writes, deletes and other SSM parameters are refused.
+`npm run check-access -w demo` checks those credentials: that everything the demo needs is allowed, and that writing documents, changing mappings and reading other SSM parameters are refused.
 
 | Env var                           | Default                                       | Purpose                                                       |
 | --------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
