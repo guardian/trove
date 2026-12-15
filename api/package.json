@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "esbuild src/index.ts --bundle --platform=node --external:@aws-sdk/* --outfile=dist/index.js",
-		"package": "npm run build && cd dist && rm -f trove-api.zip && zip trove-api.zip index.js",
+		"package": "npm run build && rm -rf dist/demo && cp -r src/demo dist/ && cd dist && rm -f trove-api.zip && zip -r trove-api.zip index.js demo",
 		"dev": "AWS_PROFILE=capi node src/local.ts",
 		"test": "node --test 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit",

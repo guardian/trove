@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { createClient } from 'datastore/client';
 import { createExpressApp } from './app.ts';
 
@@ -5,6 +6,9 @@ const PORT = 3000;
 
 const openSearchClient = createClient('http://localhost:9200');
 
-createExpressApp(openSearchClient).listen(PORT, () => {
-	console.log(`Local dev API listening on port ${PORT}`);
-});
+createExpressApp(openSearchClient, join(import.meta.dirname, 'demo')).listen(
+	PORT,
+	() => {
+		console.log(`Local dev API listening on port ${PORT}`);
+	},
+);

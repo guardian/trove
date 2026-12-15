@@ -27,43 +27,24 @@ void describe('The Trove stack', () => {
 		});
 		const template = Template.fromStack(stack);
 
-		// Every method requires an API key, except GET /healthcheck.
-		const healthcheckResourceIds = Object.entries(
-			template.findResources('AWS::ApiGateway::Resource'),
+		// Every method requires an API key, except GET on /healthcheck and the temporary /demo UI.
+		// In the template, each route only records its last path segment and its parent, so /demo/{proxy+} can't be told
+		// apart from the root {proxy+} without following parents. CDK names each method after its full path instead
+		// (e.g. TroveAPILambdatroveapiTESTdemoproxyGET068B7594), so we match on that.
+		const publicMethodIds = Object.entries(
+			template.findResources('AWS::ApiGateway::Method'),
 		)
 			.filter(
-				([, resource]) =>
-					(resource as { Properties: { PathPart: string } }).Properties
-						.PathPart === 'healthcheck',
+				([, method]) =>
+					(method as { Properties: { ApiKeyRequired?: boolean } }).Properties
+						.ApiKeyRequired !== true,
 			)
-			.map(([id]) => id);
-		assert.equal(healthcheckResourceIds.length, 1);
-		const methods = Object.entries(
-			template.findResources('AWS::ApiGateway::Method'),
-		).map(([id, method]) => {
-			const { HttpMethod, ApiKeyRequired, ResourceId } = (
-				method as {
-					Properties: {
-						HttpMethod: string;
-						ApiKeyRequired?: boolean;
-						ResourceId: unknown;
-					};
-				}
-			).Properties;
-			const isHealthcheck =
-				HttpMethod === 'GET' &&
-				JSON.stringify(ResourceId) ===
-					JSON.stringify({ Ref: healthcheckResourceIds[0] });
-			return { id, ApiKeyRequired, isHealthcheck };
-		});
-		assert.equal(methods.filter((m) => m.isHealthcheck).length, 1);
-		for (const { id, ApiKeyRequired, isHealthcheck } of methods) {
-			assert.equal(
-				ApiKeyRequired === true,
-				!isHealthcheck,
-				`${id} should ${isHealthcheck ? 'not ' : ''}require an API key`,
-			);
-		}
+			.map(([id]) => id.match(/troveapiTEST(\w+)[0-9A-F]{8}$/)?.[1]);
+		assert.deepEqual(publicMethodIds.sort(), [
+			'demoGET',
+			'demoproxyGET',
+			'healthcheckGET',
+		]);
 
 		context.assert.snapshot(template.toJSON());
 	});
