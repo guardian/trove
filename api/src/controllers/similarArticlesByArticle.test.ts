@@ -36,6 +36,7 @@ void describe('SimilarArticlesRequest', () => {
 				k: 10,
 				searchFields: ['headlineAndStandfirst'],
 				filters: {},
+				boosts: {},
 			},
 		);
 	});
@@ -127,5 +128,22 @@ void describe('buildSimilarArticlesRequest', () => {
 				},
 			},
 		});
+	});
+
+	void it('applies the boosts', () => {
+		const boostsRequest = SimilarArticlesRequest.parse({
+			...request,
+			boosts: { sectionId: { value: 'world', weight: 0.1 } },
+		});
+		const query = buildSimilarArticlesRequest(boostsRequest, vector).body
+			?.query;
+		assert.deepEqual(query?.bool?.should, [
+			{
+				constant_score: {
+					filter: { term: { sectionId: 'world' } },
+					boost: 0.1,
+				},
+			},
+		]);
 	});
 });

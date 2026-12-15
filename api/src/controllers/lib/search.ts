@@ -7,12 +7,17 @@ import type { embeddingModels } from 'datastore/open-search-embeddings';
 import { z } from 'zod';
 import type {
 	BaseSimilarArticlesRequest,
+	SearchBoosts,
 	SearchField,
 	SearchFilters,
 } from './request.ts';
 
 export const embeddingModel =
 	'marengo_3_0' satisfies keyof typeof embeddingModels;
+
+/** With boosts, kNN fetches at least this many candidates (possibly more, per shard/segment)
+ *  so boosts can change which articles make the top k. */
+export const boostCandidateCount = 100;
 
 export const vectorPath = (field: SearchField) =>
 	`${field}.embeddings.${embeddingModel}`;
@@ -39,32 +44,82 @@ export const buildFilterClauses = ({
 	return clauses;
 };
 
-/** Searches the selected field for the articles nearest to the given vector, applying any filters before ranking. */
+/** Scoring clauses that each add up to their boost's weight. */
+export const buildBoostClauses = ({
+	webPublicationDate,
+	sectionId,
+	pillarId,
+}: SearchBoosts): AOSSTypes.Common_QueryDsl.QueryContainer[] => {
+	const clauses: AOSSTypes.Common_QueryDsl.QueryContainer[] = [];
+	if (webPublicationDate) {
+		clauses.push({
+			function_score: {
+				functions: [
+					{
+						gauss: {
+							webPublicationDate: {
+								origin: webPublicationDate.origin,
+								scale: `${webPublicationDate.scaleDays}d`,
+								decay: 0.5,
+							},
+						},
+						weight: webPublicationDate.weight,
+					},
+				],
+				boost_mode: 'replace',
+			},
+		});
+	}
+	if (sectionId) {
+		clauses.push({
+			constant_score: {
+				filter: { term: { sectionId: sectionId.value } },
+				boost: sectionId.weight,
+			},
+		});
+	}
+	if (pillarId) {
+		clauses.push({
+			constant_score: {
+				filter: { term: { pillarId: pillarId.value } },
+				boost: pillarId.weight,
+			},
+		});
+	}
+	return clauses;
+};
+
+/** Searches the selected field for the articles nearest to the given vector, applying any filters before ranking and adding any boosts to the score. */
 export const buildKnnSearchRequest = (
-	{ k, searchFields, filters }: BaseSimilarArticlesRequest,
+	{ k, searchFields, filters, boosts }: BaseSimilarArticlesRequest,
 	vector: number[],
 	{ mustNot }: { mustNot?: AOSSTypes.Common_QueryDsl.QueryContainer[] } = {},
 ): AOSSApi.Search_Request => {
 	const [field] = searchFields;
+	const boostClauses = buildBoostClauses(boosts);
+	const knn: AOSSTypes.Common_QueryDsl.QueryContainer = {
+		knn: {
+			[vectorPath(field)]: {
+				vector,
+				k: boostClauses.length ? boostCandidateCount : k,
+				filter: {
+					bool: {
+						filter: buildFilterClauses(filters),
+						...(mustNot && { must_not: mustNot }),
+					},
+				},
+			},
+		},
+	};
 	return {
 		index: articleIndices.v1.name,
 		body: {
 			size: k,
 			_source: similarArticleSourceFields,
-			query: {
-				knn: {
-					[vectorPath(field)]: {
-						vector,
-						k,
-						filter: {
-							bool: {
-								filter: buildFilterClauses(filters),
-								...(mustNot && { must_not: mustNot }),
-							},
-						},
-					},
-				},
-			},
+			// A bool sums its clause scores, so each boost adds to the vector score
+			query: boostClauses.length
+				? { bool: { must: [knn], should: boostClauses } }
+				: knn,
 		},
 	};
 };
@@ -102,6 +157,7 @@ const similarArticleHit = z.object({
 	}),
 });
 
+/** `similarityScore` includes any boosts. */
 export type SimilarArticle = {
 	id: string;
 	similarityScore: number;

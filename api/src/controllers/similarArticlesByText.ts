@@ -17,7 +17,7 @@ export type SimilarArticlesByTextRequest = z.infer<
 	typeof SimilarArticlesByTextRequest
 >;
 
-/** Searches the selected field for the articles nearest to the given vector. */
+/** Searches the selected field for the articles nearest to the given vector, applying any filters and boosts. */
 export const buildSimilarArticlesByTextRequest = (
 	request: SimilarArticlesByTextRequest,
 	vector: number[],

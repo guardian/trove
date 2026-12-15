@@ -21,6 +21,27 @@ export const SearchFilters = z.strictObject({
 });
 export type SearchFilters = z.infer<typeof SearchFilters>;
 
+const BoostWeight = z.number().gt(0).max(1);
+
+/** Each boost present adds up to its weight to the vector score of articles that match its target. */
+export const SearchBoosts = z.strictObject({
+	webPublicationDate: z
+		.strictObject({
+			origin: z.iso.datetime(),
+			weight: BoostWeight,
+			/** Days from the origin at which the boost halves. */
+			scaleDays: z.number().int().min(1),
+		})
+		.optional(),
+	sectionId: z
+		.strictObject({ value: NonEmptyString, weight: BoostWeight })
+		.optional(),
+	pillarId: z
+		.strictObject({ value: NonEmptyString, weight: BoostWeight })
+		.optional(),
+});
+export type SearchBoosts = z.infer<typeof SearchBoosts>;
+
 export const SearchField = z.enum([
 	'headline',
 	'standfirst',
@@ -38,6 +59,7 @@ export const BaseSimilarArticlesRequest = z.strictObject({
 		.tuple([SearchField])
 		.default((): [SearchField] => ['headlineAndStandfirst']),
 	filters: SearchFilters.default({}),
+	boosts: SearchBoosts.default({}),
 });
 export type BaseSimilarArticlesRequest = z.infer<
 	typeof BaseSimilarArticlesRequest

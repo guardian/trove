@@ -69,7 +69,7 @@ export const extractArticleVector = (
 	return embeddings[embeddingModel];
 };
 
-/** Searches the selected field, applying any filters and excluding the source article before ranking. */
+/** Searches the selected field, applying any filters and boosts and excluding the source article before ranking. */
 export const buildSimilarArticlesRequest = (
 	request: SimilarArticlesRequest,
 	vector: number[],
