@@ -272,6 +272,12 @@ export class Trove extends GuStack {
 		troveApi.api.root
 			.addResource('healthcheck')
 			.addMethod('GET', undefined, { apiKeyRequired: false });
+		// Temporary PoC UI. The page itself is public, its API calls still need a key
+		const demo = troveApi.api.root.addResource('demo', {
+			defaultMethodOptions: { apiKeyRequired: false },
+		});
+		demo.addMethod('GET');
+		demo.addProxy({ anyMethod: false }).addMethod('GET');
 
 		const apiKeySecret = new Secret(this, 'TroveApiKeySecret', {
 			secretName: apiKeySecretName(this.stack, this.stage),
@@ -305,6 +311,32 @@ export class Trove extends GuStack {
 			},
 		});
 		usagePlan.addApiKey(apiKey);
+
+		// Temporary key for the demo UI, shared in links so treat it as public. Its own plan keeps it from using the developer quota
+		const demoUsagePlan = new UsagePlan(this, 'TroveDemoApiUsagePlan', {
+			name: `trove-api-demo-${this.stage}`,
+			description: 'Temporary plan for the Trove demo UI.',
+			apiStages: [
+				{
+					api: troveApi.api,
+					stage: troveApi.api.deploymentStage,
+				},
+			],
+			quota: {
+				limit: 2000,
+				period: Period.DAY,
+			},
+			throttle: {
+				burstLimit: 20,
+				rateLimit: 5,
+			},
+		});
+		demoUsagePlan.addApiKey(
+			new ApiKey(this, 'TroveDemoApiKey', {
+				apiKeyName: `trove-api-demo-${this.stage}`,
+				description: `Temporary Trove API key for the demo UI in ${this.stage}`,
+			}),
+		);
 
 		if (['CODE', 'TEST'].includes(this.stage)) {
 			// The shared CAPI key for running Trove locally, copied into the local AWS emulator

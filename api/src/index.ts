@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { createClient } from 'datastore/client';
 import serverless from 'serverless-http';
 import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
@@ -11,7 +12,10 @@ function createHandler(): serverless.Handler {
 		maxRetries: 1,
 	});
 
-	return serverless(createExpressApp(openSearchClient));
+	// Bundled as CJS, with demo/ packaged next to index.js
+	return serverless(
+		createExpressApp(openSearchClient, join(__dirname, 'demo')),
+	);
 }
 
 // Errors thrown here happen before Express exists, so its error handler can't log them

@@ -1,5 +1,6 @@
 import { errors } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
+import { articleIndices } from 'datastore/indices';
 import express, {
 	type Express,
 	type NextFunction,
@@ -21,10 +22,30 @@ import {
 import { requestId } from './middleware/requestId.ts';
 import { validateRequestBody } from './middleware/validateRequestBody.ts';
 
-export function createExpressApp(openSearchClient: AOSSClient): Express {
+export function createExpressApp(
+	openSearchClient: AOSSClient,
+	demoDir?: string,
+): Express {
 	const app = express();
 	app.use(express.json());
 	app.use(requestId);
+	// Temporary PoC UI
+	if (demoDir) {
+		app.use(
+			'/demo',
+			(_req: Request, _res: Response, next: NextFunction) => {
+				// Serverless OpenSearch scales down when idle, so start waking it before the first search.
+				// Not awaited, so the page isn't held up by a cold start.
+				openSearchClient
+					.search({ index: articleIndices.v1.name, body: { size: 0 } })
+					.catch((error: unknown) => {
+						console.warn('OpenSearch warm-up failed', error);
+					});
+				next();
+			},
+			express.static(demoDir),
+		);
+	}
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');
 	});

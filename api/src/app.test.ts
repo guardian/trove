@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
 import { describe, it, mock, type TestContext } from 'node:test';
 import type { InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import {
@@ -84,6 +85,23 @@ void describe('createExpressApp', () => {
 		assert.equal(response.status, 200);
 		assert.equal(await response.text(), 'OK');
 		assert.ok(response.headers.get('x-request-id'));
+	});
+
+	void it('serves the demo page and starts warming up OpenSearch', async (t) => {
+		const search = t.mock.fn(() => Promise.resolve({ body: {} }));
+		const server = createExpressApp(
+			{ search } as unknown as AOSSClient,
+			join(import.meta.dirname, 'demo'),
+		).listen(0);
+		t.after(() => server.close());
+		await new Promise((resolve) => server.once('listening', resolve));
+		const { port } = server.address() as AddressInfo;
+
+		const response = await fetch(`http://localhost:${port}/demo/`);
+
+		assert.equal(response.status, 200);
+		assert.match(await response.text(), /<title>Trove<\/title>/);
+		assert.equal(search.mock.callCount(), 1);
 	});
 
 	void describe('POST /similar-articles-by-article', () => {
