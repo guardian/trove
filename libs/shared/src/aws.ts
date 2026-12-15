@@ -1,5 +1,4 @@
-import { fromIni } from '@aws-sdk/credential-provider-ini';
-import { defaultProvider } from '@aws-sdk/credential-provider-node';
+import { fromIni, fromNodeProviderChain } from '@aws-sdk/credential-providers';
 
 const region = process.env.AWS_REGION ?? 'eu-west-1';
 
@@ -9,7 +8,7 @@ const region = process.env.AWS_REGION ?? 'eu-west-1';
  */
 export const awsClientConfig = {
 	region,
-	credentials: defaultProvider(),
+	credentials: fromNodeProviderChain(),
 };
 
 const bedrockProfile = process.env.BEDROCK_AWS_PROFILE;
