@@ -313,18 +313,26 @@
 				--pillar: var(--lifestyle);
 			}
 			.pill.pillar {
-				background: var(--pillar, var(--text-secondary));
-				color: var(--bg);
+				background: color-mix(
+					in srgb,
+					var(--pillar, var(--text-secondary)) 14%,
+					transparent
+				);
+				color: var(--pillar, var(--text-secondary));
 				font-weight: 600;
 			}
 			button.pill.pillar {
 				padding: 0.3rem 0.9rem;
 				font-size: 0.85rem;
-				border: 2px solid var(--pillar);
+				border: 1px solid var(--pillar);
 				cursor: pointer;
+			}
+			button.pill.pillar[aria-pressed='true'] {
+				background: color-mix(in srgb, var(--pillar) 20%, transparent);
 			}
 			button.pill.pillar[aria-pressed='false'] {
 				background: none;
+				border-color: var(--border);
 				color: var(--pillar);
 			}
 			#status {
