@@ -1,0 +1,68 @@
+version: 2
+updates:
+  # A single entry at the root covers every npm workspace, so a package used in several workspaces is bumped in one PR.
+  # Groups only take minor/patch updates (except where noted), so each major bump gets its own PR.
+  # A dependency joins the first group it matches, so order specific groups before the catch-all.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    ignore:
+      # Our workspace packages, which share names with unrelated public npm packages
+      - dependency-name: shared
+      - dependency-name: datastore
+      # Tracks the Node runtime (.tool-versions, engines, Dockerfile, Lambda runtime), which we upgrade by hand
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      # Clients should share a version, to avoid duplicate copies of @smithy/core etc. in bundles
+      aws-sdk:
+        patterns: ['@aws-sdk/*', '@smithy/*']
+        update-types: [minor, patch]
+      # Often changes the synthesised template, so may need `npm run test-update --workspace=cdk`
+      cdk:
+        patterns: ['@guardian/cdk', 'aws-cdk', 'aws-cdk-lib', 'constructs']
+        update-types: [minor, patch]
+      # Kept in step because content-api-models pins thrift exactly. This group takes majors too, since splitting them
+      # would leave two copies of thrift. Dependabot doesn't edit `overrides`, so update thrift in the root package.json too
+      capi-models:
+        patterns: ['@guardian/content-api-models', 'thrift']
+      lint:
+        patterns:
+          [
+            'eslint',
+            '@eslint/*',
+            '@guardian/eslint-config',
+            'typescript-eslint',
+            'globals',
+          ]
+        update-types: [minor, patch]
+      # Formatting can change in minor releases, failing `format:check` until `npm run format:fix` is run
+      prettier:
+        patterns: ['prettier', '@guardian/prettier']
+        update-types: [minor, patch]
+      npm-minor-patch:
+        patterns: ['*']
+        exclude-patterns:
+          # TypeScript doesn't follow semver, so minor releases can break typechecking
+          - typescript
+          # In 0.x, esbuild's minor releases are breaking
+          - esbuild
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns: ['*']
+        update-types: [minor, patch]
