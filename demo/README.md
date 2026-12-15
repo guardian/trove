@@ -23,6 +23,8 @@ Paste the developer policy's credentials from Janus into the `capi` profile as u
 
 AWS caps chained role sessions at an hour, but the SDK assumes the role again when they expire, so the demo works for as long as the Janus credentials do. Without `aoss:DescribeCollectionItems`, the `_cat/indices` table on the Index tab shows an error.
 
+`npm run check-access -w demo` checks those credentials: that everything the demo needs is allowed, and that writes, deletes and other SSM parameters are refused.
+
 | Env var                           | Default                                       | Purpose                                                       |
 | --------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
 | `TROVE_STAGE`                     | `LOCAL`                                       | Picks the OpenSearch endpoint                                 |

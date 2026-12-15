@@ -7,6 +7,7 @@
 	"scripts": {
 		"start": "AWS_PROFILE=${AWS_PROFILE:-capi} node src/server.ts",
 		"start:prod": "AWS_PROFILE=${AWS_PROFILE:-capi} TROVE_STAGE=PROD TROVE_ASSUME_ROLE_ARN=arn:aws:iam::308506855511:role/trove-demo-reader-prod node src/server.ts",
+		"check-access": "AWS_PROFILE=${AWS_PROFILE:-capi} TROVE_STAGE=PROD TROVE_ASSUME_ROLE_ARN=arn:aws:iam::308506855511:role/trove-demo-reader-prod node src/check-access.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "node --test 'src/**/*.test.ts'",
 		"lint": "eslint ."
