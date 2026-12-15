@@ -15,7 +15,8 @@ import type {
 export const embeddingModel =
 	'marengo_3_0' satisfies keyof typeof embeddingModels;
 
-/** With boosts, kNN fetches this many candidates so boosts can change which articles make the top k. */
+/** With boosts, kNN fetches at least this many candidates (possibly more, per shard/segment)
+ *  so boosts can change which articles make the top k. */
 export const boostCandidateCount = 100;
 
 export const vectorPath = (field: SearchField) =>
