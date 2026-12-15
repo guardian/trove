@@ -1340,3 +1340,26 @@ nav button,
 .combo-count.zero {
 	color: var(--muted);
 }
+/* A combobox as a hero searchbar's main input (Like this) */
+.searchbar .combo {
+	flex: 1;
+	display: flex;
+}
+.searchbar .combo-box {
+	flex: 1;
+	padding: 0;
+	border: none;
+	background: none;
+}
+.searchbar .combo-box input.q {
+	padding: 14px 18px;
+	border: 2px solid var(--brand);
+	background: var(--panel);
+}
+.searchbar .combo-list {
+	max-height: 420px;
+}
+.searchbar .combo-list li {
+	font-family: var(--serif);
+	font-size: 15px;
+}

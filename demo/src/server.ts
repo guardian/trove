@@ -8,7 +8,7 @@ import { bench, overview, raw, recall, vectorStats } from './analytics.ts';
 import { atlas, atlasProgress, locate } from './atlas.ts';
 import { baseline } from './baseline.ts';
 import { capiAvailable, capiInfo, fetchImageBase64 } from './capi.ts';
-import { config, embeddedFields } from './config.ts';
+import { config, embeddedFields, vectorPath } from './config.ts';
 import {
 	cacheEnabled,
 	cacheSize,
@@ -165,6 +165,34 @@ route('get', '/api/random', async (q) => {
 				boost_mode: 'replace',
 			},
 		},
+	});
+	return r.hits.map((h) => toDoc(h._id, h._source));
+});
+
+/** Newest embedded articles, optionally only those whose headline has every typed word (the last as a prefix), for typeaheads. */
+route('get', '/api/recent', async (q) => {
+	const text = typeof q.q === 'string' ? q.q.trim() : '';
+	const embedded = {
+		exists: { field: vectorPath('headlineAndStandfirst') },
+	};
+	const r = await search('Recent articles', {
+		size: Math.min(Number(q.n ?? 12), 50),
+		_source: {
+			includes: ['headline.value', 'sectionId', 'webPublicationDate'],
+		},
+		query: text
+			? {
+					bool: {
+						must: {
+							match_bool_prefix: {
+								'headline.value': { query: text, operator: 'and' },
+							},
+						},
+						filter: embedded,
+					},
+				}
+			: embedded,
+		sort: [{ webPublicationDate: { order: 'desc' } }],
 	});
 	return r.hits.map((h) => toDoc(h._id, h._source));
 });

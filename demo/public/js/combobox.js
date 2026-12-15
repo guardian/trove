@@ -14,6 +14,7 @@ export const comboboxHtml = ({
 	focus,
 	label,
 	single = false,
+	inputClass = '',
 }) => {
 	const id = `combo-${nextId++}`;
 	return `<div class="combo ${single ? 'single' : ''}" data-combo="${id}">
@@ -24,7 +25,7 @@ export const comboboxHtml = ({
 			)
 			.join('')}
 			<input type="text" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list"
-				${label ? `aria-label="${esc(label)}"` : ''} data-focus="${esc(focus)}" value="${esc(value)}" placeholder="${esc(placeholder)}"/>
+				${inputClass ? `class="${esc(inputClass)}"` : ''} ${label ? `aria-label="${esc(label)}"` : ''} data-focus="${esc(focus)}" value="${esc(value)}" placeholder="${esc(placeholder)}"/>
 		</div>
 		<ul class="combo-list" role="listbox" id="${id}-list" hidden></ul>
 	</div>`;
@@ -33,7 +34,7 @@ export const comboboxHtml = ({
 /**
  * Wires up a combobox rendered by comboboxHtml.
  * `suggest(q)` resolves to [{ value, label, detail, count }]. Multi mode calls `onPick(value, item)`,
- * `onRemove(value)` and `onToggle(value)`; single mode calls `onCommit(text)`.
+ * `onRemove(value)` and `onToggle(value)`; single mode calls `onCommit(text)`, on blur too unless `commitOnChange` is false.
  */
 export function bindCombobox(
 	wrap,
@@ -44,6 +45,7 @@ export function bindCombobox(
 		onToggle,
 		onCommit,
 		single = false,
+		commitOnChange = true,
 		exclude = [],
 	},
 ) {
@@ -125,7 +127,7 @@ export function bindCombobox(
 		timer = setTimeout(load, 180);
 	});
 	input.addEventListener('blur', () => setTimeout(close, 150));
-	if (single) {
+	if (single && commitOnChange) {
 		input.addEventListener('change', () => onCommit(input.value));
 	}
 	input.addEventListener('keydown', (e) => {

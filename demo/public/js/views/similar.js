@@ -1,3 +1,4 @@
+import { bindCombobox, comboboxHtml } from '../combobox.js';
 import {
 	$,
 	$$,
@@ -230,10 +231,38 @@ async function random() {
 	else toast('No articles');
 }
 
+const when = (d) =>
+	d
+		? new Date(d).toLocaleString('en-GB', {
+				day: 'numeric',
+				month: 'short',
+				hour: '2-digit',
+				minute: '2-digit',
+			})
+		: '';
+
+/** The newest articles, narrowed by headline as you type. A pasted id or URL shows the newest. */
+const recent = async (q) =>
+	(await api(`recent?q=${encodeURIComponent(q.includes('/') ? '' : q)}`)).map(
+		(d) => ({
+			value: d.id,
+			label: d.headline,
+			detail: [when(d.webPublicationDate), d.sectionId]
+				.filter(Boolean)
+				.join(' · '),
+		}),
+	);
+
 function mount(root) {
 	el = root;
 	el.innerHTML = `<div class="hero"><div class="searchbar">
-		<input class="q sid" placeholder="Article id or theguardian.com URL"/>
+		${comboboxHtml({
+			single: true,
+			inputClass: 'q sid',
+			label: 'Article',
+			placeholder:
+				'Type a headline, or paste an article id or theguardian.com URL',
+		})}
 		<button class="go primary">More like this</button><button class="rnd">🎲 Random</button></div>
 		<div class="row small"><label class="check"><input type="checkbox" class="xsec"/> Exclude the article's own section (find cross-section connections)</label>
 		<label class="check"><input type="checkbox" class="links-toggle"/> Show links between shared articles</label>
@@ -241,10 +270,12 @@ function mount(root) {
 		<div class="filter-slot"></div></div>
 		<div class="out"><div class="empty">Pick an article: what theguardian.com shows under it, next to Trove&#39;s neighbours by headline, standfirst, both or body preview.</div></div>`;
 	$('button.go', el).onclick = () => run(toId($('input.sid', el).value));
-	$('input.sid', el).addEventListener(
-		'keydown',
-		(e) => e.key === 'Enter' && run(toId(e.target.value)),
-	);
+	bindCombobox($('.searchbar .combo', el), {
+		single: true,
+		commitOnChange: false,
+		suggest: recent,
+		onCommit: (text) => text.trim() && run(toId(text)),
+	});
 	$('button.rnd', el).onclick = random;
 	filterPanel($('.filter-slot', el), {
 		id: 'similar',
