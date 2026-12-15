@@ -29,6 +29,7 @@
 		"@aws-sdk/client-ssm": "3.1167.0",
 		"@aws-sdk/credential-provider-ini": "3.973.30",
 		"@aws-sdk/credential-provider-node": "3.972.92",
+		"@aws-sdk/credential-providers": "3.1167.0",
 		"@guardian/content-api-models": "53.0.0",
 		"thrift": "0.23.0",
 		"zod": "4.6.7"

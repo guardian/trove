@@ -6,6 +6,7 @@
 	"description": "Local-only demo and admin panel for Trove. Not deployed.",
 	"scripts": {
 		"start": "AWS_PROFILE=${AWS_PROFILE:-capi} node src/server.ts",
+		"start:prod": "AWS_PROFILE=${AWS_PROFILE:-capi} TROVE_STAGE=PROD TROVE_ASSUME_ROLE_ARN=arn:aws:iam::308506855511:role/trove-demo-reader-prod node src/server.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "node --test 'src/**/*.test.ts'",
 		"lint": "eslint ."
