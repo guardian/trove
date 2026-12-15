@@ -23,6 +23,7 @@
 				--sport: #0077b6;
 				--culture: #a1845c;
 				--lifestyle: #bb3b80;
+				--up: #0a7d33;
 				--radius: 10px;
 				--shadow: 0 1px 3px #0000000f, 0 8px 24px #00000010;
 				--shadow-hover: 0 2px 6px #00000014, 0 16px 40px #0000001a;
@@ -44,6 +45,7 @@
 					--sport: #3db8ff;
 					--culture: #e0c49b;
 					--lifestyle: #ff8fcf;
+					--up: #4cc27a;
 					--shadow: 0 1px 3px #0000004d, 0 8px 24px #00000040;
 					--shadow-hover: 0 2px 6px #00000059, 0 16px 40px #00000066;
 				}
@@ -342,12 +344,85 @@
 			#status.error {
 				color: var(--error);
 			}
-			#results {
+			.results {
 				display: grid;
+				align-content: start;
 				gap: 1rem;
 				margin: 0 0 4rem;
 				padding: 0;
 				list-style: none;
+			}
+			label.toggle {
+				display: flex;
+				align-items: center;
+				gap: 0.4rem;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			label.toggle input {
+				width: 1rem;
+				height: 1rem;
+				margin: 0;
+				padding: 0;
+				accent-color: var(--accent);
+			}
+			.boost-fields {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+				gap: 0.75rem;
+			}
+			.boost:disabled .boost-fields {
+				opacity: 0.5;
+			}
+			.boosts select {
+				background: var(--bg);
+				font-weight: 400;
+			}
+			/* Side by side, wider than the form, when comparing */
+			#columns.compare {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 1.5rem;
+				margin-inline: calc((100% - min(80rem, 100vw - 2.5rem)) / 2);
+			}
+			.column-title {
+				margin: 0 0 0.75rem;
+				font-size: 1rem;
+			}
+			#columns:not(.compare) .column-title,
+			#compare-tabs {
+				display: none;
+			}
+			#compare-tabs {
+				gap: 0.5rem;
+				margin-bottom: 1rem;
+				border-bottom: 1px solid var(--border);
+			}
+			#compare-tabs button {
+				padding: 0.5rem 0.75rem;
+				border-radius: 0;
+				border-bottom: 2px solid transparent;
+				background: none;
+				color: var(--text-secondary);
+			}
+			#compare-tabs button[aria-selected='true'] {
+				border-bottom-color: var(--accent);
+				color: var(--accent);
+			}
+			/* On narrow screens, the columns become tabs */
+			@media (max-width: 48rem) {
+				#columns.compare {
+					grid-template-columns: 1fr;
+					margin-inline: 0;
+				}
+				#compare-tabs:not([hidden]) {
+					display: flex;
+				}
+				#columns.compare .column-title,
+				#columns.compare[data-tab='boosted'] #unboosted-column,
+				#columns.compare[data-tab='unboosted'] #boosted-column {
+					display: none;
+				}
 			}
 			.card {
 				display: block;
@@ -387,10 +462,22 @@
 				font-weight: 600;
 				color: var(--text);
 			}
+			.scores {
+				display: flex;
+				align-items: baseline;
+				gap: 0.5rem;
+				white-space: nowrap;
+			}
 			.score {
 				font-variant-numeric: tabular-nums;
 				font-weight: 600;
 				color: var(--accent);
+			}
+			.change {
+				font-weight: 600;
+			}
+			.change.up {
+				color: var(--up);
 			}
 			.card h2 {
 				margin: 0.35rem 0;
@@ -510,10 +597,136 @@
 						</button>
 					</div>
 				</details>
+				<details id="boosts-details">
+					<summary>
+						Boosts<span class="badge" id="boosts-badge" hidden></span>
+					</summary>
+					<div class="filters boosts">
+						<fieldset class="boost" id="boost-date" disabled>
+							<legend class="legend-row">
+								<label class="toggle">
+									<input type="checkbox" /> Publication date
+								</label>
+							</legend>
+							<div class="boost-fields">
+								<label>
+									Around
+									<input id="boost-date-origin" type="date" required />
+								</label>
+								<label>
+									Halves after (days)
+									<input
+										id="boost-date-scale"
+										type="number"
+										min="1"
+										step="1"
+										value="14"
+										required
+									/>
+								</label>
+								<label>
+									Weight
+									<input
+										id="boost-date-weight"
+										type="number"
+										min="0.01"
+										max="1"
+										step="0.01"
+										value="0.05"
+										required
+									/>
+								</label>
+							</div>
+						</fieldset>
+						<fieldset class="boost" id="boost-section" disabled>
+							<legend class="legend-row">
+								<label class="toggle">
+									<input type="checkbox" /> Section
+								</label>
+							</legend>
+							<div class="boost-fields">
+								<label>
+									Section ID
+									<input
+										id="boost-section-value"
+										placeholder="e.g. environment"
+										required
+									/>
+								</label>
+								<label>
+									Weight
+									<input
+										id="boost-section-weight"
+										type="number"
+										min="0.01"
+										max="1"
+										step="0.01"
+										value="0.03"
+										required
+									/>
+								</label>
+							</div>
+						</fieldset>
+						<fieldset class="boost" id="boost-pillar" disabled>
+							<legend class="legend-row">
+								<label class="toggle"> <input type="checkbox" /> Pillar </label>
+							</legend>
+							<div class="boost-fields">
+								<label>
+									Pillar
+									<select id="boost-pillar-value"></select>
+								</label>
+								<label>
+									Weight
+									<input
+										id="boost-pillar-weight"
+										type="number"
+										min="0.01"
+										max="1"
+										step="0.01"
+										value="0.02"
+										required
+									/>
+								</label>
+							</div>
+						</fieldset>
+						<label class="toggle">
+							<input type="checkbox" id="compare" /> Compare with unboosted
+							results
+						</label>
+					</div>
+				</details>
 			</form>
 
 			<p id="status" aria-live="polite"></p>
-			<ol id="results"></ol>
+			<div id="compare-tabs" role="tablist" hidden>
+				<button
+					type="button"
+					role="tab"
+					data-tab="boosted"
+					aria-selected="true"
+				>
+					Boosted
+				</button>
+				<button
+					type="button"
+					role="tab"
+					data-tab="unboosted"
+					aria-selected="false"
+				>
+					Without boosts
+				</button>
+			</div>
+			<div id="columns" data-tab="boosted">
+				<section id="boosted-column">
+					<h2 class="column-title">Boosted</h2>
+					<ol class="results" id="results"></ol>
+				</section>
+				<section id="unboosted-column" hidden>
+					<h2 class="column-title">Without boosts</h2>
+					<ol class="results" id="unboosted-results"></ol>
+				</section>
+			</div>
 		</main>
 
 		<script type="module">
@@ -728,6 +941,69 @@
 			});
 			setDateRange(0, lastDay);
 
+			$('boost-date-origin').value = toIsoDate(lastDay);
+			$('boost-pillar-value').append(
+				...Object.entries(PILLARS).map(([id, name]) => {
+					const option = element('option', '', name);
+					option.value = id;
+					return option;
+				}),
+			);
+
+			const isBoostOn = (id) => !$(id).disabled;
+			const boostWeight = (id) => Number($(`${id}-weight`).value);
+			const boosts = () => ({
+				...(isBoostOn('boost-date') && {
+					webPublicationDate: {
+						origin: `${$('boost-date-origin').value}T00:00:00Z`,
+						scaleDays: Number($('boost-date-scale').value),
+						weight: boostWeight('boost-date'),
+					},
+				}),
+				...(isBoostOn('boost-section') && {
+					sectionId: {
+						value: $('boost-section-value').value.trim(),
+						weight: boostWeight('boost-section'),
+					},
+				}),
+				...(isBoostOn('boost-pillar') && {
+					pillarId: {
+						value: $('boost-pillar-value').value,
+						weight: boostWeight('boost-pillar'),
+					},
+				}),
+			});
+
+			// A disabled fieldset leaves the checkbox in its legend enabled, so it can switch the boost back on
+			for (const fieldset of document.querySelectorAll('.boost')) {
+				const toggle = fieldset.querySelector('legend input');
+				toggle.addEventListener('change', () => {
+					fieldset.disabled = !toggle.checked;
+					const count = Object.keys(boosts()).length;
+					$('boosts-badge').textContent = `${count} active`;
+					$('boosts-badge').hidden = count === 0;
+				});
+			}
+
+			const columns = $('columns');
+			for (const tab of document.querySelectorAll('[role="tab"]')) {
+				tab.addEventListener('click', () => {
+					columns.dataset.tab = tab.dataset.tab;
+					for (const other of document.querySelectorAll('[role="tab"]')) {
+						other.setAttribute('aria-selected', String(other === tab));
+					}
+				});
+			}
+
+			/** How an article moved in the boosted results, compared with its unboosted rank. */
+			const rankChange = (rank, unboostedRank) => {
+				if (unboostedRank === undefined) return { text: 'new', up: true };
+				if (unboostedRank > rank)
+					return { text: `↑${unboostedRank - rank}`, up: true };
+				if (unboostedRank < rank) return { text: `↓${rank - unboostedRank}` };
+				return undefined;
+			};
+
 			// Tag IDs look like section/name, e.g. tone/reviews
 			const pill = (tagId, className) => {
 				const el = element('span', className, tagId.split('/').pop());
@@ -735,7 +1011,7 @@
 				return el;
 			};
 
-			const card = (article) => {
+			const card = (article, change) => {
 				const link = element('a', 'card');
 				link.href = `https://www.theguardian.com/${article.id}`;
 				link.target = '_blank';
@@ -759,10 +1035,16 @@
 				);
 				date.dateTime = article.webPublicationDate;
 				meta.append(element('span', '', article.sectionId), '·', date);
-				top.append(
-					meta,
+				const scores = element('span', 'scores');
+				if (change) {
+					scores.append(
+						element('span', `change ${change.up ? 'up' : ''}`, change.text),
+					);
+				}
+				scores.append(
 					element('span', 'score', article.similarityScore.toFixed(3)),
 				);
+				top.append(meta, scores);
 
 				const pills = element('div', 'pills');
 				pills.append(
@@ -784,7 +1066,7 @@
 				return item;
 			};
 
-			const search = async () => {
+			const search = async (searchBoosts) => {
 				const articleId = toArticleId(query.value);
 				const [path, body] = articleId
 					? ['similar-articles-by-article', { articleId }]
@@ -801,6 +1083,7 @@
 						k: K,
 						searchFields: [$('search-field').value],
 						filters: filters(),
+						...(Object.keys(searchBoosts).length && { boosts: searchBoosts }),
 					}),
 				});
 				const json = await response.json().catch(() => ({}));
@@ -818,12 +1101,38 @@
 				status.className = '';
 				status.textContent = 'Searching…';
 				results.replaceChildren();
+				$('unboosted-results').replaceChildren();
 				try {
-					const articles = await search();
+					const activeBoosts = boosts();
+					const compare =
+						$('compare').checked && Object.keys(activeBoosts).length > 0;
+					// Two requests, so a text search embeds the text twice
+					const [articles, unboosted] = await Promise.all([
+						search(activeBoosts),
+						compare ? search({}) : [],
+					]);
 					status.textContent = articles.length
 						? `${articles.length} similar articles`
 						: 'No similar articles found';
-					results.replaceChildren(...articles.map(card));
+
+					columns.classList.toggle('compare', compare);
+					$('compare-tabs').hidden = !compare;
+					$('unboosted-column').hidden = !compare;
+					const unboostedRanks = new Map(unboosted.map((a, i) => [a.id, i]));
+					const boostedIds = new Set(articles.map((a) => a.id));
+					results.replaceChildren(
+						...articles.map((article, rank) =>
+							card(
+								article,
+								compare && rankChange(rank, unboostedRanks.get(article.id)),
+							),
+						),
+					);
+					$('unboosted-results').replaceChildren(
+						...unboosted.map((article) =>
+							card(article, !boostedIds.has(article.id) && { text: 'dropped' }),
+						),
+					);
 				} catch (error) {
 					status.className = 'error';
 					status.textContent = error.message;
