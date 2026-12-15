@@ -25,14 +25,14 @@ AWS caps chained role sessions at an hour, but the SDK assumes the role again wh
 
 `npm run check-access -w demo` checks those credentials: that everything the demo needs is allowed, and that writing documents, changing mappings and reading other SSM parameters are refused.
 
-| Env var                           | Default                                       | Purpose                                                       |
-| --------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
-| `TROVE_STAGE`                     | `LOCAL`                                       | Picks the OpenSearch endpoint                                 |
-| `OPENSEARCH_ENDPOINT`             | from stage                                    | Override the endpoint                                         |
-| `TROVE_INDEX`                     | `articles-v1`                                 | Index or alias to query                                       |
-| `PORT`                            | `4000`                                        |                                                               |
-| `CAPI_KEY` / `CAPI_KEY_PARAMETER` | SSM `/LOCAL/content-api-trove/trove/capi-key` | Thumbnails, article metadata and filter suggestions from CAPI |
-| `MARENGO_USD_PER_1K_TOKENS`       | `0.00007`                                     | Rough cost estimate on the Telemetry tab                      |
+| Env var                           | Default                                       | Purpose                                                                           |
+| --------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `TROVE_STAGE`                     | `LOCAL`                                       | Picks the OpenSearch endpoint                                                     |
+| `OPENSEARCH_ENDPOINT`             | from stage                                    | Override the endpoint                                                             |
+| `TROVE_INDEX`                     | `articles-v1`                                 | Index or alias to query                                                           |
+| `PORT`                            | `4000`                                        |                                                                                   |
+| `CAPI_KEY` / `CAPI_KEY_PARAMETER` | SSM `/LOCAL/content-api-trove/trove/capi-key` | Thumbnails, article metadata, filter suggestions and the Search tab's CAPI column |
+| `MARENGO_USD_PER_1K_TOKENS`       | `0.00007`                                     | Rough cost estimate on the Telemetry tab                                          |
 
 ### Safety
 
@@ -51,7 +51,7 @@ These have only been tested against local OpenSearch. On AOSS, the following may
 
 The header shows the main tabs. The rest are under **Advanced ▾**.
 
-1. **Search**: semantic, hybrid or BM25 search. Search by image (drop, paste or click a card's image button), or paste a Guardian URL to find similar articles.
+1. **Search**: two columns. On the left is Guardian search today: CAPI's own `/search`, restricted to the article types and the contiguous span of publication dates that Trove has ingested, so the comparison is fair. The span is worked out from the index, ignoring older articles that only arrived through live updates. Section, tag, article type and published-date filters are passed to CAPI too, and any that CAPI can't express are listed as only applying to Trove. On the right is Trove, with a dropdown as on Like this: k-NN on one of the embedded fields (`headlineAndStandfirst` by default, overriding the Tuning drawer's field and ensemble) or BM25. Search by image (drop, paste or click a card's image button), or paste a Guardian URL to find similar articles. Hover **ⓘ params** in the CAPI column header to see the exact parameters sent to CAPI, or follow **raw ↗** to open the raw CAPI response in a new tab (the link includes your `CAPI_KEY`, so don't share it). CAPI cards are badged with their rank in Trove and in the same query as BM25 in Trove's OpenSearch, or marked as not indexed.
 2. **Like this**: two columns. On the left is what theguardian.com shows under the article. It replays dotcom-rendering's onward logic (story package, then series, then popular in tag, then CAPI related) against the public `theguardian.com/<id>.json?dcr` and `api.nextgen.guardianapps.co.uk` endpoints, so it needs no credentials. On the right are Trove's nearest neighbours: `headlineAndStandfirst` by default, or another embedded field. Picks that appear in both columns are flagged, and **Show links between shared articles** joins them with lines, as on Compare.
 3. **Map**: a zoomable map of the latest articles (10k by default): one UMAP layout, built on first use and cached in memory until restart, with named regions that get finer as you zoom in. Hover for thumbnails. Locate a query to see where it lands and where its k-NN results are; results outside the sample are placed with UMAP's transform. Colour by region, pillar, section, age or similarity to the query.
 
@@ -82,7 +82,7 @@ Keyboard shortcuts: `/` focuses search, `1`–`9` switch tabs, `t` toggles Tunin
 
 ## Suggested demo script
 
-1. **Search**: try vague queries (_people we lost recently_, _the planet is overheating_), then French or Spanish ones. Open the Inspector to show the k-NN DSL and timings.
+1. **Search**: try vague queries (_people we lost recently_, _the planet is overheating_), then French or Spanish ones, and compare them with CAPI's results on the left. Open the Inspector to show the k-NN DSL and timings.
 2. **Image search**: click a card's image button, or paste an `i.guim.co.uk` URL. It is the same embedding space as text.
 3. **Tuning**: turn on MMR and watch results move. Open **Filters** and add a section from the typeahead, then switch to post-filter in Tuning to show the recall cliff.
 4. **Compare** (Advanced): show where semantic and lexical search disagree.

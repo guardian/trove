@@ -262,9 +262,20 @@ export const shortField = (f) =>
 		bodyTextPreview: 'Body',
 	})[f] ?? f;
 
-/** A result card. `opts.compact` for dense columns. */
+const cardActions = [
+	['like', '≈ Like this'],
+	['vectors', '⌗ Vectors'],
+	['algebra', '± Algebra'],
+	['image', '◫ Search by its image'],
+	['copy', '⧉ Copy id'],
+];
+
+/** A result card. `opts.compact` for dense columns; `opts.actions` is `false` for none, or a list of action ids to show. */
 export function card(r, opts = {}) {
 	const pillar = pillarColour(r.pillarId);
+	const actions = cardActions.filter(
+		([act]) => !Array.isArray(opts.actions) || opts.actions.includes(act),
+	);
 	const highlight = r.highlight?.['headline.value']?.[0];
 	return `<div class="card ${opts.compact ? 'compact' : ''}" data-id="${esc(r.id)}" style="--pillar:${pillar}">
 		<div class="rank">${r.rank ?? ''}</div>
@@ -281,13 +292,12 @@ export function card(r, opts = {}) {
 			${
 				opts.actions === false
 					? ''
-					: `<div class="actions">
-				<button class="small ghost" data-act="like">≈ Like this</button>
-				<button class="small ghost" data-act="vectors">⌗ Vectors</button>
-				<button class="small ghost" data-act="algebra">± Algebra</button>
-				<button class="small ghost" data-act="image">◫ Search by its image</button>
-				<button class="small ghost" data-act="copy">⧉ Copy id</button>
-			</div>`
+					: `<div class="actions">${actions
+							.map(
+								([act, label]) =>
+									`<button class="small ghost" data-act="${act}">${label}</button>`,
+							)
+							.join('')}</div>`
 			}
 		</div>
 	</div>`;

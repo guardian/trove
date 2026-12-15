@@ -6,6 +6,7 @@ import express, {
 } from 'express';
 import { bench, overview, raw, recall, vectorStats } from './analytics.ts';
 import { atlas, atlasProgress, locate } from './atlas.ts';
+import { baseline } from './baseline.ts';
 import { capiAvailable, capiInfo, fetchImageBase64 } from './capi.ts';
 import { config, embeddedFields } from './config.ts';
 import {
@@ -116,6 +117,7 @@ route('post', '/api/search', async (body) =>
 	runSearch((await withImage(body)) as never),
 );
 route('post', '/api/compare', async (body) => compare(await withImage(body)));
+route('post', '/api/baseline', async (body) => baseline(body));
 route('post', '/api/similar', async (body) => similar(body as never));
 route('get', '/api/guardian-related', async (q) =>
 	guardianRelated(String(q.id)),

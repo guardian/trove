@@ -1,25 +1,29 @@
 import {
 	$,
-	$$,
 	activeFilters,
 	api,
 	busy,
 	card,
-	go,
+	errorBox,
+	esc,
 	hydrateThumbs,
 	inspect,
+	int,
 	onSettingsChange,
 	readImageFile,
 	state,
 	store,
+	tooltip,
 } from '../core.js';
 import { filterPanel } from '../filters.js';
 
 let el;
-let mode = 'semantic';
+/** An embedded field for k-NN, or `lexical` for BM25. As on "Like this", it overrides the Tuning drawer's field. */
+let side = 'headlineAndStandfirst';
 let image; // { dataUrl } | { url }
 let lastRun;
 let debounce;
+const searchActions = ['like', 'image'];
 
 const setImage = (img) => {
 	image = img;
@@ -39,32 +43,40 @@ const setImage = (img) => {
 
 async function run() {
 	const text = $('input.q', el).value.trim();
-	// A Guardian article URL: show its neighbours rather than searching for the URL
-	const articleUrl = text.match(
-		/^https?:\/\/www\.theguardian\.com\/(.+?)(\?|#|$)/,
-	);
-	if (articleUrl) return go('similar', { id: articleUrl[1] });
 	if (/^https?:\/\/(i|media)\.guim\.co\.uk\//.test(text)) {
 		setImage({ url: text });
 		$('input.q', el).value = '';
 		return run();
 	}
 	if (!text && !image) return;
-	if (mode === 'lexical' && !text) return toastMode();
+	if (side === 'lexical' && !text) return toastMode();
 	state.lastQuery = text;
 	const out = $('.out', el);
 	const body = {
-		mode: image && mode === 'lexical' ? 'semantic' : mode,
+		mode: side === 'lexical' && !image ? 'lexical' : 'semantic',
 		text: text || undefined,
 		image: image?.dataUrl,
 		imageUrl: image?.url,
-		settings: store.settings,
+		settings:
+			side === 'lexical'
+				? store.settings
+				: { ...store.settings, field: side, ensemble: [] },
 		filters: activeFilters(),
 	};
 	lastRun = body;
 	await busy($('button.go', el), out, async () => {
-		const r = await api('search', body);
-		render(r, body);
+		const [r, b] = await Promise.all([
+			api('search', body),
+			// CAPI is the comparison, so a failure there shouldn't hide Trove's results
+			text && state.config?.capi
+				? api('baseline', {
+						text,
+						settings: body.settings,
+						filters: body.filters,
+					}).catch((e) => ({ error: e.message }))
+				: undefined,
+		]);
+		render(r, b, body);
 	});
 }
 
@@ -72,19 +84,125 @@ const toastMode = () =>
 	($('.out', el).innerHTML =
 		'<div class="empty">Keyword search needs text</div>');
 
-function render(r, body) {
-	const out = $('.out', el);
+const sideOptions = () => [
+	...(state.config?.fields ?? []).map((f) => [f, `via ${f}`]),
+	['lexical', 'Keyword (BM25)'],
+];
+
+const day = (iso) => iso?.slice(0, 10);
+
+/** The CAPI search behind the left column, shown on hover so it stays out of the way. */
+function capiQueryTip(b) {
+	const rows = Object.entries(b.params ?? {})
+		.map(
+			([k, v]) =>
+				`<tr><td class="mono">${esc(k)}</td><td class="mono" style="word-break:break-all">${esc(v)}</td></tr>`,
+		)
+		.join('');
+	const c = b.coverage;
+	return `<b>CAPI /search</b> · ${int(b.total)} matches<table class="small" style="margin:4px 0">${rows}</table>
+		<div class="small muted">Restricted to ${esc(c.types.join(' and '))}s published ${esc(day(c.from))} to ${esc(day(c.to))}, the span Trove has backfilled (${int(c.articlesInRange)} of ${int(c.total)} indexed articles).${
+			b.unapplied.length
+				? ` Only applied to Trove, as CAPI can’t filter on ${b.unapplied.length === 1 ? 'it' : 'them'}: ${esc(b.unapplied.join(', '))}.`
+				: ''
+		}</div>`;
+}
+
+function capiColumn(b, troveRanks) {
+	const links =
+		b && !b.error && b.params
+			? ` <span class="capi-params muted" tabindex="0" style="cursor:help;text-transform:none;font-weight:400">ⓘ params</span>${
+					b.url
+						? ` <a class="muted" href="${esc(b.url)}" target="_blank" rel="noreferrer" style="text-transform:none;font-weight:400" title="The raw CAPI response, with the API key">raw ↗</a>`
+						: ''
+				}`
+			: '';
+	const head = `<h4 class="small" style="text-transform:uppercase">Guardian search today · <span class="muted">CAPI</span>${links}</h4>`;
+	if (!b)
+		return `<div data-col="capi">${head}<div class="empty">${
+			state.config?.capi
+				? 'CAPI can’t search by image'
+				: 'No CAPI key, so no CAPI results to compare'
+		}</div></div>`;
+	if (b.error)
+		return `<div data-col="capi">${head}${errorBox(new Error(b.error))}</div>`;
+	const cards = b.results.map((x) => {
+		const trove = troveRanks.get(x.id);
+		return card(x, {
+			actions: x.inIndex ? searchActions : false,
+			extra: [
+				trove
+					? `<span class="sig up" title="Also in Trove's column">Trove #${trove}</span>`
+					: '',
+				x.bm25Rank
+					? `<span class="sig lex" title="Rank in the same keyword search in Trove">BM25 #${x.bm25Rank}</span>`
+					: '',
+				x.inIndex
+					? ''
+					: `<span class="sig down" title="CAPI has it but the Trove index doesn't">not indexed</span>`,
+			].join(''),
+		});
+	});
+	return `<div data-col="capi">${head}
+		<div class="small muted" style="margin-bottom:6px">CAPI’s own relevance ranking, over what Trove has ingested${b.unapplied.length ? ` · <span title="CAPI can’t filter on these">⚠ Trove only: ${esc(b.unapplied.join(', '))}</span>` : ''}</div>
+		<div class="results">${cards.join('') || '<div class="empty">No CAPI results</div>'}</div></div>`;
+}
+
+function troveColumn(r, body, capiRanks) {
 	const s = r.settings;
-	out.innerHTML = `<div class="results">${
-		r.results.length
-			? r.results.map((x) => card(x)).join('')
-			: `<div class="empty">No results${s.retrieval === 'radial' ? ` above cosine ${s.minCosine}` : ''}${Object.keys(body.filters).length ? ' with these filters' : ''}</div>`
-	}</div>`;
+	const cards = r.results.map((x) => {
+		const c = capiRanks.get(x.id);
+		return card(x, {
+			actions: searchActions,
+			extra: c
+				? `<span class="sig up" title="Also in CAPI's column">CAPI #${c}</span>`
+				: '',
+		});
+	});
+	const options = sideOptions()
+		.map(
+			([v, label]) =>
+				`<option value="${v}" ${v === side ? 'selected' : ''}>${esc(label)}</option>`,
+		)
+		.join('');
+	return `<div data-col="trove"><h4 class="small" style="text-transform:uppercase;color:var(--accent-ink);margin-bottom:0">Trove <select class="side">${options}</select></h4>
+		<div class="small muted" style="margin-bottom:6px">${body.mode === 'lexical' ? 'BM25 in OpenSearch, with the Tuning drawer’s boosts' : `k-NN on the query’s ${esc(s.field)} vector, embedded by Marengo${side === 'lexical' ? ' (keyword search needs text, so this image query is semantic)' : ''}`}</div>
+		<div class="results">${
+			cards.join('') ||
+			`<div class="empty">No results${s.retrieval === 'radial' ? ` above cosine ${s.minCosine}` : ''}${Object.keys(body.filters).length ? ' with these filters' : ''}</div>`
+		}</div></div>`;
+}
+
+function render(r, b, body) {
+	const out = $('.out', el);
+	const capiResults = b?.results ?? [];
+	const capiRanks = new Map(capiResults.map((x) => [x.id, x.rank]));
+	const troveRanks = new Map(r.results.map((x) => [x.id, x.rank]));
+	const shared = r.results.filter((x) => capiRanks.has(x.id)).length;
+	out.innerHTML = `${capiResults.length && r.results.length ? `<div class="small muted mt">${shared} of Trove’s ${r.results.length} are in CAPI’s top ${capiResults.length}</div>` : ''}
+		<div class="grid mt" style="grid-template-columns:repeat(2, minmax(0,1fr));align-items:start">
+			${capiColumn(b, troveRanks)}
+			${troveColumn(r, body, capiRanks)}
+		</div>`;
+	const tip = $('.capi-params', out);
+	if (tip) {
+		tip.onmouseenter = (e) =>
+			tooltip.show(capiQueryTip(b), e.clientX, e.clientY);
+		tip.onfocus = () => {
+			const r = tip.getBoundingClientRect();
+			tooltip.show(capiQueryTip(b), r.left, r.bottom);
+		};
+		tip.onmouseleave = tip.onblur = () => tooltip.hide();
+	}
+	$('select.side', out).onchange = (e) => {
+		side = e.target.value;
+		run();
+	};
 	hydrateThumbs(out);
-	inspect(r.traces, {
+	inspect([...r.traces, ...(b?.traces ?? [])], {
 		embed: r.timings.embed,
 		cached: r.embed?.cached,
-		total: r.timings.total,
+		total: Math.max(r.timings.total, b?.timings?.total ?? 0),
 	});
 }
 
@@ -97,18 +215,8 @@ function mount(root) {
 			<input type="file" accept="image/*" hidden/>
 			<button class="primary go">Search</button>
 		</div>
-		<div class="row">
-			<div class="segmented">${['semantic', 'hybrid', 'lexical']
-				.map(
-					(m) =>
-						`<button data-mode="${m}" class="${m === mode ? 'on' : ''}">${{ semantic: 'Semantic', hybrid: 'Hybrid', lexical: 'Keyword (BM25)' }[m]}</button>`,
-				)
-				.join('')}</div>
-			<span class="spacer"></span>
-			<span class="small muted">Paste an article URL for “more like this”, or a Guardian image URL to search by image</span>
-		</div>
 		<div class="filter-slot"></div>
-	</div><div class="out"><div class="empty">Every query is embedded by Marengo 3.0 (Bedrock), then searched with k-NN in OpenSearch.<br>Open <b>⚙ Tuning</b> (t) to change the retrieval pipeline, and the <b>Inspector</b> (i) to see every request.</div></div>`;
+	</div><div class="out"><div class="empty">Guardian search today (CAPI) on the left, Trove on the right. Trove embeds every query with Marengo 3.0 (Bedrock), then searches with k-NN in OpenSearch.<br>Open <b>⚙ Tuning</b> (t) to change the retrieval pipeline, and the <b>Inspector</b> (i) to see every request.</div></div>`;
 
 	filterPanel($('.filter-slot', el), { id: 'search' });
 	const q = $('input.q', el);
@@ -116,14 +224,6 @@ function mount(root) {
 	const dz = $('.dropzone', el);
 	$('button.go', el).onclick = run;
 	q.addEventListener('keydown', (e) => e.key === 'Enter' && run());
-	$$('[data-mode]', el).forEach(
-		(b) =>
-			(b.onclick = () => {
-				mode = b.dataset.mode;
-				$$('[data-mode]', el).forEach((x) => x.classList.toggle('on', x === b));
-				run();
-			}),
-	);
 	dz.onclick = () => file.click();
 	file.onchange = async () => {
 		if (file.files[0]) {
@@ -186,7 +286,7 @@ function show(params) {
 export default {
 	id: 'search',
 	title: 'Search',
-	hint: 'Semantic, hybrid, keyword and image search',
+	hint: 'CAPI search next to Trove’s semantic, keyword and image search',
 	mount,
 	show,
 };

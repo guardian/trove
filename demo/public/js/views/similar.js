@@ -57,7 +57,6 @@ function guardianColumn(g, field, troveRanks) {
 		return card(
 			{ ...x, cosine: x.cosines[field] },
 			{
-				compact: true,
 				actions: false,
 				extra: [
 					trove
@@ -87,7 +86,6 @@ function troveColumn(r, field, list, guardianRanks) {
 	const cards = list.map((x) => {
 		const g = guardianRanks.get(x.id);
 		return card(x, {
-			compact: true,
 			actions: false,
 			extra: [
 				g
@@ -135,7 +133,7 @@ function renderColumns(r, g) {
 		renderColumns(r, g);
 	};
 	// Clicking a card pivots to it, so the audience can walk the graph
-	cols.querySelectorAll('.card.compact').forEach((c) => {
+	cols.querySelectorAll('.card').forEach((c) => {
 		c.style.cursor = 'pointer';
 		c.addEventListener('click', (e) => {
 			if (e.target.closest('a')) return;

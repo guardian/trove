@@ -65,6 +65,96 @@ export async function capiInfo(
 
 const lookups = new Map<string, Promise<unknown[]>>();
 
+export type CapiSearchResult = {
+	id: string;
+	headline: string;
+	standfirst?: string;
+	byline?: string;
+	sectionId?: string;
+	pillarId?: string;
+	articleType: string;
+	webPublicationDate?: string;
+	thumbnail?: string;
+	webUrl: string;
+};
+
+type CapiSearchItem = {
+	id: string;
+	type: string;
+	sectionId?: string;
+	pillarId?: string;
+	webTitle: string;
+	webUrl: string;
+	webPublicationDate?: string;
+	fields?: {
+		headline?: string;
+		standfirst?: string;
+		byline?: string;
+		thumbnail?: string;
+	};
+};
+
+/**
+ * CAPI's own search, the status quo for searching Guardian content. `request` is the URL without the key, for logs;
+ * `url` has it, so the local UI can open the raw response.
+ */
+export async function capiSearch(
+	params: Record<string, string>,
+	size: number,
+): Promise<{
+	results: CapiSearchResult[];
+	total: number;
+	request?: string;
+	url?: string;
+	params: Record<string, string>;
+	rttMs: number;
+}> {
+	const key = await capiKey();
+	if (!key) {
+		throw new Error('CAPI search needs a CAPI key');
+	}
+	const url = new URL('/search', 'https://content.guardianapis.com');
+	const all = {
+		...params,
+		'page-size': String(Math.min(size, 200)),
+		'show-fields': 'headline,standfirst,byline,thumbnail',
+	};
+	Object.entries(all).forEach(([k, v]) => url.searchParams.set(k, v));
+	const request = decodeURIComponent(url.toString());
+	url.searchParams.set('api-key', key);
+	const start = performance.now();
+	const response = await fetch(url);
+	if (!response.ok) {
+		throw new Error(`CAPI search failed: ${response.status}`);
+	}
+	const json = (await response.json()) as {
+		response?: { total?: number; results?: CapiSearchItem[] };
+	};
+	const results = (json.response?.results ?? []).map((r) => {
+		cache.set(r.id, { thumbnail: r.fields?.thumbnail, webUrl: r.webUrl });
+		return {
+			id: r.id,
+			headline: r.fields?.headline ?? r.webTitle,
+			standfirst: r.fields?.standfirst,
+			byline: r.fields?.byline,
+			sectionId: r.sectionId,
+			pillarId: r.pillarId,
+			articleType: r.type,
+			webPublicationDate: r.webPublicationDate,
+			thumbnail: r.fields?.thumbnail,
+			webUrl: r.webUrl,
+		};
+	});
+	return {
+		results,
+		total: json.response?.total ?? 0,
+		request,
+		url: url.toString(),
+		params: all,
+		rttMs: performance.now() - start,
+	};
+}
+
 /** CAPI `results` for a path such as `/tags`, or none without a key. Cached, as typeahead repeats itself. */
 export async function capiResults(
 	path: string,
