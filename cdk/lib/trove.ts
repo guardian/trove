@@ -11,6 +11,7 @@ import { GuRepository } from '@guardian/cdk/lib/constructs/ecr/repository.js';
 import { GuEcsTask } from '@guardian/cdk/lib/constructs/ecs/index.js';
 import { GuDeveloperPolicy } from '@guardian/cdk/lib/constructs/iam/policies/developer-policy.js';
 import { GuLambdaFunction } from '@guardian/cdk/lib/constructs/lambda/index.js';
+import { GuS3Bucket } from '@guardian/cdk/lib/constructs/s3/index.js';
 import { GuKinesisLambdaExperimental } from '@guardian/cdk/lib/experimental/patterns/kinesis-lambda.js';
 import { GuApiLambda } from '@guardian/cdk/lib/patterns/api-lambda.js';
 import { StreamRetry } from '@guardian/cdk/lib/utils/lambda/event-source.js';
@@ -30,6 +31,7 @@ import { LoggingFormat, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { StartingPosition } from 'aws-cdk-lib/aws-lambda';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { BlockPublicAccess, BucketEncryption } from 'aws-cdk-lib/aws-s3';
 import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
@@ -278,6 +280,21 @@ export class Trove extends GuStack {
 		});
 		demo.addMethod('GET');
 		demo.addProxy({ anyMethod: false }).addMethod('GET');
+
+		// Snapshots for the temporary demo pages, e.g. the map. Served at /snapshots, which needs the API key
+		const demoSnapshots = new GuS3Bucket(this, 'TroveDemoSnapshots', {
+			app: apiApp,
+			blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+			encryption: BucketEncryption.S3_MANAGED,
+			enforceSSL: true,
+		});
+		demoSnapshots.grantRead(troveApi);
+		troveApi.addEnvironment('DEMO_SNAPSHOTS_BUCKET', demoSnapshots.bucketName);
+		// For scripts/upload-demo-snapshot.sh
+		new StringParameter(this, 'TroveDemoSnapshotsBucketParameter', {
+			parameterName: parameterNames(this.stage).demoSnapshotsBucket,
+			stringValue: demoSnapshots.bucketName,
+		});
 
 		const apiKeySecret = new Secret(this, 'TroveApiKeySecret', {
 			secretName: apiKeySecretName(this.stack, this.stage),

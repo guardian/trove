@@ -14,3 +14,6 @@ node_modules/
 lambdas/*/dist/
 tasks/*/dist/
 api/dist/
+
+# Demo snapshots, uploaded to S3 rather than committed. See demo/README.md
+api/snapshots/

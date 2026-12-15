@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it, mock, type TestContext } from 'node:test';
 import type { InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
@@ -11,6 +13,7 @@ import { type ApiResponse, errors } from '@opensearch-project/opensearch';
 import type { ArticleV1 } from 'datastore/article';
 import type { AOSSClient } from 'datastore/client';
 import { createExpressApp } from './app.ts';
+import { fileSnapshots } from './snapshots.ts';
 
 const openSearchClient = {
 	get: () => Promise.reject(new Error('Unexpected OpenSearch call')),
@@ -89,10 +92,9 @@ void describe('createExpressApp', () => {
 
 	void it('serves the demo page and starts warming up OpenSearch', async (t) => {
 		const search = t.mock.fn(() => Promise.resolve({ body: {} }));
-		const server = createExpressApp(
-			{ search } as unknown as AOSSClient,
-			join(import.meta.dirname, 'demo'),
-		).listen(0);
+		const server = createExpressApp({ search } as unknown as AOSSClient, {
+			demoDir: join(import.meta.dirname, 'demo'),
+		}).listen(0);
 		t.after(() => server.close());
 		await new Promise((resolve) => server.once('listening', resolve));
 		const { port } = server.address() as AddressInfo;
@@ -102,6 +104,29 @@ void describe('createExpressApp', () => {
 		assert.equal(response.status, 200);
 		assert.match(await response.text(), /<title>Trove<\/title>/);
 		assert.equal(search.mock.callCount(), 1);
+	});
+
+	void it('serves snapshots, and 404s for missing or invalid names', async (t) => {
+		const dir = await mkdtemp(join(tmpdir(), 'snapshots-'));
+		t.after(() => rm(dir, { recursive: true }));
+		await writeFile(join(dir, 'map.json'), '{"points":[]}');
+		await writeFile(join(dir, 'secret.txt'), 'secret');
+		const server = createExpressApp(openSearchClient, {
+			getSnapshot: fileSnapshots(dir),
+		}).listen(0);
+		t.after(() => server.close());
+		await new Promise((resolve) => server.once('listening', resolve));
+		const { port } = server.address() as AddressInfo;
+		const get = (name: string) =>
+			fetch(`http://localhost:${port}/snapshots/${name}`);
+
+		const found = await get('map.json');
+		assert.equal(found.status, 200);
+		assert.match(found.headers.get('content-type') ?? '', /application\/json/);
+		assert.deepEqual(await found.json(), { points: [] });
+		assert.equal((await get('missing.json')).status, 404);
+		assert.equal((await get('secret.txt')).status, 404);
+		assert.equal((await get('..%2Fmap.json')).status, 404);
 	});
 
 	void describe('POST /similar-articles-by-article', () => {

@@ -14,6 +14,13 @@ A proof-of-concept page for trying the endpoints is served at `/demo/`, for exam
 the field, or pass it in the URL as `/demo/?apiKey=…`. Locally, run `npm run dev` and open `http://localhost:3000/demo/`.
 Loading the page also starts waking up OpenSearch, which scales down when idle.
 
+`/demo/map.html` is a static snapshot of the local demo's Map tab: a UMAP layout of the latest 10,000 articles, labelled
+with the date it was taken. The page is public, but the snapshot itself is served at `/snapshots/map.json`, which
+needs the API key. The API reads it from the stage's demo snapshots bucket (named in SSM at
+`/<STAGE>/content-api/trove/demo-snapshots-bucket`), or locally from `api/snapshots/`. Its searches use the live API,
+restricted to the snapshot's dates, and only articles in the snapshot can be placed on the map. To take and upload a new
+snapshot, see [the demo's README](../demo/README.md#map-snapshot).
+
 To share the demo, use the temporary demo key rather than the developer key. It has its own usage plan, so it can't use
 up the developer quota. Fetch it with:
 

@@ -21,10 +21,18 @@ import {
 } from './controllers/similarArticlesByText.ts';
 import { requestId } from './middleware/requestId.ts';
 import { validateRequestBody } from './middleware/validateRequestBody.ts';
+import type { GetSnapshot } from './snapshots.ts';
+
+type DemoOptions = {
+	/** The temporary PoC UI, served publicly at /demo */
+	demoDir?: string;
+	/** Static data for the demo, at /snapshots. API Gateway requires the API key for it, as for every path but /demo */
+	getSnapshot?: GetSnapshot;
+};
 
 export function createExpressApp(
 	openSearchClient: AOSSClient,
-	demoDir?: string,
+	{ demoDir, getSnapshot }: DemoOptions = {},
 ): Express {
 	const app = express();
 	app.use(express.json());
@@ -45,6 +53,19 @@ export function createExpressApp(
 			},
 			express.static(demoDir),
 		);
+	}
+	if (getSnapshot) {
+		app.get('/snapshots/:name', async (req: Request, res: Response) => {
+			const name = req.params.name as string;
+			const snapshot = /^[\w-]+\.json$/.test(name)
+				? await getSnapshot(name)
+				: undefined;
+			if (snapshot === undefined) {
+				res.status(404).json({ error: 'Snapshot not found' });
+				return;
+			}
+			res.type('json').send(snapshot);
+		});
 	}
 	app.get('/healthcheck', (_req: Request, res: Response) => {
 		res.send('OK');

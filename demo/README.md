@@ -80,6 +80,22 @@ Every field in the `ArticleV1` mapping can be filtered on, because `src/filters.
 
 Keyboard shortcuts: `/` focuses search, `1`–`9` switch tabs, `t` toggles Tuning, `i` toggles the Inspector, and Ctrl/⌘+Enter runs the Console.
 
+## Map snapshot
+
+The API's temporary demo site has a static snapshot of the Map tab, at `/demo/map.html` (see [the API's README](../api/README.md#demo-ui-temporary)). To update it, with the PROD credentials above:
+
+```sh
+npm run snapshot:map -w demo
+```
+
+It builds the default map (the latest 10,000 articles, `headlineAndStandfirst`), fetches thumbnails from CAPI and writes `api/snapshots/map.json`. That's not in Git: `npm run dev -w trove-api` serves it locally, and you upload it to a stage's demo snapshots bucket with Janus credentials for the `capi` account that can write to it (the demo's read-only credentials can't):
+
+```sh
+./scripts/upload-demo-snapshot.sh CODE   # or PROD
+```
+
+The API reads it from the bucket on each request, so there's nothing to deploy. The page shows the date it was taken.
+
 ## Suggested demo script
 
 1. **Search**: try vague queries (_people we lost recently_, _the planet is overheating_), then French or Spanish ones, and compare them with CAPI's results on the left. Open the Inspector to show the k-NN DSL and timings.

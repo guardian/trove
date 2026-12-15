@@ -3,6 +3,7 @@ import { createClient } from 'datastore/client';
 import serverless from 'serverless-http';
 import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
 import { createExpressApp } from './app.ts';
+import { s3Snapshots } from './snapshots.ts';
 
 function createHandler(): serverless.Handler {
 	const endpoint = getFromEnvOrThrow('OPENSEARCH_ENDPOINT');
@@ -14,7 +15,10 @@ function createHandler(): serverless.Handler {
 
 	// Bundled as CJS, with demo/ packaged next to index.js
 	return serverless(
-		createExpressApp(openSearchClient, join(__dirname, 'demo')),
+		createExpressApp(openSearchClient, {
+			demoDir: join(__dirname, 'demo'),
+			getSnapshot: s3Snapshots(getFromEnvOrThrow('DEMO_SNAPSHOTS_BUCKET')),
+		}),
 	);
 }
 
