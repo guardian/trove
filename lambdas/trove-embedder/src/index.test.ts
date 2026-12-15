@@ -101,7 +101,7 @@ const update = (
 		articleType: 'article',
 		headline,
 		sectionId: 'world',
-		pillarId: 'news',
+		pillarId: 'pillar/news',
 		standfirst,
 		bodyTextPreview,
 		toneTagIds: ['tone/news'],

@@ -38,7 +38,9 @@ const article = (
 		articleType: 'article',
 		sectionId,
 		pillarId:
-			sectionId === 'sport' || sectionId === 'football' ? 'sport' : 'news',
+			sectionId === 'sport' || sectionId === 'football'
+				? 'pillar/sport'
+				: 'pillar/news',
 		...(standfirst === undefined ? {} : { standfirst: embedded(standfirst) }),
 		headlineAndStandfirst: embedded(
 			standfirst === undefined ? headline : `${headline}\n${standfirst}`,

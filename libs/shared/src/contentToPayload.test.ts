@@ -12,7 +12,7 @@ void describe('contentToPayload', () => {
 			byline: 'A Reporter',
 			articleType: 'article',
 			sectionId: 'world',
-			pillarId: 'news',
+			pillarId: 'pillar/news',
 			standfirst: 'A standfirst',
 			bodyTextPreview: 'The opening of the article body.',
 			toneTagIds: ['tone/news'],
