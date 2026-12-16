@@ -1,6 +1,13 @@
 /* Guardian web fonts, as loaded by theguardian.com */
 @font-face {
 	font-family: 'GH Guardian Headline';
+	src: url('https://assets.guim.co.uk/static/frontend/fonts/guardian-headline/noalts-not-hinted/GHGuardianHeadline-Light.woff2')
+		format('woff2');
+	font-weight: 300;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'GH Guardian Headline';
 	src: url('https://assets.guim.co.uk/static/frontend/fonts/guardian-headline/noalts-not-hinted/GHGuardianHeadline-Medium.woff2')
 		format('woff2');
 	font-weight: 500;
@@ -188,11 +195,14 @@ header {
 }
 .logo {
 	font-family: var(--serif);
-	font-weight: 600;
+	font-weight: 300;
 	font-size: 34px;
 	line-height: 1;
 	letter-spacing: 0;
 	color: #fff;
+}
+.logo b {
+	font-weight: 700;
 }
 .logo span {
 	color: var(--accent);
