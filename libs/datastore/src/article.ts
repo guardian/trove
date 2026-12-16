@@ -27,7 +27,7 @@ export const ArticleV1 = z.object({
 		.register(openSearchProperty, { type: 'keyword' })
 		.optional(),
 	standfirst: embeddedText.optional(),
-	headlineAndStandfirst: embeddedText,
+	headlineAndStandfirst: embeddedText.optional(),
 	bodyTextPreview: embeddedText.optional(),
 	toneTagIds: z.array(
 		z.string().register(openSearchProperty, { type: 'keyword' }),

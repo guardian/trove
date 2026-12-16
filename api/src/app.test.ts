@@ -1,19 +1,287 @@
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import { describe, it } from 'node:test';
+import { join } from 'node:path';
+import { describe, it, mock, type TestContext } from 'node:test';
+import type { InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
+import {
+	BedrockRuntimeClient,
+	ValidationException,
+} from '@aws-sdk/client-bedrock-runtime';
+import { type ApiResponse, errors } from '@opensearch-project/opensearch';
+import type { ArticleV1 } from 'datastore/article';
+import type { AOSSClient } from 'datastore/client';
 import { createExpressApp } from './app.ts';
+
+const openSearchClient = {
+	get: () => Promise.reject(new Error('Unexpected OpenSearch call')),
+} as unknown as AOSSClient;
+
+async function startServer(
+	t: TestContext,
+	client: AOSSClient = openSearchClient,
+): Promise<number> {
+	// Port 0 lets the OS pick a free port
+	const server = createExpressApp(client).listen(0);
+	t.after(() => server.close());
+	await new Promise((resolve) => server.once('listening', resolve));
+	return (server.address() as AddressInfo).port;
+}
+
+const embeddedText = (value: string) => ({
+	value,
+	embeddings: { marengo_3_0: Array<number>(512).fill(0) },
+});
+
+const article: ArticleV1 = {
+	headline: embeddedText('A headline'),
+	articleType: 'article',
+	sectionId: 'world',
+	headlineAndStandfirst: embeddedText('A headline. A standfirst'),
+	toneTagIds: ['tone/news'],
+	keywordTagIds: ['world/world'],
+	internalRevision: 1,
+	wordCount: 500,
+	storedAt: '2026-01-01T00:00:00Z',
+	webPublicationDate: '2026-01-01T00:00:00Z',
+	firstPublicationDate: '2026-01-01T00:00:00Z',
+};
+
+const similarHit = {
+	_id: 'world/2026/jan/02/similar',
+	_score: 0.9,
+	_source: {
+		headline: { value: 'A similar headline' },
+		articleType: 'article',
+		sectionId: 'world',
+		pillarId: 'pillar/news',
+		wordCount: 800,
+		webPublicationDate: '2026-01-02T00:00:00Z',
+		firstPublicationDate: '2026-01-02T00:00:00Z',
+		toneTagIds: ['tone/news'],
+		keywordTagIds: ['world/world'],
+	},
+};
+
+const similarResult = {
+	id: 'world/2026/jan/02/similar',
+	similarityScore: 0.9,
+	headline: 'A similar headline',
+	articleType: 'article',
+	sectionId: 'world',
+	pillarId: 'pillar/news',
+	wordCount: 800,
+	webPublicationDate: '2026-01-02T00:00:00Z',
+	firstPublicationDate: '2026-01-02T00:00:00Z',
+	toneTagIds: ['tone/news'],
+	keywordTagIds: ['world/world'],
+};
 
 void describe('createExpressApp', () => {
 	void it('responds OK to /healthcheck', async (t) => {
-		// Port 0 lets the OS pick a free port
-		const server = createExpressApp().listen(0);
-		t.after(() => server.close());
-		await new Promise((resolve) => server.once('listening', resolve));
-		const { port } = server.address() as AddressInfo;
+		const port = await startServer(t);
 
 		const response = await fetch(`http://localhost:${port}/healthcheck`);
 
 		assert.equal(response.status, 200);
 		assert.equal(await response.text(), 'OK');
+		assert.ok(response.headers.get('x-request-id'));
+	});
+
+	void it('serves the demo page and starts warming up OpenSearch', async (t) => {
+		const search = t.mock.fn(() => Promise.resolve({ body: {} }));
+		const server = createExpressApp(
+			{ search } as unknown as AOSSClient,
+			join(import.meta.dirname, 'demo'),
+		).listen(0);
+		t.after(() => server.close());
+		await new Promise((resolve) => server.once('listening', resolve));
+		const { port } = server.address() as AddressInfo;
+
+		const response = await fetch(`http://localhost:${port}/demo/`);
+
+		assert.equal(response.status, 200);
+		assert.match(await response.text(), /<title>Trove<\/title>/);
+		assert.equal(search.mock.callCount(), 1);
+	});
+
+	void describe('POST /similar-articles-by-article', () => {
+		const articleId = 'world/2026/jan/01/a-headline';
+
+		const postSimilar = (port: number, body: string) =>
+			fetch(`http://localhost:${port}/similar-articles-by-article`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body,
+			});
+
+		// `get` looks up the source vector, `search` runs the kNN search
+		const searchClient = (lookupSource?: unknown) => {
+			const get = () =>
+				lookupSource === undefined
+					? Promise.reject(
+							new errors.ResponseError({
+								statusCode: 404,
+								body: { found: false },
+							} as ApiResponse),
+						)
+					: Promise.resolve({ body: { found: true, _source: lookupSource } });
+			const search = () =>
+				Promise.resolve({
+					body: {
+						hits: {
+							hits: [similarHit],
+						},
+					},
+				});
+			return { get, search } as unknown as AOSSClient;
+		};
+
+		void it('returns similar articles', async (t) => {
+			const port = await startServer(t, searchClient(article));
+
+			const response = await postSimilar(port, JSON.stringify({ articleId }));
+
+			assert.equal(response.status, 200);
+			assert.deepEqual(await response.json(), {
+				results: [similarResult],
+			});
+		});
+
+		void it('returns 400 for an invalid request', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(port, JSON.stringify({ k: 0 }));
+
+			assert.equal(response.status, 400);
+		});
+
+		void it('returns 400 for invalid boosts', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({
+					articleId,
+					boosts: { sectionId: { value: 'world', weight: 2 } },
+				}),
+			);
+
+			assert.equal(response.status, 400);
+		});
+
+		void it('returns 400 for malformed JSON', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(port, '{');
+
+			assert.equal(response.status, 400);
+		});
+
+		void it('returns 404 when the article does not exist', async (t) => {
+			const port = await startServer(t, searchClient());
+
+			const response = await postSimilar(port, JSON.stringify({ articleId }));
+
+			assert.equal(response.status, 404);
+		});
+
+		void it('returns 422 when the article has no embedding', async (t) => {
+			const port = await startServer(t, searchClient({}));
+
+			const response = await postSimilar(port, JSON.stringify({ articleId }));
+
+			assert.equal(response.status, 422);
+		});
+	});
+
+	void describe('POST /similar-articles-by-text', () => {
+		const postSimilar = (port: number, body: string) =>
+			fetch(`http://localhost:${port}/similar-articles-by-text`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body,
+			});
+
+		const searchClient = {
+			search: () =>
+				Promise.resolve({
+					body: {
+						hits: {
+							hits: [similarHit],
+						},
+					},
+				}),
+		} as unknown as AOSSClient;
+
+		// Rejects text containing "too-long" as too long, otherwise returns a valid embedding
+		mock.method(
+			BedrockRuntimeClient.prototype,
+			'send',
+			(command: InvokeModelCommand) => {
+				if ((command.input.body as string).includes('too-long')) {
+					return Promise.reject(
+						new ValidationException({
+							message:
+								'Text token count 612 exceeds limit 500 for invocation type',
+							$metadata: {},
+						}),
+					);
+				}
+				const embedding = Array<number>(512).fill(0.5);
+				return Promise.resolve({
+					$metadata: { httpStatusCode: 200 },
+					body: new TextEncoder().encode(
+						JSON.stringify({ data: [{ embedding }] }),
+					),
+				});
+			},
+		);
+
+		void it('returns similar articles', async (t) => {
+			const port = await startServer(t, searchClient);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({ text: 'A headline' }),
+			);
+
+			assert.equal(response.status, 200);
+			assert.deepEqual(await response.json(), {
+				results: [similarResult],
+			});
+		});
+
+		void it('returns 400 for an invalid request', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(port, JSON.stringify({ text: ' ' }));
+
+			assert.equal(response.status, 400);
+		});
+
+		void it('returns 400 for invalid boosts', async (t) => {
+			const port = await startServer(t);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({
+					text: 'A headline',
+					boosts: { sectionId: { value: 'world', weight: 2 } },
+				}),
+			);
+
+			assert.equal(response.status, 400);
+		});
+
+		void it('returns 400 when the text is too long to embed', async (t) => {
+			const port = await startServer(t, searchClient);
+
+			const response = await postSimilar(
+				port,
+				JSON.stringify({ text: 'too-long' }),
+			);
+
+			assert.equal(response.status, 400);
+		});
 	});
 });
