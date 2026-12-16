@@ -755,9 +755,9 @@
 				const date = element(
 					'time',
 					'',
-					formatDate(article.firstPublicationDate),
+					formatDate(article.webPublicationDate),
 				);
-				date.dateTime = article.firstPublicationDate;
+				date.dateTime = article.webPublicationDate;
 				meta.append(element('span', '', article.sectionId), '·', date);
 				top.append(
 					meta,
