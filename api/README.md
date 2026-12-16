@@ -31,5 +31,3 @@ plan, `trove-api-content-gutools-STAGE`. To set it up, fetch the key and store i
 aws apigateway get-api-keys --profile capi --region eu-west-1 --name-query trove-api-content-gutools-PROD \
   --include-values --query 'items[0].value' --output text
 ```
-
-See [the gap analysis](../docs/content-gutools-gap-analysis.md) for which demo features it can offer via the API.
