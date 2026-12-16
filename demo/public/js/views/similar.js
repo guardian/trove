@@ -241,9 +241,59 @@ const when = (d) =>
 			})
 		: '';
 
-/** The newest articles, narrowed by headline as you type. A pasted id or URL shows the newest. */
-const recent = async (q) =>
-	(await api(`recent?q=${encodeURIComponent(q.includes('/') ? '' : q)}`)).map(
+/** Demo examples, pinned above the newest articles. */
+const pinned = [
+	{
+		value:
+			'lifeandstyle/2026/nov/04/why-tradwives-are-fleeing-the-movement-i-cant-undo-my-past-but-i-can-warn-other-women',
+		label:
+			'Why tradwives are fleeing the movement: ‘I can’t undo my past – but I can warn other women’',
+		note: 'Good',
+	},
+	{
+		value: 'us-news/2026/oct/22/trump-atlantic-ocean-rename-google',
+		label: 'Trump says he asked Google CEO to rename Atlantic Ocean on Maps',
+		note: 'Good',
+	},
+	{
+		value:
+			'film/2026/oct/21/elizabeth-holmes-you-can-see-everything-disgrace-documentary',
+		label:
+			'‘I’m always being real’: what on earth persuades disgraced people like Elizabeth Holmes to let the cameras in?',
+		note: 'Good, due to overtagging/mistagging',
+	},
+	{
+		value: 'world/2025/apr/21/pope-francis-obituary',
+		label: 'Pope Francis obituary',
+		note: 'Compare with Lord Archer obituary',
+	},
+	{
+		value: 'uk-news/2026/oct/06/lord-archer-of-weston-super-mare-obituary',
+		label: 'Lord Archer of Weston-super-Mare obituary',
+		note: 'Compare with Pope Francis obituary',
+	},
+	{
+		value: 'world/2026/dec/15/burnham-russia-g20-strategic-defeat',
+		label:
+			'Burnham insists he took a firm line on Russia at G20 despite ‘strategic defeat’ row',
+		note: 'Bad',
+	},
+	{
+		value:
+			'football/2026/dec/13/crystal-palace-manchester-united-premier-league-match-report',
+		label:
+			'Mateta double deepens Pochettino’s relegation fears as Crystal Palace beat Manchester United',
+		note: 'Bad',
+	},
+].map(({ note, ...x }) => ({ ...x, detail: `📌 Example · ${note}` }));
+
+/** The pinned examples, then the newest articles, narrowed by headline as you type. A pasted id or URL shows the newest. */
+const recent = async (q) => {
+	const query = q.includes('/') ? '' : q;
+	const examples = pinned.filter((x) =>
+		x.label.toLowerCase().includes(query.toLowerCase()),
+	);
+	const newest = (await api(`recent?q=${encodeURIComponent(query)}`)).map(
 		(d) => ({
 			value: d.id,
 			label: d.headline,
@@ -252,6 +302,9 @@ const recent = async (q) =>
 				.join(' · '),
 		}),
 	);
+	const ids = new Set(examples.map((x) => x.value));
+	return [...examples, ...newest.filter((x) => !ids.has(x.value))];
+};
 
 function mount(root) {
 	el = root;
