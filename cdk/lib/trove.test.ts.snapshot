@@ -3192,6 +3192,43 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "Stage": "TEST"
       }
     },
+    "TroveAPIWafArnParameter574F1E5C": {
+      "Type": "AWS::SSM::Parameter",
+      "Properties": {
+        "Description": "ARN of the Trove API Gateway stage in TEST, protected by guardian/waf",
+        "Name": "/infosec/waf/services/TEST/trove-api-api-gateway-arn",
+        "Tags": {
+          "gu:cdk:version": "TEST",
+          "gu:repo": "guardian/trove",
+          "Stack": "content-api-trove",
+          "Stage": "TEST"
+        },
+        "Type": "String",
+        "Value": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":apigateway:",
+              {
+                "Ref": "AWS::Region"
+              },
+              "::/restapis/",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+              },
+              "/stages/",
+              {
+                "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+              }
+            ]
+          ]
+        }
+      }
+    },
     "TroveApiKeySecret7C584D0B": {
       "Type": "AWS::SecretsManager::Secret",
       "Properties": {
