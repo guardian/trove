@@ -13,7 +13,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version-file: .tool-versions
@@ -43,7 +43,7 @@ jobs:
     outputs:
       imageDigest: ${{ steps.publish-image.outputs.imageDigest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -f tasks/trove-backfill/Dockerfile -t trove-backfill .
         name: '[trove-backfill] build image'
       - uses: guardian/actions-ecr/push@1b5a5070838c494e90a4492f15f69c3f83247ef4 # v1.1.0
@@ -64,7 +64,7 @@ jobs:
       # Required to comment on pull requests with Riff-Raff deployment links
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
