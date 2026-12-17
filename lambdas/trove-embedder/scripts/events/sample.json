@@ -9,7 +9,7 @@
 			"articleType": "article",
 			"headline": "Lula wins Brazil election",
 			"sectionId": "world",
-			"pillarId": "news",
+			"pillarId": "pillar/news",
 			"standfirst": "Incumbent secures another term after a tight run-off",
 			"bodyTextPreview": "Lula has won Brazil's presidential election.",
 			"toneTagIds": ["tone/news"],
