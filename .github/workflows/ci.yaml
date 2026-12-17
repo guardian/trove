@@ -83,7 +83,7 @@ jobs:
         env:
           # Baked into the CloudFormation template, so Riff-Raff's cloud-formation deploy rolls out the new image
           IMAGE_DIGEST: ${{ needs.backfill-image.outputs.imageDigest }}
-      - uses: guardian/actions-riff-raff@eecac3ac4f7a446dd59aaa636163c9ae88baf4a4 # v4.3.6
+      - uses: guardian/actions-riff-raff@7db4b72a5d53eae74cf3699f3e67fd085d3ba8c7 # v4.3.8
         name: 'upload to Riff-Raff'
         with:
           projectName: Content Platforms::trove
