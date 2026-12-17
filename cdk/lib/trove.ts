@@ -266,6 +266,13 @@ export class Trove extends GuStack {
 			resourceRecord: apiDomain.domainNameAliasDomainName,
 		});
 
+		// Read by https://github.com/guardian/waf to attach the CAPI account's primary WAF to the API
+		new StringParameter(this, 'TroveAPIWafArnParameter', {
+			parameterName: `/infosec/waf/services/${this.stage}/${apiApp}-api-gateway-arn`,
+			description: `ARN of the Trove API Gateway stage in ${this.stage}, protected by guardian/waf`,
+			stringValue: troveApi.api.deploymentStage.stageArn,
+		});
+
 		// Methods use the API's default integration (the Lambda alias).
 		troveApi.api.root.addMethod('ANY');
 		troveApi.api.root.addProxy();
