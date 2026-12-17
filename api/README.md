@@ -21,3 +21,13 @@ up the developer quota. Fetch it with:
 aws apigateway get-api-keys --profile capi --region eu-west-1 --name-query trove-api-demo-PROD --include-values \
   --query 'items[0].value' --output text
 ```
+
+## content.gutools
+
+[content.gutools](https://github.com/guardian/content.gutools) calls Trove from its backend with its own key and usage
+plan, `trove-api-content-gutools-STAGE`. To set it up, fetch the key and store it in content.gutools' SSM config:
+
+```sh
+aws apigateway get-api-keys --profile capi --region eu-west-1 --name-query trove-api-content-gutools-PROD \
+  --include-values --query 'items[0].value' --output text
+```

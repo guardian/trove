@@ -3399,6 +3399,88 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         ]
       }
     },
+    "TroveContentGutoolsApiUsagePlanE2B8DE87": {
+      "Type": "AWS::ApiGateway::UsagePlan",
+      "Properties": {
+        "ApiStages": [
+          {
+            "ApiId": {
+              "Ref": "TroveAPILambdatroveapiTESTEE97D34B"
+            },
+            "Stage": {
+              "Ref": "TroveAPILambdatroveapiTESTDeploymentStageprod7EE221E1"
+            },
+            "Throttle": {}
+          }
+        ],
+        "Description": "Plan for content.gutools.",
+        "Quota": {
+          "Limit": 10000,
+          "Period": "DAY"
+        },
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Throttle": {
+          "BurstLimit": 40,
+          "RateLimit": 10
+        },
+        "UsagePlanName": "trove-api-content-gutools-TEST"
+      }
+    },
+    "TroveContentGutoolsApiUsagePlanUsagePlanKeyResourceTroveTroveContentGutoolsApiKey1B361E5D5C4151D1": {
+      "Type": "AWS::ApiGateway::UsagePlanKey",
+      "Properties": {
+        "KeyId": {
+          "Ref": "TroveContentGutoolsApiKey67F33463"
+        },
+        "KeyType": "API_KEY",
+        "UsagePlanId": {
+          "Ref": "TroveContentGutoolsApiUsagePlanE2B8DE87"
+        }
+      }
+    },
+    "TroveContentGutoolsApiKey67F33463": {
+      "Type": "AWS::ApiGateway::ApiKey",
+      "Properties": {
+        "Description": "Trove API key for content.gutools in TEST",
+        "Enabled": true,
+        "Name": "trove-api-content-gutools-TEST",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      }
+    },
     "TroveLocalRunPolicy8155A46D": {
       "Type": "AWS::IAM::ManagedPolicy",
       "Properties": {
