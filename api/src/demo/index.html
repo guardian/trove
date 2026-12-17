@@ -551,7 +551,8 @@
 
 		<script type="module">
 			const K = 20;
-			const MAX_ATTEMPTS = 3;
+			const RETRY_FOR_MS = 60_000;
+			const RETRY_DELAY_MS = 2_000;
 			// e.g. technology/2026/dec/14/some-headline, or sport/blog/2026/dec/14/some-headline
 			const articleIdPattern =
 				/^[\w-]+(\/[\w-]+)?\/\d{4}\/[a-z]{3}\/\d{2}\/[\w-]+$/;
@@ -839,13 +840,14 @@
 						}),
 					});
 
-				// While OpenSearch scales up from zero, requests can time out before it's ready
+				// While OpenSearch scales up from zero, requests fail (quickly with a 503, or by timing out) until it's ready
+				const giveUpAt = Date.now() + RETRY_FOR_MS;
 				let response = await request();
-				for (
-					let attempt = 1;
-					attempt < MAX_ATTEMPTS && [502, 503, 504].includes(response.status);
-					attempt++
+				while (
+					[502, 503, 504].includes(response.status) &&
+					Date.now() < giveUpAt
 				) {
+					await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 					response = await request();
 				}
 				const json = await response.json().catch(() => ({}));
