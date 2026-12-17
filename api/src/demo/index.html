@@ -374,6 +374,15 @@
 			.boost:disabled .boost-fields {
 				opacity: 0.5;
 			}
+			.boosts input[type='range'] {
+				padding: 0;
+				border: 0;
+				accent-color: var(--accent);
+			}
+			.boosts output {
+				font-weight: 400;
+				font-variant-numeric: tabular-nums;
+			}
 			.boosts select {
 				background: var(--bg);
 				font-weight: 400;
@@ -625,15 +634,14 @@
 									/>
 								</label>
 								<label>
-									Weight
+									<span>Weight: <output for="boost-date-weight"></output></span>
 									<input
 										id="boost-date-weight"
-										type="number"
+										type="range"
 										min="0.01"
-										max="1"
+										max="0.1"
 										step="0.01"
 										value="0.05"
-										required
 									/>
 								</label>
 							</div>
@@ -654,15 +662,16 @@
 									/>
 								</label>
 								<label>
-									Weight
+									<span
+										>Weight: <output for="boost-section-weight"></output
+									></span>
 									<input
 										id="boost-section-weight"
-										type="number"
+										type="range"
 										min="0.01"
-										max="1"
+										max="0.1"
 										step="0.01"
 										value="0.03"
-										required
 									/>
 								</label>
 							</div>
@@ -677,15 +686,16 @@
 									<select id="boost-pillar-value"></select>
 								</label>
 								<label>
-									Weight
+									<span
+										>Weight: <output for="boost-pillar-weight"></output
+									></span>
 									<input
 										id="boost-pillar-weight"
-										type="number"
+										type="range"
 										min="0.01"
-										max="1"
+										max="0.1"
 										step="0.01"
 										value="0.02"
-										required
 									/>
 								</label>
 							</div>
@@ -949,6 +959,13 @@
 					return option;
 				}),
 			);
+
+			for (const output of document.querySelectorAll('.boosts output')) {
+				const slider = $(output.htmlFor.value);
+				const show = () => (output.value = Number(slider.value).toFixed(2));
+				slider.addEventListener('input', show);
+				show();
+			}
 
 			const isBoostOn = (id) => !$(id).disabled;
 			const boostWeight = (id) => Number($(`${id}-weight`).value);
