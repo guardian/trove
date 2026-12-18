@@ -18,8 +18,8 @@ export interface Logger {
 	error: (line: LogLine) => void;
 }
 
-// JSON.stringify serialises Error instances as {}, so copy out the useful properties
 function replacer(_key: string, value: unknown): unknown {
+	/** JSON.stringify serialises Error instances as {}, so copy out the useful properties */
 	if (value instanceof Error) {
 		return {
 			name: value.name,
@@ -28,18 +28,23 @@ function replacer(_key: string, value: unknown): unknown {
 			...(value.cause !== undefined && { cause: value.cause }),
 		};
 	}
+	/** @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/BigInt_not_serializable */
 	if (typeof value === 'bigint') {
 		return value.toString();
 	}
 	return value;
 }
 
+/**
+ * Tries to serialise the logging payload, falling back to progressively smaller subsets
+ * of fields if serialisation fails for some reason.
+ * */
 function format(defaultFields: LogFields, line: LogLine): string {
 	const fields = { ...defaultFields, ...line };
 	try {
 		return JSON.stringify(fields, replacer);
 	} catch (error) {
-		// Logging must never throw, e.g. on circular references
+		/** We didn't manage to stringify something in the payload, so let's try again with just the defaultFields, and include the serialisation error */
 		try {
 			return JSON.stringify(
 				{
@@ -50,6 +55,7 @@ function format(defaultFields: LogFields, line: LogLine): string {
 				replacer,
 			);
 		} catch {
+			/** We still didn't manage to serialise something, so let's try again with just the message (which should just be a string) and the serialisation error */
 			return JSON.stringify({
 				message: line.message,
 				logSerialisationError: String(error),

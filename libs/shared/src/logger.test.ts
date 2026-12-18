@@ -39,6 +39,20 @@ void describe('createLogger', () => {
 		assert.match(logged.error.stack, /boom/);
 	});
 
+	void it('serialises BigInt values as strings', () => {
+		const logger = createLogger({ requestId: 'abc' });
+
+		const logged = captureLog(() =>
+			logger.log({
+				message: 'includes a field with a BigInt value',
+				bigInt: 1n,
+			}),
+		) as Record<string, unknown>;
+
+		assert.equal(logged.requestId, 'abc');
+		assert.equal(logged.bigInt, '1');
+	});
+
 	void it('does not throw on values JSON cannot serialise', () => {
 		const logger = createLogger({ requestId: 'abc' });
 		const circular: Record<string, unknown> = {};
