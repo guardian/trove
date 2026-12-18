@@ -135,6 +135,13 @@ export function createExpressApp(
 				.json({ error: `Request to datastore timed out. Id: ${errorId}` });
 			return;
 		}
+		// OpenSearch Serverless rejects requests with a 503 while it scales up from zero, so clients can retry
+		if (error instanceof errors.ResponseError && error.statusCode === 503) {
+			res
+				.status(503)
+				.json({ error: `Datastore is warming up. Id: ${errorId}` });
+			return;
+		}
 		res.status(500).json({ error: `Internal server error. Id: ${errorId}` });
 	});
 	return app;

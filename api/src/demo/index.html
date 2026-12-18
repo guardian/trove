@@ -344,6 +344,32 @@
 			#status.error {
 				color: var(--error);
 			}
+			#warming-up {
+				margin: 0 0 1.5rem;
+				font-size: 0.9rem;
+				color: var(--text-secondary);
+			}
+			#warming-up p {
+				margin: 0 0 0.5rem;
+			}
+			.progress {
+				height: 6px;
+				border-radius: 3px;
+				background: var(--border);
+				overflow: hidden;
+			}
+			.progress div {
+				height: 100%;
+				width: 0;
+				background: var(--accent);
+				animation: warm-up 30s linear forwards;
+			}
+			@keyframes warm-up {
+				to {
+					width: 100%;
+				}
+			}
+			#results,
 			.results {
 				display: grid;
 				align-content: start;
@@ -709,6 +735,14 @@
 			</form>
 
 			<p id="status" aria-live="polite"></p>
+			<div id="warming-up" hidden>
+				<p>
+					Trove scales down to zero when idle, so the search engine is warming
+					up. This can take up to 30 seconds, and failed attempts are retried
+					automatically.
+				</p>
+				<div class="progress"><div></div></div>
+			</div>
 			<div id="compare-tabs" role="tablist" hidden>
 				<button
 					type="button"
@@ -741,6 +775,8 @@
 
 		<script type="module">
 			const K = 20;
+			const RETRY_FOR_MS = 60_000;
+			const RETRY_DELAY_MS = 2_000;
 			// e.g. technology/2026/dec/14/some-headline, or sport/blog/2026/dec/14/some-headline
 			const articleIdPattern =
 				/^[\w-]+(\/[\w-]+)?\/\d{4}\/[a-z]{3}\/\d{2}\/[\w-]+$/;
@@ -1089,20 +1125,32 @@
 					? ['similar-articles-by-article', { articleId }]
 					: ['similar-articles-by-text', { text: query.value.trim() }];
 
-				const response = await fetch(`../${path}`, {
-					method: 'POST',
-					headers: {
-						'content-type': 'application/json',
-						'x-api-key': apiKey.value.trim(),
-					},
-					body: JSON.stringify({
-						...body,
-						k: K,
-						searchFields: [$('search-field').value],
-						filters: filters(),
-						...(Object.keys(searchBoosts).length && { boosts: searchBoosts }),
-					}),
-				});
+				const request = () =>
+					fetch(`../${path}`, {
+						method: 'POST',
+						headers: {
+							'content-type': 'application/json',
+							'x-api-key': apiKey.value.trim(),
+						},
+						body: JSON.stringify({
+							...body,
+							k: K,
+							searchFields: [$('search-field').value],
+							filters: filters(),
+							...(Object.keys(searchBoosts).length && { boosts: searchBoosts }),
+						}),
+					});
+
+				// While OpenSearch scales up from zero, requests fail (quickly with a 503, or by timing out) until it's ready
+				const giveUpAt = Date.now() + RETRY_FOR_MS;
+				let response = await request();
+				while (
+					[502, 503, 504].includes(response.status) &&
+					Date.now() < giveUpAt
+				) {
+					await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+					response = await request();
+				}
 				const json = await response.json().catch(() => ({}));
 				if (!response.ok) {
 					throw new Error(
@@ -1119,6 +1167,10 @@
 				status.textContent = 'Searching…';
 				results.replaceChildren();
 				$('unboosted-results').replaceChildren();
+				// A slow response most likely means OpenSearch Serverless is scaling up from zero
+				const warmingUpTimer = setTimeout(() => {
+					$('warming-up').hidden = false;
+				}, 2000);
 				try {
 					const activeBoosts = boosts();
 					const compare =
@@ -1154,6 +1206,8 @@
 					status.className = 'error';
 					status.textContent = error.message;
 				} finally {
+					clearTimeout(warmingUpTimer);
+					$('warming-up').hidden = true;
 					$('submit').disabled = false;
 				}
 			});
