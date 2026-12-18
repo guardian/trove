@@ -43,7 +43,7 @@ export function createExpressApp(
 				openSearchClient
 					.search({ index: articleIndices.v1.name, body: { size: 0 } })
 					.catch((error: unknown) => {
-						console.warn('OpenSearch warm-up failed', error);
+						getLogger().warn({ message: 'OpenSearch warm-up failed', error });
 					});
 				next();
 			},
