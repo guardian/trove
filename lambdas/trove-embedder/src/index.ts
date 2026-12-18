@@ -2,7 +2,11 @@ import type { SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda';
 import { ArticleV1 } from 'datastore/article';
 import { EmbeddingEvent } from 'shared/embeddingEvent';
 import { embedText, isInputTooLong } from 'shared/marengo';
+import { logRuntimeVersions } from 'shared/runtimeVersions';
 import { deleteArticle, writeArticle } from './opensearch.ts';
+
+// Module scope, so this runs once per cold start
+logRuntimeVersions();
 
 async function processRecord(record: SQSRecord): Promise<void> {
 	const event = EmbeddingEvent.parse(JSON.parse(record.body));

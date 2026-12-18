@@ -8,6 +8,7 @@
 		"./capi": "./src/capi.ts",
 		"./contentToPayload": "./src/contentToPayload.ts",
 		"./embeddingEvent": "./src/embeddingEvent.ts",
+		"./runtimeVersions": "./src/runtimeVersions.ts",
 		"./getFromEnvOrThrow": "./src/getFromEnvOrThrow.ts",
 		"./marengo": "./src/marengo.ts",
 		"./logger": "./src/logger.ts",
