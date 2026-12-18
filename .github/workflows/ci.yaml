@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -f tasks/trove-backfill/Dockerfile -t trove-backfill .
         name: '[trove-backfill] build image'
-      - uses: guardian/actions-ecr/push@1b5a5070838c494e90a4492f15f69c3f83247ef4 # v1.1.0
+      - uses: guardian/actions-ecr/push@0a09446e1487c02336370c03249d8291f8582bb3 # v2.1.0
         name: '[trove-backfill] push image to ECR'
         id: publish-image
         with:
