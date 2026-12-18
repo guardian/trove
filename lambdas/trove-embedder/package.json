@@ -12,7 +12,7 @@
 		"invoke-local": "AWS_PROFILE=capi OPENSEARCH_ENDPOINT=http://localhost:9200 node scripts/invoke-local.ts"
 	},
 	"devDependencies": {
-		"@aws-sdk/client-bedrock-runtime": "3.1167.0",
+		"@aws-sdk/client-bedrock-runtime": "3.1190.0",
 		"@types/aws-lambda": "8.10.164",
 		"esbuild": "0.28.2"
 	},

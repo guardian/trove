@@ -26,10 +26,10 @@
 		"lint": "eslint ."
 	},
 	"dependencies": {
-		"@aws-sdk/client-bedrock-runtime": "3.1167.0",
-		"@aws-sdk/client-sqs": "3.1167.0",
-		"@aws-sdk/client-ssm": "3.1167.0",
-		"@aws-sdk/credential-providers": "3.1167.0",
+		"@aws-sdk/client-bedrock-runtime": "3.1190.0",
+		"@aws-sdk/client-sqs": "3.1190.0",
+		"@aws-sdk/client-ssm": "3.1190.0",
+		"@aws-sdk/credential-providers": "3.1190.0",
 		"@guardian/content-api-models": "53.0.0",
 		"thrift": "0.23.0",
 		"zod": "4.6.7"
