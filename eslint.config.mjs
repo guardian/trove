@@ -2,7 +2,7 @@ import guardian from '@guardian/eslint-config';
 import globals from 'globals';
 
 export default [
-	{ ignores: ['lambdas/*/dist/', 'tasks/*/dist/'] },
+	{ ignores: ['lambdas/*/dist/', 'tasks/*/dist/', 'api/dist/'] },
 	...guardian.configs.recommended,
 	{
 		files: ['**/*.{js,mjs,jsx,ts,mts,tsx}'],
@@ -19,6 +19,19 @@ export default [
 				),
 				...globals.nodeBuiltin,
 			},
+		},
+	},
+	{
+		files: ['**/*.{ts,tsx,mts,cts}'],
+		rules: {
+			'@typescript-eslint/no-unused-vars': [
+				'warn',
+				{
+					argsIgnorePattern: '^_',
+					varsIgnorePattern: '^_',
+					caughtErrorsIgnorePattern: '^_',
+				},
+			],
 		},
 	},
 ];

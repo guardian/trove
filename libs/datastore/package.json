@@ -6,6 +6,7 @@
 	"exports": {
 		"./article": "./src/article.ts",
 		"./client": "./src/client.ts",
+		"./endpoint": "./src/endpoint.ts",
 		"./indices": "./src/indices.ts",
 		"./open-search-embeddings": "./src/open-search-embeddings.ts"
 	},
@@ -14,8 +15,8 @@
 		"test-update": "node --test --test-update-snapshots 'src/**/*.test.ts'",
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
-		"apply-schema": "node scripts/apply-schema.ts",
-		"delete-index": "node scripts/delete-index.ts",
+		"apply-schema": "AWS_PROFILE=capi node scripts/apply-schema.ts",
+		"delete-index": "AWS_PROFILE=capi node scripts/delete-index.ts",
 		"seed-local": "node scripts/seed-local.ts"
 	},
 	"dependencies": {

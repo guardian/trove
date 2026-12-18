@@ -21,7 +21,7 @@ export const sampleContent: Content = {
 	id: 'world/2026/oct/30/example',
 	type: ContentType.ARTICLE,
 	sectionId: 'world',
-	pillarId: 'news',
+	pillarId: 'pillar/news',
 	webTitle: 'A headline',
 	webUrl: 'https://www.theguardian.com/world/2026/oct/30/example',
 	apiUrl: 'https://content.guardianapis.com/world/2026/oct/30/example',

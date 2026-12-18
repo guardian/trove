@@ -6,7 +6,7 @@ import type { Content } from '@guardian/content-api-models/v1/content.js';
 import { contentToPayload } from 'shared/contentToPayload';
 import type { EmbeddingEvent } from 'shared/embeddingEvent';
 
-export type FetchContent = (capiUrl: string) => Promise<Content | undefined>;
+export type FetchContent = (id: string) => Promise<Content | undefined>;
 
 /** Returns undefined for any Crier event that we should ignore. Anything else will be processed by the embedder. */
 export async function toEmbeddingEvent(
@@ -18,24 +18,37 @@ export async function toEmbeddingEvent(
 	}
 
 	if (event.eventType === EventType.DELETE) {
-		return {
+		const embeddingEvent: EmbeddingEvent = {
 			embeddingEventId: randomUUID(),
 			source: 'listener',
 			eventType: 'delete',
 			payload: { articleId: event.payloadId },
 		};
+		console.log('Generated embedding event', {
+			embeddingEventId: embeddingEvent.embeddingEventId,
+			articleId: event.payloadId,
+			eventType: embeddingEvent.eventType,
+		});
+		return embeddingEvent;
 	}
 
 	const content = await resolveContent(event, fetchContent);
 	const payload = content && contentToPayload(content);
-	return (
-		payload && {
-			embeddingEventId: randomUUID(),
-			source: 'listener',
-			eventType: 'update',
-			payload,
-		}
-	);
+	if (!payload) {
+		return undefined;
+	}
+	const embeddingEvent: EmbeddingEvent = {
+		embeddingEventId: randomUUID(),
+		source: 'listener',
+		eventType: 'update',
+		payload,
+	};
+	console.log('Generated embedding event', {
+		embeddingEventId: embeddingEvent.embeddingEventId,
+		articleId: payload.articleId,
+		eventType: embeddingEvent.eventType,
+	});
+	return embeddingEvent;
 }
 
 async function resolveContent(
@@ -46,8 +59,30 @@ async function resolveContent(
 		case 'content':
 			return event.payload.content;
 		case 'retrievableContent':
-			return fetchContent(event.payload.retrievableContent.capiUrl);
+			try {
+				// Ignore Crier's capiUrl: it comes from the stream, so it could point anywhere (SSRF)
+				const content = await fetchContent(event.payloadId);
+				if (!content) {
+					console.warn('Content is no longer available from CAPI', {
+						articleId: event.payloadId,
+						eventType: event.eventType,
+					});
+				}
+				return content;
+			} catch (error) {
+				console.error('Failed to retrieve content from CAPI', {
+					articleId: event.payloadId,
+					eventType: event.eventType,
+					error,
+				});
+				throw error;
+			}
 		default:
+			console.warn('Ignoring Crier event with no embeddable payload', {
+				articleId: event.payloadId,
+				eventType: event.eventType,
+				payloadKind: event.payload?.kind,
+			});
 			return undefined;
 	}
 }

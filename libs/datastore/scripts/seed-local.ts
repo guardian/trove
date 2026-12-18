@@ -6,16 +6,12 @@
  */
 import { ArticleV1 } from '../src/article.ts';
 import { createClient } from '../src/client.ts';
+import { localOpenSearchEndpoint } from '../src/endpoint.ts';
 import { articleIndices } from '../src/indices.ts';
 import { embeddingModels } from '../src/open-search-embeddings.ts';
 
-if (process.env.OPENSEARCH_ENDPOINT) {
-	throw new Error(
-		'seed-local writes fake articles, so refuses to run against AWS',
-	);
-}
-
-const client = createClient();
+// Always docker-compose: it writes fake articles
+const client = createClient(localOpenSearchEndpoint);
 
 const randomVector = () =>
 	Array.from(
@@ -42,7 +38,9 @@ const article = (
 		articleType: 'article',
 		sectionId,
 		pillarId:
-			sectionId === 'sport' || sectionId === 'football' ? 'sport' : 'news',
+			sectionId === 'sport' || sectionId === 'football'
+				? 'pillar/sport'
+				: 'pillar/news',
 		...(standfirst === undefined ? {} : { standfirst: embedded(standfirst) }),
 		headlineAndStandfirst: embedded(
 			standfirst === undefined ? headline : `${headline}\n${standfirst}`,

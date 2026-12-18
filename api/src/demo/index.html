@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Trove</title>
+		<!-- Styles inspired by mvp.css: system fonts, generous spacing, soft cards and a single accent colour -->
+		<style>
+			:root {
+				--accent: #118bee;
+				--accent-soft: #118bee15;
+				--bg: #fff;
+				--bg-secondary: #f5f7fa;
+				--border: #e4e7eb;
+				--text: #1a1d21;
+				--text-secondary: #5f6b7a;
+				--tone: #7a3cc8;
+				--tone-soft: #7a3cc815;
+				--error: #c70000;
+				/* Close to the Guardian's pillar colours */
+				--news: #c70000;
+				--opinion: #e05e00;
+				--sport: #0077b6;
+				--culture: #a1845c;
+				--lifestyle: #bb3b80;
+				--radius: 10px;
+				--shadow: 0 1px 3px #0000000f, 0 8px 24px #00000010;
+				--shadow-hover: 0 2px 6px #00000014, 0 16px 40px #0000001a;
+				color-scheme: light dark;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--accent: #4fa8f5;
+					--accent-soft: #4fa8f522;
+					--bg: #15181c;
+					--bg-secondary: #1e2227;
+					--border: #2e343b;
+					--text: #e8eaed;
+					--text-secondary: #9aa4b0;
+					--tone: #b48cf0;
+					--tone-soft: #b48cf022;
+					--news: #ff5943;
+					--opinion: #ff8a3d;
+					--sport: #3db8ff;
+					--culture: #e0c49b;
+					--lifestyle: #ff8fcf;
+					--shadow: 0 1px 3px #0000004d, 0 8px 24px #00000040;
+					--shadow-hover: 0 2px 6px #00000059, 0 16px 40px #00000066;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--text);
+				font-family:
+					-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+				line-height: 1.5;
+			}
+			header,
+			main {
+				max-width: 52rem;
+				margin: 0 auto;
+				padding: 0 1.25rem;
+			}
+			header {
+				padding-top: 3.5rem;
+				padding-bottom: 1.5rem;
+				text-align: center;
+			}
+			h1 {
+				margin: 0;
+				font-size: 2.75rem;
+				letter-spacing: -0.03em;
+			}
+			h1 span {
+				color: var(--accent);
+			}
+			header p {
+				margin: 0.25rem 0 0;
+				color: var(--text-secondary);
+			}
+			form {
+				display: grid;
+				gap: 0.75rem;
+				padding: 1.25rem;
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				box-shadow: var(--shadow);
+				background: var(--bg);
+			}
+			.search-row {
+				display: flex;
+				gap: 0.5rem;
+				flex-wrap: wrap;
+			}
+			input,
+			select,
+			button {
+				font: inherit;
+				border-radius: var(--radius);
+				padding: 0.7rem 0.9rem;
+			}
+			input,
+			select {
+				border: 1px solid var(--border);
+				background: var(--bg-secondary);
+				color: var(--text);
+			}
+			input:focus,
+			select:focus {
+				outline: 2px solid var(--accent);
+				outline-offset: -1px;
+			}
+			#query {
+				flex: 1 1 20rem;
+			}
+			button {
+				border: 0;
+				background: var(--accent);
+				color: #fff;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			button:disabled {
+				opacity: 0.6;
+				cursor: progress;
+			}
+			.mode {
+				margin: 0;
+				font-size: 0.85rem;
+				color: var(--text-secondary);
+			}
+			.mode strong {
+				color: var(--accent);
+			}
+			details {
+				font-size: 0.9rem;
+			}
+			summary {
+				cursor: pointer;
+				color: var(--text-secondary);
+			}
+			#api-key {
+				width: 100%;
+				margin-top: 0.5rem;
+			}
+			.badge {
+				margin-left: 0.4rem;
+				padding: 0.05rem 0.5rem;
+				border-radius: 999px;
+				background: var(--accent);
+				color: #fff;
+				font-size: 0.75rem;
+				font-weight: 600;
+			}
+			.filters {
+				display: grid;
+				gap: 1.25rem;
+				margin-top: 0.75rem;
+				padding: 1rem;
+				border-radius: var(--radius);
+				background: var(--bg-secondary);
+			}
+			fieldset {
+				margin: 0;
+				padding: 0;
+				border: 0;
+				min-width: 0;
+			}
+			legend,
+			.filters label {
+				font-weight: 600;
+				color: var(--text);
+			}
+			.filters label {
+				display: grid;
+				gap: 0.35rem;
+			}
+			.filters label input {
+				background: var(--bg);
+				font-weight: 400;
+			}
+			.legend-row {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-bottom: 0.5rem;
+			}
+			#date-label {
+				color: var(--text-secondary);
+			}
+			button.clear {
+				padding: 0 0.45rem;
+				border-radius: 999px;
+				background: var(--border);
+				color: var(--text);
+				font-size: 0.9rem;
+				line-height: 1.4;
+			}
+			button.link {
+				justify-self: start;
+				padding: 0;
+				background: none;
+				color: var(--accent);
+				font-weight: 400;
+			}
+			/* Two range inputs stacked on one track, with only their thumbs clickable */
+			.range {
+				position: relative;
+				height: 1.5rem;
+			}
+			.range .track,
+			.ticks {
+				position: absolute;
+				left: 9px;
+				right: 9px;
+			}
+			.range .track {
+				top: 50%;
+				height: 4px;
+				transform: translateY(-50%);
+				border-radius: 2px;
+				background: var(--border);
+			}
+			#track-selected {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				border-radius: 2px;
+				background: var(--accent);
+			}
+			.range input {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				margin: 0;
+				padding: 0;
+				border: 0;
+				background: none;
+				appearance: none;
+				pointer-events: none;
+			}
+			.range input:focus {
+				outline: none;
+			}
+			.range input::-webkit-slider-thumb {
+				appearance: none;
+				pointer-events: auto;
+				width: 18px;
+				height: 18px;
+				border: 2px solid var(--accent);
+				border-radius: 50%;
+				background: var(--bg);
+				box-shadow: var(--shadow);
+				cursor: grab;
+			}
+			.range input::-moz-range-thumb {
+				pointer-events: auto;
+				width: 14px;
+				height: 14px;
+				border: 2px solid var(--accent);
+				border-radius: 50%;
+				background: var(--bg);
+				box-shadow: var(--shadow);
+				cursor: grab;
+			}
+			.range input:focus-visible::-webkit-slider-thumb {
+				outline: 3px solid var(--accent-soft);
+			}
+			.range input:focus-visible::-moz-range-thumb {
+				outline: 3px solid var(--accent-soft);
+			}
+			.ticks-row {
+				position: relative;
+				height: 1.1rem;
+				margin-bottom: 0.5rem;
+			}
+			.ticks span {
+				position: absolute;
+				transform: translateX(-50%);
+				font-size: 0.7rem;
+				color: var(--text-secondary);
+			}
+			.ticks span::before {
+				content: '';
+				position: absolute;
+				top: -0.3rem;
+				left: 50%;
+				height: 0.25rem;
+				border-left: 1px solid var(--text-secondary);
+			}
+			.two-columns {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+				gap: 0.75rem;
+			}
+			.pillar-news {
+				--pillar: var(--news);
+			}
+			.pillar-opinion {
+				--pillar: var(--opinion);
+			}
+			.pillar-sport {
+				--pillar: var(--sport);
+			}
+			.pillar-arts {
+				--pillar: var(--culture);
+			}
+			.pillar-lifestyle {
+				--pillar: var(--lifestyle);
+			}
+			.pill.pillar {
+				background: color-mix(
+					in srgb,
+					var(--pillar, var(--text-secondary)) 14%,
+					transparent
+				);
+				color: var(--pillar, var(--text-secondary));
+				font-weight: 600;
+			}
+			button.pill.pillar {
+				padding: 0.3rem 0.9rem;
+				font-size: 0.85rem;
+				border: 1px solid var(--pillar);
+				cursor: pointer;
+			}
+			button.pill.pillar[aria-pressed='true'] {
+				background: color-mix(in srgb, var(--pillar) 20%, transparent);
+			}
+			button.pill.pillar[aria-pressed='false'] {
+				background: none;
+				border-color: var(--border);
+				color: var(--pillar);
+			}
+			#status {
+				margin: 1.5rem 0 0.75rem;
+				color: var(--text-secondary);
+			}
+			#status.error {
+				color: var(--error);
+			}
+			#warming-up {
+				margin: 0 0 1.5rem;
+				font-size: 0.9rem;
+				color: var(--text-secondary);
+			}
+			#warming-up p {
+				margin: 0 0 0.5rem;
+			}
+			.progress {
+				height: 6px;
+				border-radius: 3px;
+				background: var(--border);
+				overflow: hidden;
+			}
+			.progress div {
+				height: 100%;
+				width: 0;
+				background: var(--accent);
+				animation: warm-up 30s linear forwards;
+			}
+			@keyframes warm-up {
+				to {
+					width: 100%;
+				}
+			}
+			#results {
+				display: grid;
+				gap: 1rem;
+				margin: 0 0 4rem;
+				padding: 0;
+				list-style: none;
+			}
+			.card {
+				display: block;
+				padding: 1.25rem 1.5rem;
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				box-shadow: var(--shadow);
+				color: inherit;
+				text-decoration: none;
+				transition:
+					transform 0.15s,
+					box-shadow 0.15s,
+					border-color 0.15s;
+			}
+			.card:hover,
+			.card:focus-visible {
+				transform: translateY(-2px);
+				box-shadow: var(--shadow-hover);
+				border-color: var(--accent);
+			}
+			.card-top {
+				display: flex;
+				justify-content: space-between;
+				gap: 1rem;
+				font-size: 0.8rem;
+				color: var(--text-secondary);
+			}
+			.meta {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.5rem;
+			}
+			.card .byline {
+				margin-bottom: 0.35rem;
+				font-size: 0.9rem;
+				font-weight: 600;
+				color: var(--text);
+			}
+			.score {
+				font-variant-numeric: tabular-nums;
+				font-weight: 600;
+				color: var(--accent);
+			}
+			.card h2 {
+				margin: 0.35rem 0;
+				font-size: 1.2rem;
+				line-height: 1.3;
+			}
+			.card p {
+				margin: 0 0 0.75rem;
+				color: var(--text-secondary);
+			}
+			.pills {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.35rem;
+			}
+			.pill {
+				padding: 0.15rem 0.6rem;
+				border-radius: 999px;
+				font-size: 0.75rem;
+				background: var(--accent-soft);
+				color: var(--accent);
+			}
+			.pill.tone {
+				background: var(--tone-soft);
+				color: var(--tone);
+				font-weight: 600;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<h1>Trove<span>.</span></h1>
+			<p>Find articles like this one. A temporary demo.</p>
+		</header>
+
+		<main>
+			<form id="search">
+				<div class="search-row">
+					<input
+						id="query"
+						type="search"
+						aria-label="Article URL, article ID or text"
+						placeholder="Paste an article URL or ID, or type some text…"
+						required
+					/>
+					<select id="search-field" aria-label="Field to match against">
+						<option value="headlineAndStandfirst">
+							Headline &amp; standfirst
+						</option>
+						<option value="headline">Headline</option>
+						<option value="standfirst">Standfirst</option>
+						<option value="bodyTextPreview">Body preview</option>
+					</select>
+					<button id="submit">Search</button>
+				</div>
+				<p class="mode" id="mode" aria-live="polite"></p>
+				<details id="api-key-details" open>
+					<summary id="api-key-summary">API key</summary>
+					<input
+						id="api-key"
+						type="password"
+						autocomplete="off"
+						aria-label="API key"
+						placeholder="Paste your API key"
+					/>
+				</details>
+				<details id="filters-details">
+					<summary>
+						Filters<span class="badge" id="filters-badge" hidden></span>
+					</summary>
+					<div class="filters">
+						<fieldset>
+							<legend class="legend-row">
+								Published
+								<span id="date-label"></span>
+								<button
+									type="button"
+									class="clear"
+									id="date-clear"
+									aria-label="Clear the publication date filter"
+									hidden
+								>
+									×
+								</button>
+							</legend>
+							<div class="range">
+								<div class="track"><div id="track-selected"></div></div>
+								<input
+									id="from-slider"
+									type="range"
+									aria-label="Published from"
+								/>
+								<input id="to-slider" type="range" aria-label="Published to" />
+							</div>
+							<div class="ticks-row"><div class="ticks" id="ticks"></div></div>
+							<div class="two-columns">
+								<label>From <input id="from-date" type="date" /></label>
+								<label>To <input id="to-date" type="date" /></label>
+							</div>
+						</fieldset>
+						<fieldset>
+							<legend class="legend-row">Pillar</legend>
+							<div class="pills" id="pillars"></div>
+						</fieldset>
+						<div class="two-columns">
+							<label>
+								Section
+								<input id="section" placeholder="e.g. environment, politics" />
+							</label>
+							<label>
+								Byline
+								<input id="byline" placeholder="e.g. Damian Carrington" />
+							</label>
+						</div>
+						<button type="button" class="link" id="clear-filters">
+							Clear all filters
+						</button>
+					</div>
+				</details>
+			</form>
+
+			<p id="status" aria-live="polite"></p>
+			<div id="warming-up" hidden>
+				<p>
+					Trove scales down to zero when idle, so the search engine is warming
+					up. This can take up to 30 seconds, and failed attempts are retried
+					automatically.
+				</p>
+				<div class="progress"><div></div></div>
+			</div>
+			<ol id="results"></ol>
+		</main>
+
+		<script type="module">
+			const K = 20;
+			const RETRY_FOR_MS = 60_000;
+			const RETRY_DELAY_MS = 2_000;
+			// e.g. technology/2026/dec/14/some-headline, or sport/blog/2026/dec/14/some-headline
+			const articleIdPattern =
+				/^[\w-]+(\/[\w-]+)?\/\d{4}\/[a-z]{3}\/\d{2}\/[\w-]+$/;
+
+			const $ = (id) => document.getElementById(id);
+			const query = $('query');
+			const apiKey = $('api-key');
+			const apiKeyDetails = $('api-key-details');
+			const status = $('status');
+			const results = $('results');
+
+			/** The article ID if the query is an article URL or ID, otherwise undefined (a text search). */
+			const toArticleId = (value) => {
+				let path = value.trim();
+				try {
+					path = new URL(path).pathname;
+				} catch {
+					// Not a URL
+				}
+				path = path.replace(/^\/+|\/+$/g, '');
+				return articleIdPattern.test(path) ? path : undefined;
+			};
+
+			const showMode = () => {
+				const value = query.value.trim();
+				const articleId = toArticleId(value);
+				$('mode').innerHTML = !value
+					? '&nbsp;'
+					: articleId
+						? 'Finding articles similar to <strong>this article</strong>'
+						: 'Finding articles similar to <strong>this text</strong>';
+			};
+
+			const foldApiKey = () => {
+				const isSet = apiKey.value.trim() !== '';
+				$('api-key-summary').textContent = isSet
+					? 'API key ✓'
+					: 'API key (required)';
+				apiKeyDetails.open = !isSet;
+			};
+
+			// Removed from the address bar so the key doesn't stay in browser history
+			const url = new URL(location.href);
+			apiKey.value = url.searchParams.get('apiKey') ?? '';
+			url.searchParams.delete('apiKey');
+			history.replaceState(null, '', url);
+
+			foldApiKey();
+			showMode();
+			query.addEventListener('input', showMode);
+			apiKey.addEventListener('change', foldApiKey);
+
+			const plainText = (html) =>
+				new DOMParser().parseFromString(html, 'text/html').body.textContent;
+
+			const element = (tag, className, text) => {
+				const el = document.createElement(tag);
+				if (className) el.className = className;
+				if (text !== undefined) el.textContent = text;
+				return el;
+			};
+
+			const PILLARS = {
+				'pillar/news': 'News',
+				'pillar/opinion': 'Opinion',
+				'pillar/sport': 'Sport',
+				'pillar/arts': 'Culture',
+				'pillar/lifestyle': 'Lifestyle',
+			};
+			const pillarClass = (pillarId) => `pillar-${pillarId.split('/').pop()}`;
+
+			// Dates are handled as whole days since the start of the demo data
+			const DAY = 24 * 60 * 60 * 1000;
+			const FIRST_DAY = Date.UTC(2021, 0, 1);
+			const lastDay = Math.floor((Date.now() - FIRST_DAY) / DAY);
+			const toIsoDate = (day) =>
+				new Date(FIRST_DAY + day * DAY).toISOString().slice(0, 10);
+			const toDay = (isoDate) =>
+				Math.round((Date.parse(isoDate) - FIRST_DAY) / DAY);
+			const formatDate = (isoDate) =>
+				new Date(isoDate).toLocaleDateString('en-GB', {
+					day: 'numeric',
+					month: 'short',
+					year: 'numeric',
+				});
+
+			const fromSlider = $('from-slider');
+			const toSlider = $('to-slider');
+			const fromDate = $('from-date');
+			const toDate = $('to-date');
+			for (const input of [fromSlider, toSlider]) {
+				input.min = 0;
+				input.max = lastDay;
+			}
+			for (const input of [fromDate, toDate]) {
+				input.min = toIsoDate(0);
+				input.max = toIsoDate(lastDay);
+			}
+
+			for (let year = 2021; year <= new Date().getFullYear(); year++) {
+				const tick = element('span', '', year);
+				tick.style.left = `${(toDay(`${year}-01-01`) / lastDay) * 100}%`;
+				$('ticks').append(tick);
+			}
+
+			// The full range means no date filter
+			let dateRange = { from: 0, to: lastDay };
+			const isDateFiltered = () => dateRange.from > 0 || dateRange.to < lastDay;
+
+			const setDateRange = (from, to) => {
+				from = Math.min(Math.max(from, 0), lastDay);
+				to = Math.min(Math.max(to, from), lastDay);
+				dateRange = { from, to };
+				fromSlider.value = from;
+				toSlider.value = to;
+				fromDate.value = toIsoDate(from);
+				toDate.value = toIsoDate(to);
+				$('track-selected').style.left = `${(from / lastDay) * 100}%`;
+				$('track-selected').style.right = `${100 - (to / lastDay) * 100}%`;
+				// Otherwise both thumbs at the far right would leave "from" stuck under "to"
+				fromSlider.style.zIndex = from > lastDay / 2 ? 1 : '';
+				$('date-label').textContent = isDateFiltered()
+					? `${formatDate(toIsoDate(from))} – ${formatDate(toIsoDate(to))}`
+					: 'Any time';
+				$('date-clear').hidden = !isDateFiltered();
+				updateFiltersBadge();
+			};
+
+			fromSlider.addEventListener('input', () =>
+				setDateRange(Math.min(+fromSlider.value, dateRange.to), dateRange.to),
+			);
+			toSlider.addEventListener('input', () =>
+				setDateRange(dateRange.from, Math.max(+toSlider.value, dateRange.from)),
+			);
+			fromDate.addEventListener('change', () =>
+				setDateRange(fromDate.value ? toDay(fromDate.value) : 0, dateRange.to),
+			);
+			toDate.addEventListener('change', () =>
+				setDateRange(
+					dateRange.from,
+					toDate.value ? toDay(toDate.value) : lastDay,
+				),
+			);
+			$('date-clear').addEventListener('click', () => setDateRange(0, lastDay));
+
+			const pillarButtons = Object.entries(PILLARS).map(([id, name]) => {
+				const button = element(
+					'button',
+					`pill pillar ${pillarClass(id)}`,
+					name,
+				);
+				button.type = 'button';
+				button.value = id;
+				button.setAttribute('aria-pressed', 'false');
+				button.addEventListener('click', () => {
+					button.setAttribute(
+						'aria-pressed',
+						button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true',
+					);
+					updateFiltersBadge();
+				});
+				return button;
+			});
+			$('pillars').append(...pillarButtons);
+
+			/** The filters to send, leaving out any that aren't set. */
+			const filters = () => {
+				const sectionId = $('section')
+					.value.split(',')
+					.map((section) => section.trim())
+					.filter(Boolean);
+				const pillarId = pillarButtons
+					.filter((button) => button.getAttribute('aria-pressed') === 'true')
+					.map((button) => button.value);
+				const byline = $('byline').value.trim();
+				return {
+					...(isDateFiltered() && {
+						webPublicationDate: {
+							...(dateRange.from > 0 && {
+								gte: `${toIsoDate(dateRange.from)}T00:00:00Z`,
+							}),
+							...(dateRange.to < lastDay && {
+								lte: `${toIsoDate(dateRange.to)}T23:59:59Z`,
+							}),
+						},
+					}),
+					...(sectionId.length && { sectionId }),
+					...(pillarId.length && { pillarId }),
+					...(byline && { byline }),
+				};
+			};
+
+			function updateFiltersBadge() {
+				const count = Object.keys(filters()).length;
+				$('filters-badge').textContent = `${count} active`;
+				$('filters-badge').hidden = count === 0;
+			}
+
+			$('section').addEventListener('input', updateFiltersBadge);
+			$('byline').addEventListener('input', updateFiltersBadge);
+			$('clear-filters').addEventListener('click', () => {
+				$('section').value = '';
+				$('byline').value = '';
+				for (const button of pillarButtons) {
+					button.setAttribute('aria-pressed', 'false');
+				}
+				setDateRange(0, lastDay);
+			});
+			setDateRange(0, lastDay);
+
+			// Tag IDs look like section/name, e.g. tone/reviews
+			const pill = (tagId, className) => {
+				const el = element('span', className, tagId.split('/').pop());
+				el.title = tagId;
+				return el;
+			};
+
+			const card = (article) => {
+				const link = element('a', 'card');
+				link.href = `https://www.theguardian.com/${article.id}`;
+				link.target = '_blank';
+				link.rel = 'noopener';
+
+				const top = element('div', 'card-top');
+				const meta = element('div', 'meta');
+				if (article.pillarId) {
+					meta.append(
+						element(
+							'span',
+							`pill pillar ${pillarClass(article.pillarId)}`,
+							PILLARS[article.pillarId] ?? article.pillarId.split('/').pop(),
+						),
+					);
+				}
+				const date = element(
+					'time',
+					'',
+					formatDate(article.webPublicationDate),
+				);
+				date.dateTime = article.webPublicationDate;
+				meta.append(element('span', '', article.sectionId), '·', date);
+				top.append(
+					meta,
+					element('span', 'score', article.similarityScore.toFixed(3)),
+				);
+
+				const pills = element('div', 'pills');
+				pills.append(
+					...article.toneTagIds.map((id) => pill(id, 'pill tone')),
+					...article.keywordTagIds.map((id) => pill(id, 'pill')),
+				);
+
+				link.append(top, element('h2', '', article.headline));
+				if (article.byline) {
+					link.append(element('p', 'byline', article.byline));
+				}
+				if (article.standfirst) {
+					link.append(element('p', '', plainText(article.standfirst)));
+				}
+				link.append(pills);
+
+				const item = element('li');
+				item.append(link);
+				return item;
+			};
+
+			const search = async () => {
+				const articleId = toArticleId(query.value);
+				const [path, body] = articleId
+					? ['similar-articles-by-article', { articleId }]
+					: ['similar-articles-by-text', { text: query.value.trim() }];
+
+				const request = () =>
+					fetch(`../${path}`, {
+						method: 'POST',
+						headers: {
+							'content-type': 'application/json',
+							'x-api-key': apiKey.value.trim(),
+						},
+						body: JSON.stringify({
+							...body,
+							k: K,
+							searchFields: [$('search-field').value],
+							filters: filters(),
+						}),
+					});
+
+				// While OpenSearch scales up from zero, requests fail (quickly with a 503, or by timing out) until it's ready
+				const giveUpAt = Date.now() + RETRY_FOR_MS;
+				let response = await request();
+				while (
+					[502, 503, 504].includes(response.status) &&
+					Date.now() < giveUpAt
+				) {
+					await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+					response = await request();
+				}
+				const json = await response.json().catch(() => ({}));
+				if (!response.ok) {
+					throw new Error(
+						`${response.status}: ${json.error ?? json.message ?? response.statusText}`,
+					);
+				}
+				return json.results;
+			};
+
+			$('search').addEventListener('submit', async (event) => {
+				event.preventDefault();
+				$('submit').disabled = true;
+				status.className = '';
+				status.textContent = 'Searching…';
+				results.replaceChildren();
+				// A slow response most likely means OpenSearch Serverless is scaling up from zero
+				const warmingUpTimer = setTimeout(() => {
+					$('warming-up').hidden = false;
+				}, 2000);
+				try {
+					const articles = await search();
+					status.textContent = articles.length
+						? `${articles.length} similar articles`
+						: 'No similar articles found';
+					results.replaceChildren(...articles.map(card));
+				} catch (error) {
+					status.className = 'error';
+					status.textContent = error.message;
+				} finally {
+					clearTimeout(warmingUpTimer);
+					$('warming-up').hidden = true;
+					$('submit').disabled = false;
+				}
+			});
+		</script>
+	</body>
+</html>

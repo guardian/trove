@@ -18,7 +18,8 @@
 		"libs/shared",
 		"lambdas/trove-embedder",
 		"lambdas/trove-listener",
-		"tasks/trove-backfill"
+		"tasks/trove-backfill",
+		"api"
 	],
 	"scripts": {
 		"test": "npm test --workspaces",
@@ -30,7 +31,7 @@
 	},
 	"devDependencies": {
 		"@guardian/eslint-config": "16.0.0",
-		"@guardian/prettier": "5.0.0",
+		"@guardian/prettier": "11.0.0",
 		"@guardian/tsconfig": "2.0.0",
 		"@types/node": "26.6.4",
 		"eslint": "9.39.2",

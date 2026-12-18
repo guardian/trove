@@ -30,6 +30,29 @@ void describe('sendEmbeddingEvents', () => {
 		assert.deepStrictEqual(batchSizes, [10, 10, 5]);
 	});
 
+	void it('strips characters that SQS rejects', async (t) => {
+		const send = t.mock.method(SQSClient.prototype, 'send', () =>
+			Promise.resolve({ Failed: [] }),
+		);
+		const event: EmbeddingEvent = {
+			embeddingEventId: randomUUID(),
+			source: 'backfiller',
+			eventType: 'delete',
+			payload: { articleId: 'X\uFFFEMode\uFFFF' },
+		};
+
+		await sendEmbeddingEvents('https://sqs/queue', [event]);
+
+		const body = (
+			send.mock.calls[0]?.arguments[0] as unknown as SendMessageBatchCommand
+		).input.Entries?.[0]?.MessageBody;
+		assert.ok(body);
+		assert.deepStrictEqual(JSON.parse(body), {
+			...event,
+			payload: { articleId: 'XMode' },
+		});
+	});
+
 	void it('throws if any message fails to send', async (t) => {
 		t.mock.method(SQSClient.prototype, 'send', () =>
 			Promise.resolve({ Failed: [{ Id: 'x', SenderFault: false, Code: 'e' }] }),
