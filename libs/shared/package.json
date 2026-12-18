@@ -11,6 +11,7 @@
 		"./runtimeVersions": "./src/runtimeVersions.ts",
 		"./getFromEnvOrThrow": "./src/getFromEnvOrThrow.ts",
 		"./marengo": "./src/marengo.ts",
+		"./logger": "./src/logger.ts",
 		"./parameters": "./src/parameters.ts",
 		"./sqs": "./src/sqs.ts",
 		"./ssm": "./src/ssm.ts",
