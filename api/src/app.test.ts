@@ -192,6 +192,25 @@ void describe('createExpressApp', () => {
 
 			assert.equal(response.status, 422);
 		});
+
+		void it('returns 503 while OpenSearch is warming up', async (t) => {
+			const unavailable = () =>
+				Promise.reject(
+					new errors.ResponseError({
+						statusCode: 503,
+						body: 'Service Unavailable\n',
+					} as ApiResponse),
+				);
+			const client = {
+				get: unavailable,
+				search: unavailable,
+			} as unknown as AOSSClient;
+			const port = await startServer(t, client);
+
+			const response = await postSimilar(port, JSON.stringify({ articleId }));
+
+			assert.equal(response.status, 503);
+		});
 	});
 
 	void describe('POST /similar-articles-by-text', () => {
