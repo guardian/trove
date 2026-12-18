@@ -147,6 +147,33 @@ void describe('createExpressApp', () => {
 			});
 		});
 
+		// Checks the AsyncLocalStorage context survives express.json() reading the body from a real socket
+		void it('logs with the request id after parsing the body', async (t) => {
+			const consoleLog = t.mock.method(console, 'log', () => undefined);
+			const port = await startServer(t, searchClient(article));
+
+			await fetch(`http://localhost:${port}/similar-articles-by-article`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'x-request-id': 'test-request-id',
+				},
+				body: JSON.stringify({ articleId }),
+			});
+
+			const messages = consoleLog.mock.calls.map(
+				(call) =>
+					JSON.parse(call.arguments[0] as string) as Record<string, unknown>,
+			);
+			for (const message of [
+				'Finding similar articles',
+				'Found similar articles',
+			]) {
+				const logged = messages.find((m) => m.message === message);
+				assert.equal(logged?.requestId, 'test-request-id', message);
+			}
+		});
+
 		void it('returns 400 for an invalid request', async (t) => {
 			const port = await startServer(t);
 
@@ -302,5 +329,69 @@ void describe('createExpressApp', () => {
 
 			assert.equal(response.status, 400);
 		});
+	});
+
+	void it('logs a line for each completed request', async (t) => {
+		const consoleLog = t.mock.method(console, 'log', () => undefined);
+		const port = await startServer(t);
+
+		await fetch(`http://localhost:${port}/healthcheck?a=b`, {
+			headers: { 'x-request-id': 'test-request-id', 'user-agent': 'test-ua' },
+		});
+
+		const logged = JSON.parse(
+			consoleLog.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.match(
+			logged.message as string,
+			/^\S+ - - \[[^\]]+\] "GET \/healthcheck\?a=b HTTP\/1\.1" 200 2 "-" "test-ua"$/,
+		);
+		assert.equal(logged.requestId, 'test-request-id');
+		assert.equal(typeof logged.ip, 'string');
+		assert.equal(logged.method, 'GET');
+		assert.equal(logged.path, '/healthcheck');
+		assert.equal(logged.status, 200);
+		assert.equal(typeof logged.durationMs, 'number');
+	});
+
+	void it('logs the same generated request id that it returns in the header', async (t) => {
+		const consoleLog = t.mock.method(console, 'log', () => undefined);
+		const port = await startServer(t);
+
+		const response = await fetch(`http://localhost:${port}/healthcheck`);
+
+		const logged = JSON.parse(
+			consoleLog.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.equal(logged.requestId, response.headers.get('x-request-id'));
+	});
+
+	void it('logs unhandled errors and returns 500 with the request id', async (t) => {
+		const consoleError = t.mock.method(console, 'error', () => undefined);
+		const port = await startServer(t);
+
+		const response = await fetch(
+			`http://localhost:${port}/similar-articles-by-article`,
+			{
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					'x-request-id': 'test-request-id',
+				},
+				body: JSON.stringify({ articleId: 'an-id' }),
+			},
+		);
+
+		assert.equal(response.status, 500);
+		assert.deepEqual(await response.json(), {
+			error: 'Internal server error. Id: test-request-id',
+		});
+		const logged = JSON.parse(
+			consoleError.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.equal(logged.requestId, 'test-request-id');
+		assert.equal(logged.method, 'POST');
+		assert.equal(logged.path, '/similar-articles-by-article');
+		assert.equal(logged.message, 'Unhandled error');
 	});
 });
