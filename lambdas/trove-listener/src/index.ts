@@ -1,7 +1,11 @@
 import type { KinesisStreamEvent } from 'aws-lambda';
 import { fetchContent } from 'shared/capi';
+import { logRuntimeVersions } from 'shared/runtimeVersions';
 import { getSsmParameter } from 'shared/ssm';
 import { processBatch } from './processBatch.ts';
+
+// Module scope, so this runs once per cold start
+logRuntimeVersions();
 
 const capiKeyParameter = process.env.CAPI_KEY_PARAMETER;
 if (!capiKeyParameter) {

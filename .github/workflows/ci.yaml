@@ -13,8 +13,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .tool-versions
           cache: 'npm'
@@ -43,10 +43,10 @@ jobs:
     outputs:
       imageDigest: ${{ steps.publish-image.outputs.imageDigest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -f tasks/trove-backfill/Dockerfile -t trove-backfill .
         name: '[trove-backfill] build image'
-      - uses: guardian/actions-ecr/push@1b5a5070838c494e90a4492f15f69c3f83247ef4 # v1.1.0
+      - uses: guardian/actions-ecr/push@0a09446e1487c02336370c03249d8291f8582bb3 # v2.1.0
         name: '[trove-backfill] push image to ECR'
         id: publish-image
         with:
@@ -64,12 +64,16 @@ jobs:
       # Required to comment on pull requests with Riff-Raff deployment links
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .tool-versions
           cache: 'npm'
+      # Records the exact versions resolved above (e.g. `nodejs 26` -> 26.x.y)
+      # in the log and job summary, for checking exposure to vulnerabilities.
+      - run: ./scripts/report-runtime-versions.sh
+        name: 'report runtime versions'
       - run: npm ci
         name: 'install dependencies'
       - run: npm run package --workspace=trove-listener
