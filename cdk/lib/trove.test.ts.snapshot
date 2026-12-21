@@ -3851,7 +3851,7 @@ exports[`The TroveOpenSearch stack > matches the PROD snapshot 1`] = `
           "MaxIndexingCapacityInOcu": 8,
           "MaxSearchCapacityInOcu": 8,
           "MinIndexingCapacityInOcu": 0,
-          "MinSearchCapacityInOcu": 2
+          "MinSearchCapacityInOcu": 0
         },
         "Generation": "NEXTGEN",
         "Name": "trove-prod",
