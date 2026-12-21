@@ -152,14 +152,15 @@ void describe('createExpressApp', () => {
 			const consoleLog = t.mock.method(console, 'log', () => undefined);
 			const port = await startServer(t, searchClient(article));
 
-			await fetch(`http://localhost:${port}/similar-articles-by-article`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-					'x-request-id': 'test-request-id',
+			const response = await fetch(
+				`http://localhost:${port}/similar-articles-by-article`,
+				{
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ articleId }),
 				},
-				body: JSON.stringify({ articleId }),
-			});
+			);
+			const requestId = response.headers.get('x-request-id');
 
 			const messages = consoleLog.mock.calls.map(
 				(call) =>
@@ -170,7 +171,7 @@ void describe('createExpressApp', () => {
 				'Found similar articles',
 			]) {
 				const logged = messages.find((m) => m.message === message);
-				assert.equal(logged?.requestId, 'test-request-id', message);
+				assert.equal(logged?.requestId, requestId, message);
 			}
 		});
 
@@ -335,8 +336,8 @@ void describe('createExpressApp', () => {
 		const consoleLog = t.mock.method(console, 'log', () => undefined);
 		const port = await startServer(t);
 
-		await fetch(`http://localhost:${port}/healthcheck?a=b`, {
-			headers: { 'x-request-id': 'test-request-id', 'user-agent': 'test-ua' },
+		const response = await fetch(`http://localhost:${port}/healthcheck?a=b`, {
+			headers: { 'user-agent': 'test-ua' },
 		});
 
 		const logged = JSON.parse(
@@ -346,7 +347,7 @@ void describe('createExpressApp', () => {
 			logged.message as string,
 			/^\S+ - - \[[^\]]+\] "GET \/healthcheck\?a=b HTTP\/1\.1" 200 2 "-" "test-ua"$/,
 		);
-		assert.equal(logged.requestId, 'test-request-id');
+		assert.equal(logged.requestId, response.headers.get('x-request-id'));
 		assert.equal(typeof logged.ip, 'string');
 		assert.equal(logged.method, 'GET');
 		assert.equal(logged.path, '/healthcheck');
@@ -366,6 +367,21 @@ void describe('createExpressApp', () => {
 		assert.equal(logged.requestId, response.headers.get('x-request-id'));
 	});
 
+	void it('ignores a client-supplied request id', async (t) => {
+		const consoleLog = t.mock.method(console, 'log', () => undefined);
+		const port = await startServer(t);
+
+		const response = await fetch(`http://localhost:${port}/healthcheck`, {
+			headers: { 'x-request-id': 'client-request-id' },
+		});
+
+		const logged = JSON.parse(
+			consoleLog.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.notEqual(response.headers.get('x-request-id'), 'client-request-id');
+		assert.notEqual(logged.requestId, 'client-request-id');
+	});
+
 	void it('logs unhandled errors and returns 500 with the request id', async (t) => {
 		const consoleError = t.mock.method(console, 'error', () => undefined);
 		const port = await startServer(t);
@@ -374,22 +390,20 @@ void describe('createExpressApp', () => {
 			`http://localhost:${port}/similar-articles-by-article`,
 			{
 				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-					'x-request-id': 'test-request-id',
-				},
+				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ articleId: 'an-id' }),
 			},
 		);
+		const requestId = response.headers.get('x-request-id');
 
 		assert.equal(response.status, 500);
 		assert.deepEqual(await response.json(), {
-			error: 'Internal server error. Id: test-request-id',
+			error: `Internal server error. Id: ${requestId}`,
 		});
 		const logged = JSON.parse(
 			consoleError.mock.calls[0]?.arguments[0] as string,
 		) as Record<string, unknown>;
-		assert.equal(logged.requestId, 'test-request-id');
+		assert.equal(logged.requestId, requestId);
 		assert.equal(logged.method, 'POST');
 		assert.equal(logged.path, '/similar-articles-by-article');
 		assert.equal(logged.message, 'Unhandled error');
