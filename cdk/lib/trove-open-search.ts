@@ -135,10 +135,14 @@ export class TroveOpenSearch extends GuStack {
 				{
 					Rules: [
 						{
-							// lets OpenSearch UI list the collection's indices
+							// DescribeCollectionItems lets OpenSearch UI list the collection's indices,
+							// DescribeSnapshot lets the console list the automated backups
 							ResourceType: 'collection',
 							Resource: [collectionResource],
-							Permission: ['aoss:DescribeCollectionItems'],
+							Permission: [
+								'aoss:DescribeCollectionItems',
+								'aoss:DescribeSnapshot',
+							],
 						},
 						{
 							ResourceType: 'index',
