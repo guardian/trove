@@ -29,7 +29,7 @@ const capacityLimitsByStage: Record<AwsStage, CapacityLimits> = {
 	},
 	PROD: {
 		minIndexingCapacityInOcu: 0,
-		minSearchCapacityInOcu: 0,
+		minSearchCapacityInOcu: 2,
 		maxIndexingCapacityInOcu: 8,
 		maxSearchCapacityInOcu: 8,
 	},
