@@ -94,7 +94,7 @@ export function requestLogger(
 	// Read before routing, as sub-routers rewrite req.path and req.url
 	const { method, path, originalUrl: url, httpVersion, ip } = req;
 	const logger = createLogger({
-		requestId: getRequestId(res),
+		requestId: getRequestId(req),
 		...(req.awsRequestId && { awsRequestId: req.awsRequestId }),
 		method,
 		path,

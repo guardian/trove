@@ -5,10 +5,9 @@ import type { NextFunction, Request, Response } from 'express';
 declare global {
 	// eslint-disable-next-line @typescript-eslint/no-namespace -- augmenting Express's global types
 	namespace Express {
-		interface Locals {
-			requestId?: string;
-		}
 		interface Request {
+			/** Set by the requestId middleware. */
+			id?: string;
 			/** Set by serverless-http when running in Lambda; absent when running locally. */
 			apiGateway?: { event: APIGatewayProxyEvent; context: Context };
 		}
@@ -27,15 +26,14 @@ export function requestId(
 	next: NextFunction,
 ): void {
 	const id = req.apiGateway?.event.requestContext.requestId ?? randomUUID();
-	res.locals.requestId = id;
+	req.id = id;
 	res.setHeader(REQUEST_ID_HEADER, id);
 	next();
 }
 
-export function getRequestId(res: Response): string {
-	const { requestId } = res.locals;
-	if (requestId === undefined) {
+export function getRequestId(req: Request): string {
+	if (req.id === undefined) {
 		throw new Error('Request id is not set.');
 	}
-	return requestId;
+	return req.id;
 }
