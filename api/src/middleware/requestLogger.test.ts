@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatCombinedLog } from './requestLogger.ts';
+import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
+import type { Request } from 'express';
+import { formatCombinedLog, resolveRequestId } from './requestLogger.ts';
+
+void describe('resolveRequestId', () => {
+	void it('uses the API Gateway request id when running in Lambda', () => {
+		const req = {
+			apiGateway: {
+				event: {
+					requestContext: { requestId: 'api-gateway-request-id' },
+				} as APIGatewayProxyEvent,
+				context: { awsRequestId: 'lambda-request-id' } as Context,
+			},
+		} as Request;
+
+		assert.equal(resolveRequestId(req), 'api-gateway-request-id');
+	});
+
+	void it('generates a UUID outside Lambda', () => {
+		assert.match(
+			resolveRequestId({} as Request),
+			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+		);
+	});
+});
 
 const fields = {
 	ip: '203.0.113.1',

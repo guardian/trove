@@ -1,16 +1,30 @@
+import { randomUUID } from 'node:crypto';
+import type { APIGatewayProxyEvent, Context } from 'aws-lambda';
 import type { NextFunction, Request, Response } from 'express';
 import { createLogger } from 'shared/logger';
 import { runWithLogger } from '../logger.ts';
-import { getRequestId } from './requestId.ts';
 
 declare global {
 	// eslint-disable-next-line @typescript-eslint/no-namespace -- augmenting Express's global types
 	namespace Express {
 		interface Request {
-			/** Set from the Lambda context by serverless-http; absent when running locally. */
-			awsRequestId?: string;
+			/** Set by the requestLogger middleware, which is registered before all other handlers. */
+			id: string;
+			/** Set by serverless-http when running in Lambda; absent when running locally. */
+			apiGateway?: { event: APIGatewayProxyEvent; context: Context };
 		}
 	}
+}
+
+export const REQUEST_ID_HEADER = 'x-request-id';
+
+/**
+ * Uses API Gateway's request id, so logs and error responses can be matched
+ * to its access logs, or generates one when running outside Lambda.
+ * Client-supplied `x-request-id` headers are ignored, so they can't be spoofed.
+ */
+export function resolveRequestId(req: Request): string {
+	return req.apiGateway?.event.requestContext.requestId ?? randomUUID();
 }
 
 const MONTHS = [
@@ -77,10 +91,11 @@ export function formatCombinedLog(fields: AccessLogFields): string {
 }
 
 /**
- * Creates a logger for the request, with its id, method and path as default fields,
- * which `getLogger()` returns for the rest of the request, including in the error handler,
- * and logs a line once the response has been sent.
- * Must be registered after the requestId middleware.
+ * Sets the request's id (on `req.id` and the `x-request-id` response header) and creates
+ * a logger with its id, method and path as default fields, which `getLogger()` returns
+ * for the rest of the request, including in the error handler.
+ * Logs a line once the response has been sent.
+ * Must be registered before all other handlers.
  *
  * `req.ip` is the client's IP: behind API Gateway, serverless-http sets the socket's
  * remote address from `requestContext.identity.sourceIp`. Express's `trust proxy`
@@ -91,11 +106,16 @@ export function requestLogger(
 	res: Response,
 	next: NextFunction,
 ): void {
+	const requestId = resolveRequestId(req);
+	req.id = requestId;
+	res.setHeader(REQUEST_ID_HEADER, requestId);
+
 	// Read before routing, as sub-routers rewrite req.path and req.url
 	const { method, path, originalUrl: url, httpVersion, ip } = req;
+	const awsRequestId = req.apiGateway?.context.awsRequestId;
 	const logger = createLogger({
-		requestId: getRequestId(req),
-		...(req.awsRequestId && { awsRequestId: req.awsRequestId }),
+		requestId,
+		...(awsRequestId && { awsRequestId }),
 		method,
 		path,
 	});

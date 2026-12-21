@@ -1,7 +1,5 @@
 import { join } from 'node:path';
-import type { Context } from 'aws-lambda';
 import { createClient } from 'datastore/client';
-import type { Request } from 'express';
 import serverless from 'serverless-http';
 import { getFromEnvOrThrow } from 'shared/getFromEnvOrThrow';
 import { createExpressApp } from './app.ts';
@@ -18,11 +16,6 @@ function createHandler(): serverless.Handler {
 	// Bundled as CJS, with demo/ packaged next to index.js
 	return serverless(
 		createExpressApp(openSearchClient, join(__dirname, 'demo')),
-		{
-			request: (req: Request, _event: unknown, context: Context) => {
-				req.awsRequestId = context.awsRequestId;
-			},
-		},
 	);
 }
 

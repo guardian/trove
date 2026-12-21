@@ -332,6 +332,29 @@ void describe('createExpressApp', () => {
 		});
 	});
 
+	void it('logs a malformed JSON body as a warning, not an error', async (t) => {
+		const consoleWarn = t.mock.method(console, 'warn', () => undefined);
+		const consoleError = t.mock.method(console, 'error', () => undefined);
+		const port = await startServer(t);
+
+		const response = await fetch(
+			`http://localhost:${port}/similar-articles-by-article`,
+			{
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: '{not json',
+			},
+		);
+
+		assert.equal(response.status, 400);
+		assert.equal(consoleError.mock.callCount(), 0);
+		const logged = JSON.parse(
+			consoleWarn.mock.calls[0]?.arguments[0] as string,
+		) as Record<string, unknown>;
+		assert.equal(logged.message, 'Invalid JSON body');
+		assert.equal(logged.requestId, response.headers.get('x-request-id'));
+	});
+
 	void it('logs a line for each completed request', async (t) => {
 		const consoleLog = t.mock.method(console, 'log', () => undefined);
 		const port = await startServer(t);

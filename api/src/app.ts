@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { errors } from '@opensearch-project/opensearch';
 import type { AOSSClient } from 'datastore/client';
 import { articleIndices } from 'datastore/indices';
@@ -21,7 +20,6 @@ import {
 	SimilarArticlesByTextRequest,
 } from './controllers/similarArticlesByText.ts';
 import { getLogger } from './logger.ts';
-import { requestId } from './middleware/requestId.ts';
 import { requestLogger } from './middleware/requestLogger.ts';
 import { validateRequestBody } from './middleware/validateRequestBody.ts';
 
@@ -30,7 +28,6 @@ export function createExpressApp(
 	demoDir?: string,
 ): Express {
 	const app = express();
-	app.use(requestId);
 	app.use(requestLogger);
 
 	// Temporary PoC UI
@@ -116,17 +113,19 @@ export function createExpressApp(
 	);
 
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
-		const id = req.id ?? randomUUID();
-		getLogger().error({ message: 'Unhandled error', error });
+		const { id } = req;
+		const logger = getLogger();
 		/** A response is already in flight, so let Express abort the connection
 		 * @see https://expressjs.com/en/5x/guide/error-handling/#the-default-error-handler
 		 */
 		if (res.headersSent) {
+			logger.error({ message: 'Unhandled error', error });
 			next(error);
 			return;
 		}
 		// Raised by express.json() for malformed request bodies
 		if (error instanceof SyntaxError && 'body' in error) {
+			logger.warn({ message: 'Invalid JSON body', reason: error.message });
 			res.status(400).json({ error: 'Invalid JSON body' });
 			return;
 		}
@@ -135,9 +134,11 @@ export function createExpressApp(
 			'type' in error &&
 			error.type === 'entity.too.large'
 		) {
+			logger.warn({ message: 'Request body too large', reason: error.message });
 			res.status(413).json({ error: 'Request body too large' });
 			return;
 		}
+		logger.error({ message: 'Unhandled error', error });
 		if (error instanceof errors.TimeoutError) {
 			res
 				.status(504)
