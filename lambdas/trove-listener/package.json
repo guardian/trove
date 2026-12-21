@@ -16,7 +16,7 @@
 	},
 	"dependencies": {
 		"@aws-sdk/client-sqs": "3.1194.0",
-		"@guardian/content-api-models": "53.0.0",
+		"@guardian/content-api-models": "55.1.0",
 		"shared": "0.0.0"
 	}
 }
