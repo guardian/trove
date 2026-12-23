@@ -130,11 +130,10 @@ export class Trove extends GuStack {
 				{
 					alarmName: `trove-listener Kinesis iterator age in ${props.stage}`,
 					alarmDescription: `trove-listener Kinesis iterator age exceeded ${iteratorAgeThreshold.toMinutes()} minutes in ${props.stage}`,
-					metric:
-						listener.kinesisStream.metricGetRecordsIteratorAgeMilliseconds({
-							period: Duration.minutes(5),
-							statistic: 'Maximum',
-						}),
+					metric: listener.metric('IteratorAge', {
+						period: Duration.minutes(5),
+						statistic: 'Maximum',
+					}),
 					threshold: iteratorAgeThreshold.toMilliseconds(),
 					evaluationPeriods: 1,
 					comparisonOperator:
