@@ -48,6 +48,23 @@ void describe('The Trove stack', () => {
 
 		context.assert.snapshot(template.toJSON());
 	});
+
+	for (const stage of ['CODE', 'LOCAL'] as const) {
+		void it(`does not create alarms in ${stage}`, () => {
+			const app = new App();
+			const stack = new Trove(app, 'Trove', {
+				stack: 'content-api-trove',
+				stage,
+				backfillImageDigest: 'sha256:test',
+			});
+			const template = Template.fromStack(stack);
+
+			assert.equal(
+				Object.keys(template.findResources('AWS::CloudWatch::Alarm')).length,
+				0,
+			);
+		});
+	}
 });
 
 void describe('The TroveOpenSearch stack', () => {

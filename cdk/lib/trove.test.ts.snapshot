@@ -6,6 +6,8 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "GuKinesisLambdaExperimental",
       "GuLambdaErrorPercentageAlarm",
       "GuLambdaFunction",
+      "GuLambdaErrorPercentageAlarm",
+      "GuLambdaThrottlingAlarm",
       "GuVpcParameter",
       "GuSubnetListParameter",
       "GuHttpsEgressSecurityGroup",
@@ -525,6 +527,51 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "TreatMissingData": "notBreaching"
       }
     },
+    "TroveListenerIteratorAgeAlarmF38C3AF2": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Ref": "troveemailalarmtopic69531040"
+          }
+        ],
+        "AlarmDescription": "trove-listener Kinesis iterator age exceeded 5 minutes in TEST",
+        "AlarmName": "trove-listener Kinesis iterator age in TEST",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "StreamName",
+            "Value": "content-api-firehose-v2-TEST"
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "GetRecords.IteratorAgeMilliseconds",
+        "Namespace": "AWS/Kinesis",
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 300000,
+        "TreatMissingData": "notBreaching"
+      }
+    },
     "EmbedderLiveDeadLetterQueueD2ABF1B5": {
       "Type": "AWS::SQS::Queue",
       "Properties": {
@@ -586,6 +633,106 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
+    "EmbedderLiveDeadLetterQueueAlarm9C73D91B": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Ref": "troveemailalarmtopic69531040"
+          }
+        ],
+        "AlarmDescription": "EmbedderLive dead-letter queue has messages requiring attention in TEST",
+        "AlarmName": "EmbedderLive dead-letter queue has messages in TEST",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "EmbedderLiveDeadLetterQueueD2ABF1B5",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "EmbedderLiveQueueAgeAlarm41EBA2C1": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Ref": "troveemailalarmtopic69531040"
+          }
+        ],
+        "AlarmDescription": "EmbedderLive queue's oldest message exceeded 5 minutes in TEST",
+        "AlarmName": "EmbedderLive queue has old messages in TEST",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "EmbedderLiveQueueB402F2F7",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateAgeOfOldestMessage",
+        "Namespace": "AWS/SQS",
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 300,
+        "TreatMissingData": "notBreaching"
+      }
+    },
     "EmbedderBackfillDeadLetterQueue686E0B89": {
       "Type": "AWS::SQS::Queue",
       "Properties": {
@@ -646,6 +793,106 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       },
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
+    },
+    "EmbedderBackfillDeadLetterQueueAlarm682C8BD8": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Ref": "troveemailalarmtopic69531040"
+          }
+        ],
+        "AlarmDescription": "EmbedderBackfill dead-letter queue has messages requiring attention in TEST",
+        "AlarmName": "EmbedderBackfill dead-letter queue has messages in TEST",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "EmbedderBackfillDeadLetterQueue686E0B89",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "EmbedderBackfillQueueAgeAlarmC2CF64F7": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Ref": "troveemailalarmtopic69531040"
+          }
+        ],
+        "AlarmDescription": "EmbedderBackfill queue's oldest message exceeded 60 minutes in TEST",
+        "AlarmName": "EmbedderBackfill queue has old messages in TEST",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "EmbedderBackfillQueue996A2FEF",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateAgeOfOldestMessage",
+        "Namespace": "AWS/SQS",
+        "Period": 300,
+        "Statistic": "Maximum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 3600,
+        "TreatMissingData": "notBreaching"
+      }
     },
     "TroveEmbedderServiceRoleDFE0C694": {
       "Type": "AWS::IAM::Role",
@@ -994,6 +1241,216 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "Value": "TEST"
           }
         ]
+      }
+    },
+    "TroveEmbedderErrorPercentageAlarmForLambda063347DE": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:aws:sns:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":",
+                {
+                  "Fn::GetAtt": [
+                    "troveemailalarmtopic69531040",
+                    "TopicName"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        "AlarmDescription": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Ref": "TroveEmbedderF7FFE9BF"
+              },
+              " exceeded 0% error rate"
+            ]
+          ]
+        },
+        "AlarmName": {
+          "Fn::Join": [
+            "",
+            [
+              "High error percentage from ",
+              {
+                "Ref": "TroveEmbedderF7FFE9BF"
+              },
+              " lambda in TEST"
+            ]
+          ]
+        },
+        "ComparisonOperator": "GreaterThanThreshold",
+        "EvaluationPeriods": 1,
+        "Metrics": [
+          {
+            "Expression": "100*m1/m2",
+            "Id": "expr_1",
+            "Label": {
+              "Fn::Join": [
+                "",
+                [
+                  "Error % of ",
+                  {
+                    "Ref": "TroveEmbedderF7FFE9BF"
+                  }
+                ]
+              ]
+            },
+            "ReturnData": true
+          },
+          {
+            "Id": "m1",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": {
+                      "Ref": "TroveEmbedderF7FFE9BF"
+                    }
+                  }
+                ],
+                "MetricName": "Errors",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "m2",
+            "MetricStat": {
+              "Metric": {
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": {
+                      "Ref": "TroveEmbedderF7FFE9BF"
+                    }
+                  }
+                ],
+                "MetricName": "Invocations",
+                "Namespace": "AWS/Lambda"
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "TroveEmbedderThrottlingAlarmForLambda0C473E2D": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:aws:sns:",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ":",
+                {
+                  "Ref": "AWS::AccountId"
+                },
+                ":",
+                {
+                  "Fn::GetAtt": [
+                    "troveemailalarmtopic69531040",
+                    "TopicName"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        "AlarmDescription": "Alarm when lambda is throttled (which causes requests to fail with a 429).",
+        "AlarmName": {
+          "Fn::Join": [
+            "",
+            [
+              "Lambda throttling alarm for ",
+              {
+                "Ref": "TroveEmbedderF7FFE9BF"
+              },
+              " lambda in TEST."
+            ]
+          ]
+        },
+        "ComparisonOperator": "GreaterThanThreshold",
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "TroveEmbedderF7FFE9BF"
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "Throttles",
+        "Namespace": "AWS/Lambda",
+        "Period": 60,
+        "Statistic": "Sum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 0,
+        "TreatMissingData": "notBreaching"
       }
     },
     "TroveEmbedderDataAccessPolicy": {
