@@ -345,6 +345,36 @@ export class Trove extends GuStack {
 			}),
 		);
 
+		// For content.gutools' backend, which proxies Trove to its users. Its own plan keeps its traffic, quota and rotation separate
+		const contentGutoolsUsagePlan = new UsagePlan(
+			this,
+			'TroveContentGutoolsApiUsagePlan',
+			{
+				name: `trove-api-content-gutools-${this.stage}`,
+				description: 'Plan for content.gutools.',
+				apiStages: [
+					{
+						api: troveApi.api,
+						stage: troveApi.api.deploymentStage,
+					},
+				],
+				quota: {
+					limit: 10000,
+					period: Period.DAY,
+				},
+				throttle: {
+					burstLimit: 40,
+					rateLimit: 10,
+				},
+			},
+		);
+		contentGutoolsUsagePlan.addApiKey(
+			new ApiKey(this, 'TroveContentGutoolsApiKey', {
+				apiKeyName: `trove-api-content-gutools-${this.stage}`,
+				description: `Trove API key for content.gutools in ${this.stage}`,
+			}),
+		);
+
 		if (['CODE', 'TEST'].includes(this.stage)) {
 			// The shared CAPI key for running Trove locally, copied into the local AWS emulator
 			const localCapiKey = StringParameter.fromStringParameterName(
