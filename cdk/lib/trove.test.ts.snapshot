@@ -541,13 +541,15 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "ComparisonOperator": "GreaterThanOrEqualToThreshold",
         "Dimensions": [
           {
-            "Name": "StreamName",
-            "Value": "content-api-firehose-v2-TEST"
+            "Name": "FunctionName",
+            "Value": {
+              "Ref": "TroveListenerE1C10E26"
+            }
           }
         ],
         "EvaluationPeriods": 1,
-        "MetricName": "GetRecords.IteratorAgeMilliseconds",
-        "Namespace": "AWS/Kinesis",
+        "MetricName": "IteratorAge",
+        "Namespace": "AWS/Lambda",
         "Period": 300,
         "Statistic": "Maximum",
         "Tags": [
