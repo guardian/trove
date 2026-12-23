@@ -844,56 +844,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
         "TreatMissingData": "notBreaching"
       }
     },
-    "EmbedderBackfillQueueAgeAlarmC2CF64F7": {
-      "Type": "AWS::CloudWatch::Alarm",
-      "Properties": {
-        "ActionsEnabled": true,
-        "AlarmActions": [
-          {
-            "Ref": "troveemailalarmtopic69531040"
-          }
-        ],
-        "AlarmDescription": "EmbedderBackfill queue's oldest message exceeded 60 minutes in TEST",
-        "AlarmName": "EmbedderBackfill queue has old messages in TEST",
-        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
-        "Dimensions": [
-          {
-            "Name": "QueueName",
-            "Value": {
-              "Fn::GetAtt": [
-                "EmbedderBackfillQueue996A2FEF",
-                "QueueName"
-              ]
-            }
-          }
-        ],
-        "EvaluationPeriods": 1,
-        "MetricName": "ApproximateAgeOfOldestMessage",
-        "Namespace": "AWS/SQS",
-        "Period": 300,
-        "Statistic": "Maximum",
-        "Tags": [
-          {
-            "Key": "gu:cdk:version",
-            "Value": "67.1.0"
-          },
-          {
-            "Key": "gu:repo",
-            "Value": "guardian/trove"
-          },
-          {
-            "Key": "Stack",
-            "Value": "content-api-trove"
-          },
-          {
-            "Key": "Stage",
-            "Value": "TEST"
-          }
-        ],
-        "Threshold": 3600,
-        "TreatMissingData": "notBreaching"
-      }
-    },
     "TroveEmbedderServiceRoleDFE0C694": {
       "Type": "AWS::IAM::Role",
       "Properties": {

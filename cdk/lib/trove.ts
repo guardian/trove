@@ -151,13 +151,17 @@ export class Trove extends GuStack {
 
 		const concurrency = CONCURRENCY[props.stage];
 
-		const liveQueue = createQueueWithDLQ(this, 'EmbedderLive', alarmTopic);
-		// Backfill can legitimately build a backlog while the embedder catches up.
+		const liveQueue = createQueueWithDLQ(
+			this,
+			'EmbedderLive',
+			alarmTopic,
+			Duration.minutes(5),
+		);
+		// Backfill can take days, so only alarm when messages reach its DLQ.
 		const backfillQueue = createQueueWithDLQ(
 			this,
 			'EmbedderBackfill',
 			alarmTopic,
-			Duration.hours(1),
 		);
 
 		liveQueue.grantSendMessages(listener);
@@ -444,7 +448,7 @@ function createQueueWithDLQ(
 	scope: GuStack,
 	id: string,
 	alarmTopic?: Topic,
-	oldestMessageAgeThreshold = Duration.minutes(5),
+	oldestMessageAgeThreshold?: Duration,
 ): Queue {
 	const deadLetterQueue = new Queue(scope, `${id}DeadLetterQueue`, {
 		retentionPeriod: Duration.days(14),
@@ -470,20 +474,23 @@ function createQueueWithDLQ(
 		});
 		deadLetterQueueAlarm.addAlarmAction(new SnsAction(alarmTopic));
 
-		const queueAgeAlarm = new Alarm(scope, `${id}QueueAgeAlarm`, {
-			alarmName: `${id} queue has old messages in ${scope.stage}`,
-			alarmDescription: `${id} queue's oldest message exceeded ${oldestMessageAgeThreshold.toMinutes()} minutes in ${scope.stage}`,
-			metric: queue.metricApproximateAgeOfOldestMessage({
-				period: Duration.minutes(5),
-				statistic: 'Maximum',
-			}),
-			threshold: oldestMessageAgeThreshold.toSeconds(),
-			evaluationPeriods: 1,
-			comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-			treatMissingData: TreatMissingData.NOT_BREACHING,
-			actionsEnabled: true,
-		});
-		queueAgeAlarm.addAlarmAction(new SnsAction(alarmTopic));
+		if (oldestMessageAgeThreshold) {
+			const queueAgeAlarm = new Alarm(scope, `${id}QueueAgeAlarm`, {
+				alarmName: `${id} queue has old messages in ${scope.stage}`,
+				alarmDescription: `${id} queue's oldest message exceeded ${oldestMessageAgeThreshold.toMinutes()} minutes in ${scope.stage}`,
+				metric: queue.metricApproximateAgeOfOldestMessage({
+					period: Duration.minutes(5),
+					statistic: 'Maximum',
+				}),
+				threshold: oldestMessageAgeThreshold.toSeconds(),
+				evaluationPeriods: 1,
+				comparisonOperator:
+					ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+				treatMissingData: TreatMissingData.NOT_BREACHING,
+				actionsEnabled: true,
+			});
+			queueAgeAlarm.addAlarmAction(new SnsAction(alarmTopic));
+		}
 	}
 
 	return queue;
