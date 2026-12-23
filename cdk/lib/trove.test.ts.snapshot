@@ -633,6 +633,67 @@ exports[`The Trove stack > matches the snapshot 1`] = `
       "UpdateReplacePolicy": "Delete",
       "DeletionPolicy": "Delete"
     },
+    "EmbedderBackfillDeadLetterQueue686E0B89": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "MessageRetentionPeriod": 1209600,
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ]
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
+    "EmbedderBackfillQueue996A2FEF": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "EmbedderBackfillDeadLetterQueue686E0B89",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 3
+        },
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "VisibilityTimeout": 360
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete"
+    },
     "EmbedderLiveDeadLetterQueueAlarm9C73D91B": {
       "Type": "AWS::CloudWatch::Alarm",
       "Properties": {
@@ -651,6 +712,56 @@ exports[`The Trove stack > matches the snapshot 1`] = `
             "Value": {
               "Fn::GetAtt": [
                 "EmbedderLiveDeadLetterQueueD2ABF1B5",
+                "QueueName"
+              ]
+            }
+          }
+        ],
+        "EvaluationPeriods": 1,
+        "MetricName": "ApproximateNumberOfMessagesVisible",
+        "Namespace": "AWS/SQS",
+        "Period": 60,
+        "Statistic": "Maximum",
+        "Tags": [
+          {
+            "Key": "gu:cdk:version",
+            "Value": "67.1.0"
+          },
+          {
+            "Key": "gu:repo",
+            "Value": "guardian/trove"
+          },
+          {
+            "Key": "Stack",
+            "Value": "content-api-trove"
+          },
+          {
+            "Key": "Stage",
+            "Value": "TEST"
+          }
+        ],
+        "Threshold": 1,
+        "TreatMissingData": "notBreaching"
+      }
+    },
+    "EmbedderBackfillDeadLetterQueueAlarm682C8BD8": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "ActionsEnabled": true,
+        "AlarmActions": [
+          {
+            "Ref": "troveemailalarmtopic69531040"
+          }
+        ],
+        "AlarmDescription": "EmbedderBackfill dead-letter queue has messages requiring attention in TEST",
+        "AlarmName": "EmbedderBackfill dead-letter queue has messages in TEST",
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "Dimensions": [
+          {
+            "Name": "QueueName",
+            "Value": {
+              "Fn::GetAtt": [
+                "EmbedderBackfillDeadLetterQueue686E0B89",
                 "QueueName"
               ]
             }
@@ -730,117 +841,6 @@ exports[`The Trove stack > matches the snapshot 1`] = `
           }
         ],
         "Threshold": 300,
-        "TreatMissingData": "notBreaching"
-      }
-    },
-    "EmbedderBackfillDeadLetterQueue686E0B89": {
-      "Type": "AWS::SQS::Queue",
-      "Properties": {
-        "MessageRetentionPeriod": 1209600,
-        "Tags": [
-          {
-            "Key": "gu:cdk:version",
-            "Value": "67.1.0"
-          },
-          {
-            "Key": "gu:repo",
-            "Value": "guardian/trove"
-          },
-          {
-            "Key": "Stack",
-            "Value": "content-api-trove"
-          },
-          {
-            "Key": "Stage",
-            "Value": "TEST"
-          }
-        ]
-      },
-      "UpdateReplacePolicy": "Delete",
-      "DeletionPolicy": "Delete"
-    },
-    "EmbedderBackfillQueue996A2FEF": {
-      "Type": "AWS::SQS::Queue",
-      "Properties": {
-        "RedrivePolicy": {
-          "deadLetterTargetArn": {
-            "Fn::GetAtt": [
-              "EmbedderBackfillDeadLetterQueue686E0B89",
-              "Arn"
-            ]
-          },
-          "maxReceiveCount": 3
-        },
-        "Tags": [
-          {
-            "Key": "gu:cdk:version",
-            "Value": "67.1.0"
-          },
-          {
-            "Key": "gu:repo",
-            "Value": "guardian/trove"
-          },
-          {
-            "Key": "Stack",
-            "Value": "content-api-trove"
-          },
-          {
-            "Key": "Stage",
-            "Value": "TEST"
-          }
-        ],
-        "VisibilityTimeout": 360
-      },
-      "UpdateReplacePolicy": "Delete",
-      "DeletionPolicy": "Delete"
-    },
-    "EmbedderBackfillDeadLetterQueueAlarm682C8BD8": {
-      "Type": "AWS::CloudWatch::Alarm",
-      "Properties": {
-        "ActionsEnabled": true,
-        "AlarmActions": [
-          {
-            "Ref": "troveemailalarmtopic69531040"
-          }
-        ],
-        "AlarmDescription": "EmbedderBackfill dead-letter queue has messages requiring attention in TEST",
-        "AlarmName": "EmbedderBackfill dead-letter queue has messages in TEST",
-        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
-        "Dimensions": [
-          {
-            "Name": "QueueName",
-            "Value": {
-              "Fn::GetAtt": [
-                "EmbedderBackfillDeadLetterQueue686E0B89",
-                "QueueName"
-              ]
-            }
-          }
-        ],
-        "EvaluationPeriods": 1,
-        "MetricName": "ApproximateNumberOfMessagesVisible",
-        "Namespace": "AWS/SQS",
-        "Period": 60,
-        "Statistic": "Maximum",
-        "Tags": [
-          {
-            "Key": "gu:cdk:version",
-            "Value": "67.1.0"
-          },
-          {
-            "Key": "gu:repo",
-            "Value": "guardian/trove"
-          },
-          {
-            "Key": "Stack",
-            "Value": "content-api-trove"
-          },
-          {
-            "Key": "Stage",
-            "Value": "TEST"
-          }
-        ],
-        "Threshold": 1,
         "TreatMissingData": "notBreaching"
       }
     },

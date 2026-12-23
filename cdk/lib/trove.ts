@@ -151,18 +151,33 @@ export class Trove extends GuStack {
 
 		const concurrency = CONCURRENCY[props.stage];
 
-		const liveQueue = createQueueWithDLQ(
-			this,
-			'EmbedderLive',
-			alarmTopic,
-			Duration.minutes(5),
-		);
-		// Backfill can take days, so only alarm when messages reach its DLQ.
-		const backfillQueue = createQueueWithDLQ(
-			this,
-			'EmbedderBackfill',
-			alarmTopic,
-		);
+		const { queue: liveQueue, deadLetterQueue: liveDeadLetterQueue } =
+			createQueueWithDLQ(this, 'EmbedderLive');
+		// Backfill can take days, so only its DLQ is alarmed.
+		const { queue: backfillQueue, deadLetterQueue: backfillDeadLetterQueue } =
+			createQueueWithDLQ(this, 'EmbedderBackfill');
+
+		if (alarmTopic) {
+			createDeadLetterQueueAlarm(
+				this,
+				'EmbedderLive',
+				liveDeadLetterQueue,
+				alarmTopic,
+			);
+			createDeadLetterQueueAlarm(
+				this,
+				'EmbedderBackfill',
+				backfillDeadLetterQueue,
+				alarmTopic,
+			);
+			createQueueAgeAlarm(
+				this,
+				'EmbedderLive',
+				liveQueue,
+				alarmTopic,
+				Duration.minutes(5),
+			);
+		}
 
 		liveQueue.grantSendMessages(listener);
 		listener.addEnvironment('LIVE_EMBEDDER_QUEUE_URL', liveQueue.queueUrl);
@@ -444,12 +459,7 @@ function apiKeySecretName(stack: string, stage: string): string {
 	return `/${stage}/${stack}/trove/api-dev-key`;
 }
 
-function createQueueWithDLQ(
-	scope: GuStack,
-	id: string,
-	alarmTopic?: Topic,
-	oldestMessageAgeThreshold?: Duration,
-): Queue {
+function createQueueWithDLQ(scope: GuStack, id: string) {
 	const deadLetterQueue = new Queue(scope, `${id}DeadLetterQueue`, {
 		retentionPeriod: Duration.days(14),
 	});
@@ -458,42 +468,52 @@ function createQueueWithDLQ(
 		deadLetterQueue: { queue: deadLetterQueue, maxReceiveCount: 3 },
 	});
 
-	if (alarmTopic) {
-		const deadLetterQueueAlarm = new Alarm(scope, `${id}DeadLetterQueueAlarm`, {
-			alarmName: `${id} dead-letter queue has messages in ${scope.stage}`,
-			alarmDescription: `${id} dead-letter queue has messages requiring attention in ${scope.stage}`,
-			metric: deadLetterQueue.metricApproximateNumberOfMessagesVisible({
-				period: Duration.minutes(1),
-				statistic: 'Maximum',
-			}),
-			threshold: 1,
-			evaluationPeriods: 1,
-			comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-			treatMissingData: TreatMissingData.NOT_BREACHING,
-			actionsEnabled: true,
-		});
-		deadLetterQueueAlarm.addAlarmAction(new SnsAction(alarmTopic));
+	return { queue, deadLetterQueue };
+}
 
-		if (oldestMessageAgeThreshold) {
-			const queueAgeAlarm = new Alarm(scope, `${id}QueueAgeAlarm`, {
-				alarmName: `${id} queue has old messages in ${scope.stage}`,
-				alarmDescription: `${id} queue's oldest message exceeded ${oldestMessageAgeThreshold.toMinutes()} minutes in ${scope.stage}`,
-				metric: queue.metricApproximateAgeOfOldestMessage({
-					period: Duration.minutes(5),
-					statistic: 'Maximum',
-				}),
-				threshold: oldestMessageAgeThreshold.toSeconds(),
-				evaluationPeriods: 1,
-				comparisonOperator:
-					ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-				treatMissingData: TreatMissingData.NOT_BREACHING,
-				actionsEnabled: true,
-			});
-			queueAgeAlarm.addAlarmAction(new SnsAction(alarmTopic));
-		}
-	}
+function createDeadLetterQueueAlarm(
+	scope: GuStack,
+	id: string,
+	deadLetterQueue: Queue,
+	alarmTopic: Topic,
+): void {
+	const deadLetterQueueAlarm = new Alarm(scope, `${id}DeadLetterQueueAlarm`, {
+		alarmName: `${id} dead-letter queue has messages in ${scope.stage}`,
+		alarmDescription: `${id} dead-letter queue has messages requiring attention in ${scope.stage}`,
+		metric: deadLetterQueue.metricApproximateNumberOfMessagesVisible({
+			period: Duration.minutes(1),
+			statistic: 'Maximum',
+		}),
+		threshold: 1,
+		evaluationPeriods: 1,
+		comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+		treatMissingData: TreatMissingData.NOT_BREACHING,
+		actionsEnabled: true,
+	});
+	deadLetterQueueAlarm.addAlarmAction(new SnsAction(alarmTopic));
+}
 
-	return queue;
+function createQueueAgeAlarm(
+	scope: GuStack,
+	id: string,
+	queue: Queue,
+	alarmTopic: Topic,
+	oldestMessageAgeThreshold: Duration,
+): void {
+	const queueAgeAlarm = new Alarm(scope, `${id}QueueAgeAlarm`, {
+		alarmName: `${id} queue has old messages in ${scope.stage}`,
+		alarmDescription: `${id} queue's oldest message exceeded ${oldestMessageAgeThreshold.toMinutes()} minutes in ${scope.stage}`,
+		metric: queue.metricApproximateAgeOfOldestMessage({
+			period: Duration.minutes(5),
+			statistic: 'Maximum',
+		}),
+		threshold: oldestMessageAgeThreshold.toSeconds(),
+		evaluationPeriods: 1,
+		comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+		treatMissingData: TreatMissingData.NOT_BREACHING,
+		actionsEnabled: true,
+	});
+	queueAgeAlarm.addAlarmAction(new SnsAction(alarmTopic));
 }
 
 function createAlarmTopic(scope: GuStack): Topic | undefined {
