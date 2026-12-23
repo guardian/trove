@@ -19,7 +19,8 @@ import {
 	findSimilarArticlesByText,
 	SimilarArticlesByTextRequest,
 } from './controllers/similarArticlesByText.ts';
-import { requestId } from './middleware/requestId.ts';
+import { getLogger } from './logger.ts';
+import { requestLogger } from './middleware/requestLogger.ts';
 import { validateRequestBody } from './middleware/validateRequestBody.ts';
 
 export function createExpressApp(
@@ -27,8 +28,8 @@ export function createExpressApp(
 	demoDir?: string,
 ): Express {
 	const app = express();
-	app.use(express.json());
-	app.use(requestId);
+	app.use(requestLogger);
+
 	// Temporary PoC UI
 	if (demoDir) {
 		app.use(
@@ -39,7 +40,7 @@ export function createExpressApp(
 				openSearchClient
 					.search({ index: articleIndices.v1.name, body: { size: 0 } })
 					.catch((error: unknown) => {
-						console.warn('OpenSearch warm-up failed', error);
+						getLogger().warn({ message: 'OpenSearch warm-up failed', error });
 					});
 				next();
 			},
@@ -50,6 +51,7 @@ export function createExpressApp(
 		res.send('OK');
 	});
 
+	app.use(express.json());
 	app.post(
 		'/similar-articles-by-article',
 		validateRequestBody(SimilarArticlesRequest),
@@ -57,17 +59,20 @@ export function createExpressApp(
 			req: Request<ParamsDictionary, unknown, SimilarArticlesRequest>,
 			res: Response,
 		) => {
-			console.log("Received '/similar-articles-by-article' request");
+			const logger = getLogger();
 			try {
 				const results = await findSimilarArticles(openSearchClient, req.body);
-				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
+				const { articleId, searchFields } = req.body;
+
 				if (error instanceof ArticleNotFoundError) {
+					logger.warn({ message: error.message, articleId });
 					res.status(404).json({ error: error.message });
 					return;
 				}
 				if (error instanceof MissingEmbeddingError) {
+					logger.warn({ message: error.message, articleId, searchFields });
 					res.status(422).json({ error: error.message });
 					return;
 				}
@@ -83,17 +88,22 @@ export function createExpressApp(
 			req: Request<ParamsDictionary, unknown, SimilarArticlesByTextRequest>,
 			res: Response,
 		) => {
-			console.log("Received '/similar-articles-by-text' request");
+			const logger = getLogger();
 
 			try {
 				const results = await findSimilarArticlesByText(
 					openSearchClient,
 					req.body,
 				);
-				console.log('Found similar articles');
 				res.json({ results });
 			} catch (error) {
 				if (isInputTooLong(error)) {
+					const { text } = req.body;
+
+					logger.warn({
+						message: 'Text is too long to embed',
+						textLength: text.length,
+					});
 					res.status(400).json({ error: 'Text is too long to embed' });
 					return;
 				}
@@ -103,21 +113,19 @@ export function createExpressApp(
 	);
 
 	app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
-		const errorId = crypto.randomUUID();
-		console.error(`Unhandled error (id: ${errorId})`, {
-			method: req.method,
-			path: req.path,
-			error,
-		});
+		const { id } = req;
+		const logger = getLogger();
 		/** A response is already in flight, so let Express abort the connection
 		 * @see https://expressjs.com/en/5x/guide/error-handling/#the-default-error-handler
 		 */
 		if (res.headersSent) {
+			logger.error({ message: 'Unhandled error', error });
 			next(error);
 			return;
 		}
 		// Raised by express.json() for malformed request bodies
 		if (error instanceof SyntaxError && 'body' in error) {
+			logger.warn({ message: 'Invalid JSON body', reason: error.message });
 			res.status(400).json({ error: 'Invalid JSON body' });
 			return;
 		}
@@ -126,23 +134,24 @@ export function createExpressApp(
 			'type' in error &&
 			error.type === 'entity.too.large'
 		) {
+			logger.warn({ message: 'Request body too large', reason: error.message });
 			res.status(413).json({ error: 'Request body too large' });
 			return;
 		}
+		logger.error({ message: 'Unhandled error', error });
 		if (error instanceof errors.TimeoutError) {
 			res
 				.status(504)
-				.json({ error: `Request to datastore timed out. Id: ${errorId}` });
+				.json({ error: `Request to datastore timed out. Id: ${id}` });
 			return;
 		}
 		// OpenSearch Serverless rejects requests with a 503 while it scales up from zero, so clients can retry
 		if (error instanceof errors.ResponseError && error.statusCode === 503) {
-			res
-				.status(503)
-				.json({ error: `Datastore is warming up. Id: ${errorId}` });
+			res.status(503).json({ error: `Datastore is warming up. Id: ${id}` });
 			return;
 		}
-		res.status(500).json({ error: `Internal server error. Id: ${errorId}` });
+		res.status(500).json({ error: `Internal server error. Id: ${id}` });
 	});
+
 	return app;
 }
