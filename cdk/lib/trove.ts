@@ -24,6 +24,12 @@ import {
 	Period,
 	UsagePlan,
 } from 'aws-cdk-lib/aws-apigateway';
+import {
+	Alarm,
+	ComparisonOperator,
+	TreatMissingData,
+} from 'aws-cdk-lib/aws-cloudwatch';
+import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { ContainerInsights } from 'aws-cdk-lib/aws-ecs';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { LoggingFormat, Runtime } from 'aws-cdk-lib/aws-lambda';
@@ -116,13 +122,61 @@ export class Trove extends GuStack {
 			},
 		});
 
+		if (alarmTopic) {
+			const iteratorAgeThreshold = Duration.minutes(5);
+			const iteratorAgeAlarm = new Alarm(
+				this,
+				'TroveListenerIteratorAgeAlarm',
+				{
+					alarmName: `trove-listener Kinesis iterator age in ${props.stage}`,
+					alarmDescription: `trove-listener Kinesis iterator age exceeded ${iteratorAgeThreshold.toMinutes()} minutes in ${props.stage}`,
+					metric: listener.metric('IteratorAge', {
+						period: Duration.minutes(5),
+						statistic: 'Maximum',
+					}),
+					threshold: iteratorAgeThreshold.toMilliseconds(),
+					evaluationPeriods: 1,
+					comparisonOperator:
+						ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+					treatMissingData: TreatMissingData.NOT_BREACHING,
+					actionsEnabled: true,
+				},
+			);
+			iteratorAgeAlarm.addAlarmAction(new SnsAction(alarmTopic));
+		}
+
 		capiKey.grantRead(listener);
 		listener.addEnvironment('CAPI_KEY_PARAMETER', capiKey.parameterName);
 
 		const concurrency = CONCURRENCY[props.stage];
 
-		const liveQueue = createQueueWithDLQ(this, 'EmbedderLive');
-		const backfillQueue = createQueueWithDLQ(this, 'EmbedderBackfill');
+		const { queue: liveQueue, deadLetterQueue: liveDeadLetterQueue } =
+			createQueueWithDLQ(this, 'EmbedderLive');
+		// Backfill can take days, so only its DLQ is alarmed.
+		const { queue: backfillQueue, deadLetterQueue: backfillDeadLetterQueue } =
+			createQueueWithDLQ(this, 'EmbedderBackfill');
+
+		if (alarmTopic) {
+			createDeadLetterQueueAlarm(
+				this,
+				'EmbedderLive',
+				liveDeadLetterQueue,
+				alarmTopic,
+			);
+			createDeadLetterQueueAlarm(
+				this,
+				'EmbedderBackfill',
+				backfillDeadLetterQueue,
+				alarmTopic,
+			);
+			createQueueAgeAlarm(
+				this,
+				'EmbedderLive',
+				liveQueue,
+				alarmTopic,
+				Duration.minutes(5),
+			);
+		}
 
 		liveQueue.grantSendMessages(listener);
 		listener.addEnvironment('LIVE_EMBEDDER_QUEUE_URL', liveQueue.queueUrl);
@@ -132,6 +186,18 @@ export class Trove extends GuStack {
 			...sharedLambdaProps('trove-embedder', props.stage),
 			timeout: embedderTimeout,
 			reservedConcurrentExecutions: concurrency.total,
+			...(alarmTopic
+				? {
+						errorPercentageMonitoring: {
+							snsTopicName: alarmTopic.topicName,
+							toleratedErrorPercentage: 0,
+						},
+						throttlingMonitoring: {
+							snsTopicName: alarmTopic.topicName,
+							toleratedThrottlingCount: 0,
+						},
+					}
+				: {}),
 		});
 		embedder.addToRolePolicy(marengoInvokeStatement);
 		// Failed messages are reported individually, so only they are retried
@@ -392,14 +458,61 @@ function apiKeySecretName(stack: string, stage: string): string {
 	return `/${stage}/${stack}/trove/api-dev-key`;
 }
 
-function createQueueWithDLQ(scope: GuStack, id: string): Queue {
+function createQueueWithDLQ(scope: GuStack, id: string) {
 	const deadLetterQueue = new Queue(scope, `${id}DeadLetterQueue`, {
 		retentionPeriod: Duration.days(14),
 	});
-	return new Queue(scope, `${id}Queue`, {
+	const queue = new Queue(scope, `${id}Queue`, {
 		visibilityTimeout: embedderQueueVisibilityTimeout,
 		deadLetterQueue: { queue: deadLetterQueue, maxReceiveCount: 3 },
 	});
+
+	return { queue, deadLetterQueue };
+}
+
+function createDeadLetterQueueAlarm(
+	scope: GuStack,
+	id: string,
+	deadLetterQueue: Queue,
+	alarmTopic: Topic,
+): void {
+	const deadLetterQueueAlarm = new Alarm(scope, `${id}DeadLetterQueueAlarm`, {
+		alarmName: `${id} dead-letter queue has messages in ${scope.stage}`,
+		alarmDescription: `${id} dead-letter queue has messages requiring attention in ${scope.stage}`,
+		metric: deadLetterQueue.metricApproximateNumberOfMessagesVisible({
+			period: Duration.minutes(1),
+			statistic: 'Maximum',
+		}),
+		threshold: 1,
+		evaluationPeriods: 1,
+		comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+		treatMissingData: TreatMissingData.NOT_BREACHING,
+		actionsEnabled: true,
+	});
+	deadLetterQueueAlarm.addAlarmAction(new SnsAction(alarmTopic));
+}
+
+function createQueueAgeAlarm(
+	scope: GuStack,
+	id: string,
+	queue: Queue,
+	alarmTopic: Topic,
+	oldestMessageAgeThreshold: Duration,
+): void {
+	const queueAgeAlarm = new Alarm(scope, `${id}QueueAgeAlarm`, {
+		alarmName: `${id} queue has old messages in ${scope.stage}`,
+		alarmDescription: `${id} queue's oldest message exceeded ${oldestMessageAgeThreshold.toMinutes()} minutes in ${scope.stage}`,
+		metric: queue.metricApproximateAgeOfOldestMessage({
+			period: Duration.minutes(5),
+			statistic: 'Maximum',
+		}),
+		threshold: oldestMessageAgeThreshold.toSeconds(),
+		evaluationPeriods: 1,
+		comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+		treatMissingData: TreatMissingData.NOT_BREACHING,
+		actionsEnabled: true,
+	});
+	queueAgeAlarm.addAlarmAction(new SnsAction(alarmTopic));
 }
 
 function createAlarmTopic(scope: GuStack): Topic | undefined {
