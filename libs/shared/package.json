@@ -30,8 +30,8 @@
 		"@aws-sdk/client-sqs": "3.1194.0",
 		"@aws-sdk/client-ssm": "3.1194.0",
 		"@aws-sdk/credential-providers": "3.1194.0",
-		"@guardian/content-api-models": "53.0.0",
-		"thrift": "0.23.0",
+		"@guardian/content-api-models": "55.1.0",
+		"thrift": "0.25.0",
 		"zod": "4.6.7"
 	}
 }
