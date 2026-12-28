@@ -20,7 +20,7 @@
 		"seed-local": "node scripts/seed-local.ts"
 	},
 	"dependencies": {
-		"@opensearch-project/opensearch": "3.9.0",
+		"@opensearch-project/opensearch": "3.10.0",
 		"shared": "0.0.0",
 		"zod": "4.6.7"
 	}
